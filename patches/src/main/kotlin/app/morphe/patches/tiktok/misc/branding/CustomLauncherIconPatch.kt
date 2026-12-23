@@ -112,7 +112,7 @@ internal const val STATUS_ICON = "status_icon_l"
 /** What the status bar shows for TikTok's notifications (Discussion #114). */
 internal enum class NotificationIcon(val key: String, val label: String) {
     TIKTOK("tiktok", "TikTok's note"),
-    TikTok XOR("tiktokxor", "TikTok XOR icon"),
+    TikTokXor("tiktokxor", "TikTok XOR icon"),
 }
 
 /**
