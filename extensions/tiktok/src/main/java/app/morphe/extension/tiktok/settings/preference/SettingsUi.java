@@ -135,12 +135,12 @@ public final class SettingsUi {
      */
     public static final @ColorInt int SWITCH_ON = 0xFF30D158;
     public static final @ColorInt int SWITCH_ON_LIGHT = 0xFF34C759;
-    /** Exact Convx LiquidToggle geometry: 64x28 dp capsule track with 40x24 dp pill thumb. */
-    public static final int SWITCH_TRACK_WIDTH_DP = 64;
+    /** Balanced compact Convx LiquidToggle geometry: 52x28 dp track with 30x24 dp pill thumb. */
+    public static final int SWITCH_TRACK_WIDTH_DP = 52;
     public static final int SWITCH_TRACK_HEIGHT_DP = 28;
-    public static final int SWITCH_KNOB_WIDTH_DP = 40;
+    public static final int SWITCH_KNOB_WIDTH_DP = 30;
     public static final int SWITCH_KNOB_DP = 24;
-    /** Horizontal padding inside the track: 2 dp each side gives 20 dp thumb travel. */
+    /** Horizontal padding inside the track: 2 dp each side gives crisp even margins. */
     private static final int SWITCH_KNOB_SIDE_DP = 2;
 
     public static @ColorInt int rippleTint() {
@@ -590,11 +590,11 @@ public final class SettingsUi {
         boolean dark = isDarkMode();
         control.setTag(TAG_SWITCH_PAINT, dark);
 
-        // Exact Convx LiquidToggle: 64x28 dp frosted capsule track + 40x24 dp elongated glass pill thumb.
+        // Compact Convx LiquidToggle: 52x28 dp frosted capsule track + 30x24 dp glossy glass pill thumb.
         int on = dark ? SWITCH_ON : SWITCH_ON_LIGHT;
         int off = dark ? 0x5C787880 : 0x33787878;
         int offStroke = dark ? 0x33FFFFFF : 0x28000000;
-        int onStroke = dark ? 0x59FFFFFF : 0x59FFFFFF;
+        int onStroke = 0x59FFFFFF;
         int width = dp(context, SWITCH_TRACK_WIDTH_DP);
         int height = dp(context, SWITCH_TRACK_HEIGHT_DP);
         int knobW = dp(context, SWITCH_KNOB_WIDTH_DP);
@@ -625,9 +625,9 @@ public final class SettingsUi {
         thumbLayer.setPadding(knobPad, 0, knobPad, 0);
 
         LayerDrawable trackLayer = new LayerDrawable(new Drawable[]{track});
-        int travel = width - knobW - 2 * knobPad;
-        int trackSide = Math.max(0, (width - 2 * travel) / 2);
-        trackLayer.setPadding(trackSide, 0, trackSide, 0);
+        trackLayer.setLayerSize(0, width, height);
+        trackLayer.setLayerGravity(0, Gravity.CENTER);
+        trackLayer.setPadding(0, 0, 0, 0);
 
         control.setTrackTintList(null);
         control.setThumbTintList(null);
@@ -651,39 +651,27 @@ public final class SettingsUi {
         return shape;
     }
 
-    private static Drawable liquidThumb(Context context, int color, int width, int height) {
+    private static GradientDrawable liquidThumb(Context context, int color, int width, int height) {
         float d = context.getResources().getDisplayMetrics().density;
-        float r = height / 2f;
-
-        GradientDrawable shadow = new GradientDrawable();
-        shadow.setShape(GradientDrawable.RECTANGLE);
-        shadow.setColor(0x1F000000);
-        shadow.setCornerRadius(r + d);
-
         GradientDrawable body = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{color, color == Color.WHITE ? 0xFFF2F4F8 : color});
+                new int[]{color, color == Color.WHITE ? 0xFFEEF1F6 : color});
         body.setShape(GradientDrawable.RECTANGLE);
-        body.setStroke(Math.max(1, Math.round(0.75f * d)), 0xB3FFFFFF);
-        body.setCornerRadius(r);
+        body.setStroke(Math.max(1, Math.round(0.75f * d)), color == Color.WHITE ? 0xD9FFFFFF : 0x55FFFFFF);
+        body.setCornerRadius(height / 2f);
         body.setSize(width, height);
-
-        LayerDrawable layers = new LayerDrawable(new Drawable[]{shadow, body});
-        int padB = Math.max(1, Math.round(1.5f * d));
-        layers.setLayerInset(0, 0, padB, 0, 0);
-        layers.setLayerInset(1, 0, 0, 0, padB);
-        return layers;
+        return body;
     }
 
-    private static Drawable liquidLensThumb(Context context, int width, int height, boolean dark) {
+    private static GradientDrawable liquidLensThumb(Context context, int width, int height, boolean dark) {
         float d = context.getResources().getDisplayMetrics().density;
         GradientDrawable lens = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 dark
-                        ? new int[]{0x88FFFFFF, 0x33A8C7FA, 0x55FFFFFF}
-                        : new int[]{0xCCFFFFFF, 0x5593C5FD, 0x99FFFFFF});
+                        ? new int[]{0x99FFFFFF, 0x44A8C7FA, 0x66FFFFFF}
+                        : new int[]{0xCCFFFFFF, 0x6693C5FD, 0xAAFFFFFF});
         lens.setShape(GradientDrawable.RECTANGLE);
-        lens.setStroke(Math.max(1, Math.round(1.25f * d)), 0xEEFFFFFF);
+        lens.setStroke(Math.max(1, Math.round(1.1f * d)), 0xEEFFFFFF);
         lens.setCornerRadius(height / 2f);
         lens.setSize(width, height);
         return lens;
