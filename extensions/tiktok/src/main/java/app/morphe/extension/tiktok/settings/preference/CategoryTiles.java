@@ -27,16 +27,16 @@ public final class CategoryTiles {
     public static final int HERO_INSET_DP = 10;
     public static final int HERO_RADIUS_DP = 14;
 
-    /** Harmonious jewel-tone palette for modern glass-tinted category badges. */
-    public static final int INDIGO = 0xFF818CF8;
-    public static final int PURPLE = 0xFFC084FC;
-    public static final int GREEN = 0xFF34D399;
-    public static final int CYAN = 0xFF38BDF8;
-    public static final int TEAL = 0xFF2DD4BF;
-    public static final int PINK = 0xFFFB7185;
-    public static final int RED = 0xFFF87171;
-    public static final int ORANGE = 0xFFFBBF24;
-    public static final int GREY = 0xFF94A3B8;
+    /** Subtle metallic glass icon tones matching the smoked-glass & pearl dock aesthetic. */
+    public static final int INDIGO = 0xFF6B7280;
+    public static final int PURPLE = 0xFF71717A;
+    public static final int GREEN = 0xFF52525B;
+    public static final int CYAN = 0xFF64748B;
+    public static final int TEAL = 0xFF475569;
+    public static final int PINK = 0xFF78716C;
+    public static final int RED = 0xFFFF6B35;
+    public static final int ORANGE = 0xFF6B7280;
+    public static final int GREY = 0xFF64748B;
 
     private CategoryTiles() {
     }
@@ -49,14 +49,9 @@ public final class CategoryTiles {
                 ? ((SettingsMenuPreference) preference).tileColor() : 0;
     }
 
-    /** A modern translucent tinted glass squircle of [color] with [radiusDp] corners. */
+    /** A 3D glossy frosted glass squircle of [color] with [radiusDp] corners. */
     public static Drawable tile(Context context, int color, int radiusDp) {
-        float density = context.getResources().getDisplayMetrics().density;
-        GradientDrawable tile = new GradientDrawable();
-        tile.setColor((color & 0x00FFFFFF) | 0x26000000);
-        tile.setStroke(Math.max(1, Math.round(density)), (color & 0x00FFFFFF) | 0x55000000);
-        tile.setCornerRadius(radiusDp * density);
-        return tile;
+        return LiquidGlass.glassSquircle(context, color, radiusDp);
     }
 
     /** A row's tile. */

@@ -38,28 +38,23 @@ public final class SettingsSearchEntryPreference extends Preference {
         LinearLayout row = new LinearLayout(context);
         row.setTag(ROW_TAG);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(SettingsUi.dp(context, 52));
-        android.graphics.drawable.GradientDrawable bar = new android.graphics.drawable.GradientDrawable();
-        ScreenColors colors = ScreenColors.current();
-        bar.setColor(colors.card);
-        bar.setCornerRadius(SettingsUi.dp(context, 26));
-        bar.setStroke(SettingsUi.dp(context, 1), colors.outline);
-        // On the cards' 18 dp side line, its icon on the line their icons start on.
+        row.setMinimumHeight(SettingsUi.dp(context, 54));
+        // Smoked-glass outer dock pill matching the keycap dock aesthetic.
         row.setBackground(new android.graphics.drawable.InsetDrawable(
-                SettingsUi.pressAndFocusOver(context, 26, bar),
-                SettingsUi.dp(context, 18), SettingsUi.dp(context, 4),
-                SettingsUi.dp(context, 18), SettingsUi.dp(context, 4)));
+                LiquidGlass.dockRail(context, 27),
+                SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP), SettingsUi.dp(context, 4),
+                SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP), SettingsUi.dp(context, 6)));
         row.setPaddingRelative(SettingsUi.dp(context, 34), SettingsUi.dp(context, 10),
                 SettingsUi.dp(context, 34), SettingsUi.dp(context, 10));
         SettingsUi.markAsButton(row);
 
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, SettingsMenuPreference.Icon.SEARCH));
-        icon.setImageTintList(android.content.res.ColorStateList.valueOf(colors.heading));
+        icon.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFE8ECF4));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(icon, new LinearLayout.LayoutParams(SettingsUi.dp(context, 22), SettingsUi.dp(context, 22)));
         TextView title = SettingsUi.text(context, getTitle().toString(), 15,
-                SettingsUi.textSecondary(), 0);
+                0xFFD8DEE9, 0);
         title.setId(android.R.id.title);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1);
         labelParams.setMarginStart(SettingsUi.dp(context, 14));

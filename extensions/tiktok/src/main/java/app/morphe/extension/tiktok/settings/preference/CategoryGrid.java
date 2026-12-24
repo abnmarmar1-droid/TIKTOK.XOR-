@@ -8,10 +8,11 @@
 package app.morphe.extension.tiktok.settings.preference;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.preference.Preference;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -28,15 +29,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The categories as tiles in two columns (three on a screen 600 dp wide or more), in place of
- * the rows on cards, when Show categories as a grid is picked. One row of the list holds the
- * whole grid. A tile shows the category's colored tile and its name, and a tap opens its page.
+ * The categories as 3D glossy white-pearl metallic keycaps inside a smoked-glass dock rail.
+ * Pressing or focusing a tile flips it into smoked translucent dark glass with bright white
+ * icon/text and a glowing white indicator pill underneath.
  */
 @SuppressWarnings("deprecation")
 final class CategoryGrid extends Preference {
     static final String KEY = "tiktokxor_category_grid";
     /** Marks a tile's view, so a test can find it. */
     static final String TILE_TAG = "tiktokxor_category_tile";
+
+    private static final int KEYCAP_INK_IDLE = 0xFF1A1D24;
+    private static final int KEYCAP_INK_ACTIVE = 0xFFFFFFFF;
+    private static final int INDICATOR_IDLE = 0x451A1D24;
+    private static final int INDICATOR_ACTIVE = 0xFFFFFFFF;
 
     /** The categories' rows, each standing for its tile: its title, glyph, color and tap. */
     interface Tiles {
@@ -72,140 +78,183 @@ final class CategoryGrid extends Preference {
         grid.removeAllViews();
         Context context = grid.getContext();
         List<SettingsMenuPreference> tiles = new ArrayList<>(source.tiles());
-        int gap = SettingsUi.dp(context, 6);
-        // Tiles on the cards' 18 dp side line, counting each tile's own 6 dp margin.
-        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP) - gap;
-        grid.setPaddingRelative(side, gap, side, gap);
+        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
+        int dockGap = SettingsUi.dp(context, 10);
+        int dockPad = SettingsUi.dp(context, 7);
+        int tileGap = SettingsUi.dp(context, 4);
+        grid.setPaddingRelative(side, SettingsUi.dp(context, 6), side, SettingsUi.dp(context, 6));
+
         int columns = context.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
         for (int start = 0; start < tiles.size(); start += columns) {
+            LinearLayout dock = new LinearLayout(context);
+            dock.setOrientation(LinearLayout.HORIZONTAL);
+            dock.setBackground(LiquidGlass.dockRail(context, 24));
+            dock.setPadding(dockPad, dockPad, dockPad, dockPad);
+
+            LinearLayout.LayoutParams dockParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dockParams.bottomMargin = dockGap;
+
             int remaining = tiles.size() - start;
             if (remaining == 1 && tiles.size() > 1) {
-                // Span a trailing single tile across the full row so there is no orphan empty slot.
                 LinearLayout.LayoutParams fullRoom = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                fullRoom.setMargins(gap, gap, gap, gap);
-                grid.addView(wideTile(context, tiles.get(start)), fullRoom);
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                dock.addView(wideTile(context, tiles.get(start)), fullRoom);
+                grid.addView(dock, dockParams);
                 break;
             }
-            LinearLayout line = new LinearLayout(context);
-            line.setOrientation(LinearLayout.HORIZONTAL);
             for (int column = 0; column < columns; column++) {
                 int at = start + column;
-                LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.MATCH_PARENT, 1);
-                room.setMargins(gap, gap, gap, gap);
-                line.addView(at < tiles.size() ? tile(context, tiles.get(at)) : new View(context), room);
+                LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+                room.setMargins(tileGap, 0, tileGap, 0);
+                dock.addView(at < tiles.size() ? tile(context, tiles.get(at)) : new View(context), room);
             }
-            grid.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            grid.addView(dock, dockParams);
         }
     }
 
+    private static ColorStateList keycapInkColors() {
+        return new ColorStateList(
+                new int[][]{
+                        {android.R.attr.state_pressed},
+                        {android.R.attr.state_focused},
+                        {android.R.attr.state_selected},
+                        {}
+                },
+                new int[]{
+                        KEYCAP_INK_ACTIVE,
+                        KEYCAP_INK_ACTIVE,
+                        KEYCAP_INK_ACTIVE,
+                        KEYCAP_INK_IDLE
+                });
+    }
+
+    private static View indicatorPill(Context context) {
+        View pill = new View(context);
+        float r = SettingsUi.dp(context, 2);
+        GradientDrawable idle = new GradientDrawable();
+        idle.setColor(INDICATOR_IDLE);
+        idle.setCornerRadius(r);
+        GradientDrawable active = new GradientDrawable();
+        active.setColor(INDICATOR_ACTIVE);
+        active.setCornerRadius(r);
+
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, active);
+        states.addState(new int[]{android.R.attr.state_focused}, active);
+        states.addState(new int[]{android.R.attr.state_selected}, active);
+        states.addState(new int[]{}, idle);
+        pill.setBackground(states);
+        pill.setDuplicateParentStateEnabled(true);
+        pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return pill;
+    }
+
     private View wideTile(Context context, SettingsMenuPreference category) {
-        ScreenColors colors = ScreenColors.current();
-        int padH = SettingsUi.dp(context, 16);
-        int padV = SettingsUi.dp(context, 14);
         LinearLayout tile = new LinearLayout(context);
         tile.setTag(TILE_TAG);
-        tile.setOrientation(LinearLayout.HORIZONTAL);
-        tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPaddingRelative(padH, padV, padH, padV);
-        tile.setMinimumHeight(SettingsUi.dp(context, 68));
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setPadding(SettingsUi.dp(context, 18), SettingsUi.dp(context, 14),
+                SettingsUi.dp(context, 18), SettingsUi.dp(context, 10));
+        tile.setMinimumHeight(SettingsUi.dp(context, 86));
         tile.setClickable(true);
         tile.setFocusable(true);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(colors.card);
-        surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
-        surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
-        tile.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
+        tile.setBackground(LiquidGlass.keycapStateDrawable(context, 18));
 
-        int color = category.pageColor() != 0 ? category.pageColor() : colors.heading;
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.setDuplicateParentStateEnabled(true);
+
+        ColorStateList ink = keycapInkColors();
+
         ImageView glyph = new ImageView(context);
         glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(android.content.res.ColorStateList.valueOf(color));
-        int inset = SettingsUi.dp(context, CategoryTiles.GLYPH_INSET_DP);
-        glyph.setPadding(inset, inset, inset, inset);
+        glyph.setImageTintList(ink);
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        glyph.setBackground(CategoryTiles.tile(context, color));
+        glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, CategoryTiles.TILE_DP);
-        tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
+        int size = SettingsUi.dp(context, 28);
+        row.addView(glyph, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
         title.setText(category.getTitle());
-        title.setTextColor(colors.title);
+        title.setTextColor(ink);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        title.setDuplicateParentStateEnabled(true);
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleRoom = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        titleRoom.setMarginStart(SettingsUi.dp(context, 14));
-        tile.addView(title, titleRoom);
-        NewSettingDots.paint(tile, category, SettingsUi.accent());
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleRoom.setMarginStart(SettingsUi.dp(context, 10));
+        row.addView(title, titleRoom);
 
-        tile.setOnClickListener(tapped -> {
-            OnPreferenceClickListener open = category.getOnPreferenceClickListener();
-            if (open != null) open.onPreferenceClick(category);
-        });
-        tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-                CharSequence said = title.getContentDescription();
-                info.setContentDescription(TextUtils.isEmpty(said) ? category.getTitle() : said);
-            }
-        });
+        tile.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout.LayoutParams pillRoom = new LinearLayout.LayoutParams(
+                SettingsUi.dp(context, 20), SettingsUi.dp(context, 3));
+        pillRoom.topMargin = SettingsUi.dp(context, 10);
+        tile.addView(indicatorPill(context), pillRoom);
+
+        NewSettingDots.paint(tile, category, SettingsUi.ACCENT);
+        bindClickAndA11y(tile, title, category);
         return tile;
     }
 
     private View tile(Context context, SettingsMenuPreference category) {
-        ScreenColors colors = ScreenColors.current();
-        int pad = SettingsUi.dp(context, 16);
         LinearLayout tile = new LinearLayout(context);
         tile.setTag(TILE_TAG);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.START);
-        tile.setPaddingRelative(pad, pad, pad, pad);
-        tile.setMinimumHeight(SettingsUi.dp(context, 98));
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(SettingsUi.dp(context, 12), SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 12), SettingsUi.dp(context, 11));
+        tile.setMinimumHeight(SettingsUi.dp(context, 106));
         tile.setClickable(true);
         tile.setFocusable(true);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(colors.card);
-        surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
-        surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
-        tile.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
+        tile.setBackground(LiquidGlass.keycapStateDrawable(context, 18));
 
-        int color = category.pageColor() != 0 ? category.pageColor() : colors.heading;
+        ColorStateList ink = keycapInkColors();
+
         ImageView glyph = new ImageView(context);
         glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(android.content.res.ColorStateList.valueOf(color));
-        int inset = SettingsUi.dp(context, CategoryTiles.GLYPH_INSET_DP);
-        glyph.setPadding(inset, inset, inset, inset);
+        glyph.setImageTintList(ink);
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        glyph.setBackground(CategoryTiles.tile(context, color));
+        glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, CategoryTiles.TILE_DP);
+        int size = SettingsUi.dp(context, 30);
         tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
         title.setText(category.getTitle());
-        title.setTextColor(colors.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTextColor(ink);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        title.setGravity(Gravity.CENTER);
+        title.setDuplicateParentStateEnabled(true);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleRoom = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleRoom.topMargin = SettingsUi.dp(context, 12);
+        titleRoom.topMargin = SettingsUi.dp(context, 10);
         tile.addView(title, titleRoom);
-        NewSettingDots.paint(tile, category, SettingsUi.accent());
 
+        LinearLayout.LayoutParams pillRoom = new LinearLayout.LayoutParams(
+                SettingsUi.dp(context, 18), SettingsUi.dp(context, 3));
+        pillRoom.topMargin = SettingsUi.dp(context, 9);
+        tile.addView(indicatorPill(context), pillRoom);
+
+        NewSettingDots.paint(tile, category, SettingsUi.ACCENT);
+        bindClickAndA11y(tile, title, category);
+        return tile;
+    }
+
+    private static void bindClickAndA11y(View tile, TextView title, SettingsMenuPreference category) {
         tile.setOnClickListener(tapped -> {
             OnPreferenceClickListener open = category.getOnPreferenceClickListener();
             if (open != null) open.onPreferenceClick(category);
@@ -219,6 +268,5 @@ final class CategoryGrid extends Preference {
                 info.setContentDescription(TextUtils.isEmpty(said) ? category.getTitle() : said);
             }
         });
-        return tile;
     }
 }

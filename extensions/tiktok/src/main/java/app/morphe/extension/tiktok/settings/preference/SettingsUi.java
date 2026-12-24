@@ -61,23 +61,23 @@ public final class SettingsUi {
      * measures every pair in both themes, so a change here that breaks one fails there.
      */
 
-    /** Cyber rose accent. */
-    public static final @ColorInt int ACCENT = Color.rgb(255, 59, 107);
-    public static final @ColorInt int DARK_BACKGROUND = Color.rgb(10, 12, 18);
-    public static final @ColorInt int DARK_SURFACE = Color.rgb(20, 24, 36);
-    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(30, 36, 54);
-    public static final @ColorInt int DARK_BORDER = Color.rgb(42, 49, 71);
-    public static final @ColorInt int DARK_DIVIDER = Color.rgb(35, 41, 61);
-    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(245, 247, 252);
-    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(162, 171, 194);
-    public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 107, 114, 134);
-    public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 155);
+    /** Smoked-glass & pearl metallic keycap accent (warm coral badge from dock UI). */
+    public static final @ColorInt int ACCENT = Color.rgb(255, 107, 53);
+    public static final @ColorInt int DARK_BACKGROUND = Color.rgb(19, 21, 26);
+    public static final @ColorInt int DARK_SURFACE = Color.rgb(34, 37, 45);
+    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(46, 50, 60);
+    public static final @ColorInt int DARK_BORDER = Color.rgb(74, 80, 94);
+    public static final @ColorInt int DARK_DIVIDER = Color.rgb(54, 58, 70);
+    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(248, 249, 252);
+    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(178, 184, 198);
+    public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 118, 124, 138);
+    public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 147);
 
-    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(245, 245, 248);
-    public static final @ColorInt int LIGHT_SURFACE = Color.WHITE;
-    public static final @ColorInt int LIGHT_SURFACE_LIFTED = Color.argb(255, 250, 250, 250);
-    public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 210, 210, 210);
-    public static final @ColorInt int LIGHT_DIVIDER = Color.argb(255, 224, 224, 224);
+    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(232, 235, 240);
+    public static final @ColorInt int LIGHT_SURFACE = Color.rgb(248, 249, 252);
+    public static final @ColorInt int LIGHT_SURFACE_LIFTED = Color.argb(255, 255, 255, 255);
+    public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 204, 209, 218);
+    public static final @ColorInt int LIGHT_DIVIDER = Color.argb(255, 216, 220, 228);
     public static final @ColorInt int LIGHT_TEXT_PRIMARY = Color.rgb(22, 22, 28);
     /**
      * 10.24:1 on white and 9.43:1 on the light page. A greyed row's summary is this at 75%, which
@@ -94,9 +94,9 @@ public final class SettingsUi {
     public static final @ColorInt int LIGHT_ACCENT = Color.rgb(214, 0, 42);
 
     /**
-     * Section headings, the bar's back arrow, row icons and focus outlines: crisp electric cyan.
+     * Section headings, the bar's back arrow, row icons and focus outlines: frosted silver-white.
      */
-    public static final @ColorInt int DARK_HEADING = Color.rgb(56, 232, 255);
+    public static final @ColorInt int DARK_HEADING = Color.rgb(236, 240, 248);
     /** The same cyan darkened for a light page: 7.10:1 on it, 7.72:1 on white, 6.62:1 on its tile. */
     public static final @ColorInt int LIGHT_HEADING = Color.rgb(5, 93, 90);
     /** A field's placeholder: 6.16:1 on black, 5.52:1 on the surface, quieter than a summary (8.92:1). */
@@ -176,8 +176,8 @@ public final class SettingsUi {
     public static final int RADIUS_CARD = 10;
 
     /** Settings geometry stays independent of the controls drawn over a playing video. */
-    public static final int RADIUS_SETTINGS_CARD = 18;
-    public static final int RADIUS_SETTINGS_FIELD = 24;
+    public static final int RADIUS_SETTINGS_CARD = 22;
+    public static final int RADIUS_SETTINGS_FIELD = 26;
     /** Taller than any bar TikTok draws, so a pill's ends stay round at whatever height it's given. */
     public static final int RADIUS_ROUND_ENDS = 100;
 
@@ -307,8 +307,8 @@ public final class SettingsUi {
      * The home status card while TikTok XOR is running, in the dark theme: the surface warmed
      * toward the accent, with a border between the two. The light theme keeps the plain card.
      */
-    public static final @ColorInt int DARK_STATUS_SURFACE = 0xFF0F211E;
-    public static final @ColorInt int DARK_STATUS_BORDER = 0xFF1F5A4B;
+    public static final @ColorInt int DARK_STATUS_SURFACE = 0xFF232730;
+    public static final @ColorInt int DARK_STATUS_BORDER = 0xFF4A5060;
 
     public static @ColorInt int attentionColor() {
         return isDarkMode() ? DARK_ATTENTION : LIGHT_ATTENTION;

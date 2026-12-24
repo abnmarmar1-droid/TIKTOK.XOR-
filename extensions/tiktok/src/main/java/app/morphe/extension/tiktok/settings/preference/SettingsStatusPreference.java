@@ -119,13 +119,7 @@ public final class SettingsStatusPreference extends Preference {
                 SettingsUi.dp(context, 12),
                 SettingsUi.dp(context, 12),
                 SettingsUi.dp(context, 12));
-        GradientDrawable cardBackground = SettingsUi.borderedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_CARD, true);
-        if (!TikTokXorPause.isPaused() && SettingsUi.isDarkMode()) {
-            cardBackground.setColor(SettingsUi.DARK_STATUS_SURFACE);
-            cardBackground.setStroke(SettingsUi.dp(context, 1), SettingsUi.DARK_STATUS_BORDER);
-        }
-        card.setBackground(cardBackground);
+        card.setBackground(LiquidGlass.dockRail(context, 22));
 
         LinearLayout information = new LinearLayout(context);
         information.setOrientation(LinearLayout.HORIZONTAL);
@@ -150,7 +144,7 @@ public final class SettingsStatusPreference extends Preference {
         }
 
         TextView title = SettingsUi.text(
-                context, String.valueOf(getTitle()), SettingsUi.TEXT_TITLE, SettingsUi.textPrimary(),
+                context, String.valueOf(getTitle()), SettingsUi.TEXT_TITLE, 0xFFFFFFFF,
                 android.graphics.Typeface.NORMAL);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         title.setTag(TITLE_TAG);
@@ -158,7 +152,7 @@ public final class SettingsStatusPreference extends Preference {
         labels.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView summary = SettingsUi.text(
-                context, String.valueOf(getSummary()), SettingsUi.TEXT_BODY_SMALL, SettingsUi.textSecondary(), 0);
+                context, String.valueOf(getSummary()), SettingsUi.TEXT_BODY_SMALL, 0xFFCFD6E4, 0);
         summary.setTag(SUMMARY_TAG);
         summary.setSingleLine(false);
         summary.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -178,24 +172,19 @@ public final class SettingsStatusPreference extends Preference {
         boolean offerTurnBackOn = TikTokXorPause.isPaused() && turnBackOnAction != null;
         Runnable cardAction = offerTurnBackOn ? turnBackOnAction : diagnosticsAction;
         if (cardAction != null) {
-            boolean activeDark = !offerTurnBackOn && !TikTokXorPause.isPaused() && SettingsUi.isDarkMode();
             String label = L10n.t(context, offerTurnBackOn ? "Turn TikTok XOR back on" : "Diagnostics");
             TextView action = SettingsUi.text(
                     context, label, SettingsUi.TEXT_BODY_SMALL,
-                    activeDark ? 0xFF34D399 : SettingsUi.accent(),
+                    0xFF1A1D24,
                     android.graphics.Typeface.BOLD);
             action.setTag(offerTurnBackOn ? TURN_BACK_ON_TAG : ACTION_TAG);
             action.setContentDescription(label);
-            action.setPadding(SettingsUi.dp(context, 14), 0, SettingsUi.dp(context, 14), 0);
+            action.setPadding(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 16), 0);
             SettingsUi.styleTextAction(action, true);
-            GradientDrawable actionBackground = SettingsUi.borderedSurface(
-                    context, SettingsUi.RADIUS_SETTINGS_FIELD, false);
-            if (activeDark) {
-                actionBackground.setColor(0x2622C55E);
-                actionBackground.setStroke(SettingsUi.dp(context, 1), 0x6634D399);
-            }
-            action.setBackground(SettingsUi.pressAndFocusOver(
-                    context, SettingsUi.RADIUS_SETTINGS_FIELD, actionBackground));
+            action.setTextColor(new android.content.res.ColorStateList(
+                    new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_focused}, {}},
+                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0xFF1A1D24}));
+            action.setBackground(LiquidGlass.keycapStateDrawable(context, 14));
             action.setOnClickListener(view -> cardAction.run());
             LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                     stack ? -1 : -2,
@@ -208,8 +197,7 @@ public final class SettingsStatusPreference extends Preference {
 
         FrameLayout holder = new FrameLayout(context);
         holder.setBackgroundColor(SettingsUi.background());
-        // On the cards' 18 dp side line: with none it ran almost edge to edge, wider than every
-        // card around it.
+        // On the cards' side line, matching the smoked-glass dock rail width.
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
         holder.setPaddingRelative(side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8));
         holder.addView(card, new FrameLayout.LayoutParams(-1, -2));

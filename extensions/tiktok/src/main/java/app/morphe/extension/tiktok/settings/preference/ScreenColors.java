@@ -235,7 +235,7 @@ public final class ScreenColors {
         int inset = dp(icon, CategoryTiles.GLYPH_INSET_DP);
         icon.setPadding(inset, inset, inset, inset);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setImageTintList(ColorStateList.valueOf(color));
+        icon.setImageTintList(ColorStateList.valueOf(light ? 0xFF1A1D24 : 0xFFF4F6FA));
         icon.setBackground(CategoryTiles.tile(icon.getContext(), color));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         placeIconFrame(icon, size);
@@ -279,9 +279,9 @@ public final class ScreenColors {
     private static final int TAG_SURFACE = 0x7f7f4007;
 
     /** A card's outer corners. The rows inside one meet square, a hairline between them. */
-    public static final int CARD_RADIUS_DP = 18;
+    public static final int CARD_RADIUS_DP = 22;
     /** How far a card keeps from either side of the screen. */
-    public static final int CARD_SIDE_DP = 18;
+    public static final int CARD_SIDE_DP = 16;
 
     /**
      * The row's card, on the main page as on a category's: inset 18 dp from both sides, rounded
