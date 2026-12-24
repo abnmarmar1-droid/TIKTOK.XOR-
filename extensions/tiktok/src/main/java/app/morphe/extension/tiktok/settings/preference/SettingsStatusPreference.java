@@ -119,7 +119,8 @@ public final class SettingsStatusPreference extends Preference {
                 SettingsUi.dp(context, 12),
                 SettingsUi.dp(context, 12),
                 SettingsUi.dp(context, 12));
-        card.setBackground(LiquidGlass.dockRail(context, 22));
+        boolean dark = SettingsUi.isDarkMode();
+        card.setBackground(LiquidGlass.frostedCard(context, 26, true));
 
         LinearLayout information = new LinearLayout(context);
         information.setOrientation(LinearLayout.HORIZONTAL);
@@ -144,7 +145,8 @@ public final class SettingsStatusPreference extends Preference {
         }
 
         TextView title = SettingsUi.text(
-                context, String.valueOf(getTitle()), SettingsUi.TEXT_TITLE, 0xFFFFFFFF,
+                context, String.valueOf(getTitle()), SettingsUi.TEXT_TITLE,
+                dark ? 0xFFFFFFFF : 0xFF0F172A,
                 android.graphics.Typeface.NORMAL);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         title.setTag(TITLE_TAG);
@@ -152,7 +154,8 @@ public final class SettingsStatusPreference extends Preference {
         labels.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView summary = SettingsUi.text(
-                context, String.valueOf(getSummary()), SettingsUi.TEXT_BODY_SMALL, 0xFFCFD6E4, 0);
+                context, String.valueOf(getSummary()), SettingsUi.TEXT_BODY_SMALL,
+                dark ? 0xFFD5DDF0 : 0xFF475569, 0);
         summary.setTag(SUMMARY_TAG);
         summary.setSingleLine(false);
         summary.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -175,7 +178,7 @@ public final class SettingsStatusPreference extends Preference {
             String label = L10n.t(context, offerTurnBackOn ? "Turn TikTok XOR back on" : "Diagnostics");
             TextView action = SettingsUi.text(
                     context, label, SettingsUi.TEXT_BODY_SMALL,
-                    0xFF1A1D24,
+                    dark ? LiquidGlass.LENS_BLUE_DARK : LiquidGlass.LENS_BLUE_LIGHT,
                     android.graphics.Typeface.BOLD);
             action.setTag(offerTurnBackOn ? TURN_BACK_ON_TAG : ACTION_TAG);
             action.setContentDescription(label);
@@ -183,8 +186,12 @@ public final class SettingsStatusPreference extends Preference {
             SettingsUi.styleTextAction(action, true);
             action.setTextColor(new android.content.res.ColorStateList(
                     new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_focused}, {}},
-                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0xFF1A1D24}));
-            action.setBackground(LiquidGlass.keycapStateDrawable(context, 14));
+                    new int[]{
+                            dark ? 0xFFFFFFFF : 0xFF0F172A,
+                            dark ? 0xFFFFFFFF : 0xFF0F172A,
+                            dark ? LiquidGlass.LENS_BLUE_DARK : LiquidGlass.LENS_BLUE_LIGHT
+                    }));
+            action.setBackground(LiquidGlass.lensPill(context, 21, dark));
             action.setOnClickListener(view -> cardAction.run());
             LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                     stack ? -1 : -2,
@@ -196,8 +203,8 @@ public final class SettingsStatusPreference extends Preference {
         updateLabels(card);
 
         FrameLayout holder = new FrameLayout(context);
-        holder.setBackgroundColor(SettingsUi.background());
-        // On the cards' side line, matching the smoked-glass dock rail width.
+        holder.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        // On the cards' side line, letting the ambient mesh glow shine through behind the glass.
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
         holder.setPaddingRelative(side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8));
         holder.addView(card, new FrameLayout.LayoutParams(-1, -2));

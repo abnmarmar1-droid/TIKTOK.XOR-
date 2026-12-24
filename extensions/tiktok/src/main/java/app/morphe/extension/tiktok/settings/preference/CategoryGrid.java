@@ -9,10 +9,7 @@ package app.morphe.extension.tiktok.settings.preference;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.preference.Preference;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -29,20 +26,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The categories as 3D glossy white-pearl metallic keycaps inside a smoked-glass dock rail.
- * Pressing or focusing a tile flips it into smoked translucent dark glass with bright white
- * icon/text and a glowing white indicator pill underneath.
+ * Airy translucent Liquid Glass category capsules floating directly over the soft ambient
+ * backdrop — matching the iOS 26 / music mini-player & glass nav bar style.
  */
 @SuppressWarnings("deprecation")
 final class CategoryGrid extends Preference {
     static final String KEY = "tiktokxor_category_grid";
     /** Marks a tile's view, so a test can find it. */
     static final String TILE_TAG = "tiktokxor_category_tile";
-
-    private static final int KEYCAP_INK_IDLE = 0xFF1A1D24;
-    private static final int KEYCAP_INK_ACTIVE = 0xFFFFFFFF;
-    private static final int INDICATOR_IDLE = 0x451A1D24;
-    private static final int INDICATOR_ACTIVE = 0xFFFFFFFF;
 
     /** The categories' rows, each standing for its tile: its title, glyph, color and tap. */
     interface Tiles {
@@ -78,43 +69,37 @@ final class CategoryGrid extends Preference {
         grid.removeAllViews();
         Context context = grid.getContext();
         List<SettingsMenuPreference> tiles = new ArrayList<>(source.tiles());
-        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
-        int dockGap = SettingsUi.dp(context, 10);
-        int dockPad = SettingsUi.dp(context, 7);
-        int tileGap = SettingsUi.dp(context, 4);
+        int gap = SettingsUi.dp(context, 6);
+        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP) - gap;
         grid.setPaddingRelative(side, SettingsUi.dp(context, 6), side, SettingsUi.dp(context, 6));
 
         int columns = context.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
         for (int start = 0; start < tiles.size(); start += columns) {
-            LinearLayout dock = new LinearLayout(context);
-            dock.setOrientation(LinearLayout.HORIZONTAL);
-            dock.setBackground(LiquidGlass.dockRail(context, 24));
-            dock.setPadding(dockPad, dockPad, dockPad, dockPad);
-
-            LinearLayout.LayoutParams dockParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dockParams.bottomMargin = dockGap;
-
             int remaining = tiles.size() - start;
             if (remaining == 1 && tiles.size() > 1) {
                 LinearLayout.LayoutParams fullRoom = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                dock.addView(wideTile(context, tiles.get(start)), fullRoom);
-                grid.addView(dock, dockParams);
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                fullRoom.setMargins(gap, gap, gap, gap);
+                grid.addView(wideTile(context, tiles.get(start)), fullRoom);
                 break;
             }
+            LinearLayout line = new LinearLayout(context);
+            line.setOrientation(LinearLayout.HORIZONTAL);
             for (int column = 0; column < columns; column++) {
                 int at = start + column;
                 LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                room.setMargins(tileGap, 0, tileGap, 0);
-                dock.addView(at < tiles.size() ? tile(context, tiles.get(at)) : new View(context), room);
+                room.setMargins(gap, gap, gap, gap);
+                line.addView(at < tiles.size() ? tile(context, tiles.get(at)) : new View(context), room);
             }
-            grid.addView(dock, dockParams);
+            grid.addView(line, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
     }
 
-    private static ColorStateList keycapInkColors() {
+    private static ColorStateList iconColors(boolean dark) {
+        int idle = dark ? 0xFFF4F7FF : 0xFF1A1F2C;
+        int active = dark ? LiquidGlass.LENS_BLUE_DARK : LiquidGlass.LENS_BLUE_LIGHT;
         return new ColorStateList(
                 new int[][]{
                         {android.R.attr.state_pressed},
@@ -122,67 +107,52 @@ final class CategoryGrid extends Preference {
                         {android.R.attr.state_selected},
                         {}
                 },
-                new int[]{
-                        KEYCAP_INK_ACTIVE,
-                        KEYCAP_INK_ACTIVE,
-                        KEYCAP_INK_ACTIVE,
-                        KEYCAP_INK_IDLE
-                });
+                new int[]{active, active, active, idle});
     }
 
-    private static View indicatorPill(Context context) {
-        View pill = new View(context);
-        float r = SettingsUi.dp(context, 2);
-        GradientDrawable idle = new GradientDrawable();
-        idle.setColor(INDICATOR_IDLE);
-        idle.setCornerRadius(r);
-        GradientDrawable active = new GradientDrawable();
-        active.setColor(INDICATOR_ACTIVE);
-        active.setCornerRadius(r);
-
-        StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_pressed}, active);
-        states.addState(new int[]{android.R.attr.state_focused}, active);
-        states.addState(new int[]{android.R.attr.state_selected}, active);
-        states.addState(new int[]{}, idle);
-        pill.setBackground(states);
-        pill.setDuplicateParentStateEnabled(true);
-        pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        return pill;
+    private static ColorStateList textColors(boolean dark) {
+        int idle = dark ? 0xFFEFF3FF : 0xFF141824;
+        int active = dark ? 0xFFFFFFFF : 0xFF0F172A;
+        return new ColorStateList(
+                new int[][]{
+                        {android.R.attr.state_pressed},
+                        {android.R.attr.state_focused},
+                        {android.R.attr.state_selected},
+                        {}
+                },
+                new int[]{active, active, active, idle});
     }
 
     private View wideTile(Context context, SettingsMenuPreference category) {
+        boolean dark = SettingsUi.isDarkMode();
         LinearLayout tile = new LinearLayout(context);
         tile.setTag(TILE_TAG);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER_HORIZONTAL);
-        tile.setPadding(SettingsUi.dp(context, 18), SettingsUi.dp(context, 14),
-                SettingsUi.dp(context, 18), SettingsUi.dp(context, 10));
-        tile.setMinimumHeight(SettingsUi.dp(context, 86));
+        tile.setOrientation(LinearLayout.HORIZONTAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(SettingsUi.dp(context, 20), SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 20), SettingsUi.dp(context, 16));
+        tile.setMinimumHeight(SettingsUi.dp(context, 66));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setBackground(LiquidGlass.keycapStateDrawable(context, 18));
+        tile.setBackground(LiquidGlass.frostedInteractive(context, 28));
 
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
-        row.setDuplicateParentStateEnabled(true);
-
-        ColorStateList ink = keycapInkColors();
-
+        int bubbleColor = category.pageColor() != 0 ? category.pageColor() : LiquidGlass.LENS_BLUE_DARK;
         ImageView glyph = new ImageView(context);
         glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(ink);
+        glyph.setImageTintList(iconColors(dark));
+        int inset = SettingsUi.dp(context, 8);
+        glyph.setPadding(inset, inset, inset, inset);
+        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, 18));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, 28);
-        row.addView(glyph, new LinearLayout.LayoutParams(size, size));
+        int size = SettingsUi.dp(context, 36);
+        tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
         title.setText(category.getTitle());
-        title.setTextColor(ink);
+        title.setTextColor(textColors(dark));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setDuplicateParentStateEnabled(true);
@@ -190,49 +160,44 @@ final class CategoryGrid extends Preference {
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleRoom = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleRoom.setMarginStart(SettingsUi.dp(context, 10));
-        row.addView(title, titleRoom);
+        titleRoom.setMarginStart(SettingsUi.dp(context, 12));
+        tile.addView(title, titleRoom);
 
-        tile.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout.LayoutParams pillRoom = new LinearLayout.LayoutParams(
-                SettingsUi.dp(context, 20), SettingsUi.dp(context, 3));
-        pillRoom.topMargin = SettingsUi.dp(context, 10);
-        tile.addView(indicatorPill(context), pillRoom);
-
-        NewSettingDots.paint(tile, category, SettingsUi.ACCENT);
+        NewSettingDots.paint(tile, category, SettingsUi.accent());
         bindClickAndA11y(tile, title, category);
         return tile;
     }
 
     private View tile(Context context, SettingsMenuPreference category) {
+        boolean dark = SettingsUi.isDarkMode();
         LinearLayout tile = new LinearLayout(context);
         tile.setTag(TILE_TAG);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setPadding(SettingsUi.dp(context, 12), SettingsUi.dp(context, 16),
-                SettingsUi.dp(context, 12), SettingsUi.dp(context, 11));
-        tile.setMinimumHeight(SettingsUi.dp(context, 106));
+        tile.setPadding(SettingsUi.dp(context, 14), SettingsUi.dp(context, 18),
+                SettingsUi.dp(context, 14), SettingsUi.dp(context, 16));
+        tile.setMinimumHeight(SettingsUi.dp(context, 102));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setBackground(LiquidGlass.keycapStateDrawable(context, 18));
+        tile.setBackground(LiquidGlass.frostedInteractive(context, 26));
 
-        ColorStateList ink = keycapInkColors();
-
+        int bubbleColor = category.pageColor() != 0 ? category.pageColor() : LiquidGlass.LENS_BLUE_DARK;
         ImageView glyph = new ImageView(context);
         glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(ink);
+        glyph.setImageTintList(iconColors(dark));
+        int inset = SettingsUi.dp(context, 9);
+        glyph.setPadding(inset, inset, inset, inset);
+        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, 20));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, 30);
+        int size = SettingsUi.dp(context, 40);
         tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
         title.setText(category.getTitle());
-        title.setTextColor(ink);
+        title.setTextColor(textColors(dark));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);
@@ -244,12 +209,7 @@ final class CategoryGrid extends Preference {
         titleRoom.topMargin = SettingsUi.dp(context, 10);
         tile.addView(title, titleRoom);
 
-        LinearLayout.LayoutParams pillRoom = new LinearLayout.LayoutParams(
-                SettingsUi.dp(context, 18), SettingsUi.dp(context, 3));
-        pillRoom.topMargin = SettingsUi.dp(context, 9);
-        tile.addView(indicatorPill(context), pillRoom);
-
-        NewSettingDots.paint(tile, category, SettingsUi.ACCENT);
+        NewSettingDots.paint(tile, category, SettingsUi.accent());
         bindClickAndA11y(tile, title, category);
         return tile;
     }

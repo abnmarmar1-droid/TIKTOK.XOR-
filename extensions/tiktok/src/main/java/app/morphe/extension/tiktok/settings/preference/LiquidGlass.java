@@ -1,6 +1,6 @@
 /*
- * LiquidGlass: 3D frosted smoked-glass & white-pearl metallic keycap drawables
- * inspired by tactile glass dock UIs. Pure Android Canvas, zero extra dependencies.
+ * LiquidGlass: True translucent frosted liquid glass drawables with directional
+ * specular refraction rims and a soft ambient mesh backdrop (API 24+, zero deps).
  */
 package app.morphe.extension.tiktok.settings.preference;
 
@@ -11,6 +11,7 @@ import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -22,25 +23,48 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Draws multi-layered 3D liquid glass surfaces:
+ * Pure-Canvas Apple-style translucent Liquid Glass:
  * <ul>
- *   <li><b>Pearl Keycap</b>: glossy white/silver gradient, bright specular inner rim, subtle side sheen, bottom depth.</li>
- *   <li><b>Smoked Active Glass</b>: deep translucent charcoal glass, frosted rim highlight, glowing bottom indicator pill.</li>
- *   <li><b>Smoked Dock Rail</b>: glossy dark capsule/card container framing keycap tiles.</li>
+ *   <li><b>ambientBackdrop</b>: soft multi-color mesh glow so translucent glass refracts rich color.</li>
+ *   <li><b>frostedCard</b>: ultra-clean translucent glass panel/pill with razor-thin diagonal specular rim.</li>
+ *   <li><b>frostedInteractive</b>: calm translucent glass at rest, luminous floating glass lens on press.</li>
+ *   <li><b>iconBubble</b>: circular/squircle translucent frosted glass bubble for icons.</li>
  * </ul>
  */
 public final class LiquidGlass {
 
+    /** Soft luminous sky-blue tint matching the active icon/lens accent in the reference video. */
+    public static final @ColorInt int LENS_BLUE_DARK = 0xFFA8C7FA;
+    public static final @ColorInt int LENS_BLUE_LIGHT = 0xFF2563EB;
+
     private LiquidGlass() {
     }
 
-    /** Creates the glossy pearl-white keycap (normal) ↔ smoked dark glass (pressed/focused) state list. */
-    public static Drawable keycapStateDrawable(Context context, float radiusDp) {
-        float density = context.getResources().getDisplayMetrics().density;
-        float r = radiusDp * density;
+    /** Full-screen subtle multi-color mesh backdrop behind all translucent glass surfaces. */
+    public static Drawable ambientBackdrop(boolean dark) {
+        return new AmbientBackdropDrawable(dark);
+    }
+
+    /** Translucent frosted liquid glass surface (capsule/pill/rounded card). */
+    public static Drawable frostedCard(Context context, float radiusDp, boolean elevated) {
+        float d = context.getResources().getDisplayMetrics().density;
+        return frostedCard(radiusDp * d, radiusDp * d, d, SettingsUi.isDarkMode(), elevated, false);
+    }
+
+    /** Frosted card with separate top & bottom corner radii (for grouped rows). */
+    public static Drawable frostedCard(float topR, float botR, float density,
+                                       boolean dark, boolean elevated, boolean active) {
+        return new FrostedGlassDrawable(topR, botR, density, dark, elevated, active);
+    }
+
+    /** Interactive translucent glass tile/pill that shifts into a brighter floating glass lens on press. */
+    public static Drawable frostedInteractive(Context context, float radiusDp) {
+        float d = context.getResources().getDisplayMetrics().density;
+        float r = radiusDp * d;
+        boolean dark = SettingsUi.isDarkMode();
         StateListDrawable states = new StateListDrawable();
-        Drawable active = new SmokedGlassDrawable(r, density, true);
-        Drawable idle = new PearlKeycapDrawable(r, density);
+        Drawable active = new FrostedGlassDrawable(r, r, d, dark, true, true);
+        Drawable idle = new FrostedGlassDrawable(r, r, d, dark, false, false);
         states.addState(new int[]{android.R.attr.state_pressed}, active);
         states.addState(new int[]{android.R.attr.state_focused}, active);
         states.addState(new int[]{android.R.attr.state_selected}, active);
@@ -48,229 +72,202 @@ public final class LiquidGlass {
         return states;
     }
 
-    /** Smoked-glass dock rail framing a row of keycap tiles. */
-    public static Drawable dockRail(Context context, float radiusDp) {
-        float density = context.getResources().getDisplayMetrics().density;
-        return new SmokedGlassDrawable(radiusDp * density, density, false);
+    /** Floating luminous glass lens pill (for Diagnostics / action pills / active chip). */
+    public static Drawable lensPill(Context context, float radiusDp, boolean dark) {
+        float d = context.getResources().getDisplayMetrics().density;
+        float r = radiusDp * d;
+        StateListDrawable states = new StateListDrawable();
+        Drawable pressed = new FrostedGlassDrawable(r, r, d, dark, true, true);
+        Drawable normal = new FrostedGlassDrawable(r, r, d, dark, true, false);
+        states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        states.addState(new int[]{android.R.attr.state_focused}, pressed);
+        states.addState(new int[]{}, normal);
+        return states;
     }
 
-    /** 3D glossy frosted icon squircle (neutral pearl or subtle tinted glass). */
-    public static Drawable glassSquircle(Context context, @ColorInt int tint, float radiusDp) {
-        float density = context.getResources().getDisplayMetrics().density;
-        return new GlassSquircleDrawable(tint, radiusDp * density, density);
+    /** Translucent circular/squircle glass bubble behind icons. */
+    public static Drawable iconBubble(Context context, @ColorInt int tint, float radiusDp) {
+        float d = context.getResources().getDisplayMetrics().density;
+        return new GlassBubbleDrawable(tint, radiusDp * d, d, SettingsUi.isDarkMode());
     }
 
-    /** Glossy white-pearl metallic 3D keycap surface. */
-    public static final class PearlKeycapDrawable extends Drawable {
-        private final float radius;
-        private final float density;
-        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint sideShadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint outerBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint innerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint topSpecularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF rect = new RectF();
-        private final RectF innerRect = new RectF();
+    /** Soft multi-color radial glow backdrop that shines through frosted glass cards. */
+    private static final class AmbientBackdropDrawable extends Drawable {
+        private final boolean dark;
+        private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb1 = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb3 = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint orb4 = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        PearlKeycapDrawable(float radius, float density) {
-            this.radius = radius;
-            this.density = density;
-
-            outerBorderPaint.setStyle(Paint.Style.STROKE);
-            outerBorderPaint.setStrokeWidth(Math.max(1f, 0.9f * density));
-            outerBorderPaint.setColor(0x52000000);
-
-            innerRimPaint.setStyle(Paint.Style.STROKE);
-            innerRimPaint.setStrokeWidth(Math.max(1f, 1.3f * density));
-
-            topSpecularPaint.setStyle(Paint.Style.STROKE);
-            topSpecularPaint.setStrokeWidth(Math.max(1f, 1.6f * density));
-            topSpecularPaint.setStrokeCap(Paint.Cap.ROUND);
+        AmbientBackdropDrawable(boolean dark) {
+            this.dark = dark;
         }
 
         @Override
-        protected void onBoundsChange(@NonNull Rect bounds) {
-            super.onBoundsChange(bounds);
-            float h = Math.max(1f, bounds.height());
-            float w = Math.max(1f, bounds.width());
+        protected void onBoundsChange(@NonNull Rect b) {
+            super.onBoundsChange(b);
+            float w = Math.max(1f, b.width());
+            float h = Math.max(1f, b.height());
 
-            // Vertical glossy white-pearl metallic base
-            fillPaint.setShader(new LinearGradient(
-                    0, bounds.top, 0, bounds.bottom,
-                    new int[]{0xFFFFFFFF, 0xFFF6F7FA, 0xFFEBEEF3, 0xFFD9DEE6},
-                    new float[]{0f, 0.42f, 0.78f, 1f},
-                    Shader.TileMode.CLAMP));
-
-            // Subtle left/right metallic curvature shading (gives the tactile keycap feel from the video)
-            sideShadePaint.setShader(new LinearGradient(
-                    bounds.left, 0, bounds.right, 0,
-                    new int[]{0x28000000, 0x00000000, 0x00000000, 0x24000000},
-                    new float[]{0f, 0.14f, 0.86f, 1f},
-                    Shader.TileMode.CLAMP));
-
-            // Soft glossy upper sheen
-            sheenPaint.setShader(new LinearGradient(
-                    0, bounds.top, 0, bounds.top + h * 0.48f,
-                    new int[]{0xAAFFFFFF, 0x00FFFFFF},
-                    null,
-                    Shader.TileMode.CLAMP));
-
-            // Crisp bright inner bevel rim
-            innerRimPaint.setShader(new LinearGradient(
-                    0, bounds.top, 0, bounds.bottom,
-                    new int[]{0xFFFFFFFF, 0xCCFFFFFF, 0x66FFFFFF, 0x99FFFFFF},
-                    new float[]{0f, 0.35f, 0.75f, 1f},
-                    Shader.TileMode.CLAMP));
-
-            // Focused top specular glint
-            topSpecularPaint.setShader(new LinearGradient(
-                    bounds.left + w * 0.12f, bounds.top, bounds.right - w * 0.12f, bounds.top,
-                    new int[]{0x00FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF},
-                    new float[]{0f, 0.3f, 0.7f, 1f},
-                    Shader.TileMode.CLAMP));
+            if (dark) {
+                basePaint.setShader(new LinearGradient(
+                        0, b.top, w, b.bottom,
+                        new int[]{0xFF0E1220, 0xFF0B0E18, 0xFF10131F},
+                        null, Shader.TileMode.CLAMP));
+                orb1.setShader(new RadialGradient(
+                        w * 0.16f, h * 0.14f, Math.max(w, h) * 0.56f,
+                        new int[]{0x484F7CFF, 0x184F7CFF, 0x004F7CFF},
+                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                orb2.setShader(new RadialGradient(
+                        w * 0.88f, h * 0.28f, Math.max(w, h) * 0.52f,
+                        new int[]{0x42FF5E62, 0x16FF5E62, 0x00FF5E62},
+                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                orb3.setShader(new RadialGradient(
+                        w * 0.22f, h * 0.72f, Math.max(w, h) * 0.54f,
+                        new int[]{0x3E7C4DFF, 0x147C4DFF, 0x007C4DFF},
+                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                orb4.setShader(new RadialGradient(
+                        w * 0.82f, h * 0.86f, Math.max(w, h) * 0.48f,
+                        new int[]{0x3600D2FF, 0x1000D2FF, 0x0000D2FF},
+                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            } else {
+                basePaint.setShader(new LinearGradient(
+                        0, b.top, w, b.bottom,
+                        new int[]{0xFFE8EEFA, 0xFFF2ECF8, 0xFFFAEFE9},
+                        null, Shader.TileMode.CLAMP));
+                orb1.setShader(new RadialGradient(
+                        w * 0.15f, h * 0.15f, Math.max(w, h) * 0.58f,
+                        new int[]{0x5593B4FF, 0x1E93B4FF, 0x0093B4FF},
+                        new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                orb2.setShader(new RadialGradient(
+                        w * 0.88f, h * 0.30f, Math.max(w, h) * 0.52f,
+                        new int[]{0x50FFA3A8, 0x1CFFA3A8, 0x00FFA3A8},
+                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                orb3.setShader(new RadialGradient(
+                        w * 0.25f, h * 0.74f, Math.max(w, h) * 0.55f,
+                        new int[]{0x48C4B5FD, 0x18C4B5FD, 0x00C4B5FD},
+                        new float[]{0f, 0.54f, 1f}, Shader.TileMode.CLAMP));
+                orb4.setShader(new RadialGradient(
+                        w * 0.84f, h * 0.88f, Math.max(w, h) * 0.48f,
+                        new int[]{0x4286E3FF, 0x1486E3FF, 0x0086E3FF},
+                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+            }
         }
 
         @Override
         public void draw(@NonNull Canvas canvas) {
             Rect b = getBounds();
             if (b.isEmpty()) return;
-
-            float pad = 0.6f * density;
-            rect.set(b.left + pad, b.top + pad, b.right - pad, b.bottom - pad);
-            canvas.drawRoundRect(rect, radius, radius, fillPaint);
-            canvas.drawRoundRect(rect, radius, radius, sideShadePaint);
-            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
-
-            float inset = 1.6f * density;
-            innerRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
-            canvas.drawRoundRect(innerRect, Math.max(0f, radius - inset), Math.max(0f, radius - inset), innerRimPaint);
-
-            // Top specular hairline glint
-            float sx = rect.left + radius * 0.7f;
-            float ex = rect.right - radius * 0.7f;
-            if (ex > sx) {
-                float sy = rect.top + 1.4f * density;
-                canvas.drawLine(sx, sy, ex, sy, topSpecularPaint);
-            }
-
-            canvas.drawRoundRect(rect, radius, radius, outerBorderPaint);
+            canvas.drawRect(b, basePaint);
+            canvas.drawRect(b, orb1);
+            canvas.drawRect(b, orb2);
+            canvas.drawRect(b, orb3);
+            canvas.drawRect(b, orb4);
         }
 
         @Override
         public void setAlpha(int alpha) {
-            fillPaint.setAlpha(alpha);
+            basePaint.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            fillPaint.setColorFilter(colorFilter);
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            basePaint.setColorFilter(filter);
             invalidateSelf();
         }
 
         @Override
         public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
+            return PixelFormat.OPAQUE;
         }
     }
 
-    /** Translucent smoked-charcoal liquid glass (dock rail or pressed active keycap). */
-    public static final class SmokedGlassDrawable extends Drawable {
-        private final float radius;
+    /** Ultra-clean translucent frosted glass panel with diagonal specular refraction rim. */
+    private static final class FrostedGlassDrawable extends Drawable {
+        private final float topR;
+        private final float botR;
         private final float density;
-        private final boolean isActiveCap;
+        private final boolean dark;
+        private final boolean elevated;
+        private final boolean active;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint outerBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint innerRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint topSpecularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
         private final RectF rect = new RectF();
-        private final RectF innerRect = new RectF();
+        private final float[] radii;
 
-        SmokedGlassDrawable(float radius, float density, boolean isActiveCap) {
-            this.radius = radius;
+        FrostedGlassDrawable(float topR, float botR, float density,
+                             boolean dark, boolean elevated, boolean active) {
+            this.topR = topR;
+            this.botR = botR;
             this.density = density;
-            this.isActiveCap = isActiveCap;
+            this.dark = dark;
+            this.elevated = elevated;
+            this.active = active;
+            this.radii = new float[]{topR, topR, topR, topR, botR, botR, botR, botR};
 
-            outerBorderPaint.setStyle(Paint.Style.STROKE);
-            outerBorderPaint.setStrokeWidth(Math.max(1f, 1.0f * density));
-            outerBorderPaint.setColor(isActiveCap ? 0x66FFFFFF : 0x55000000);
-
-            innerRimPaint.setStyle(Paint.Style.STROKE);
-            innerRimPaint.setStrokeWidth(Math.max(1f, (isActiveCap ? 1.25f : 1.0f) * density));
-
-            topSpecularPaint.setStyle(Paint.Style.STROKE);
-            topSpecularPaint.setStrokeWidth(Math.max(1f, 1.4f * density));
-            topSpecularPaint.setStrokeCap(Paint.Cap.ROUND);
+            rimPaint.setStyle(Paint.Style.STROKE);
+            rimPaint.setStrokeWidth(Math.max(1f, (active ? 1.35f : 1.0f) * density));
         }
 
         @Override
-        protected void onBoundsChange(@NonNull Rect bounds) {
-            super.onBoundsChange(bounds);
-            float h = Math.max(1f, bounds.height());
-            float w = Math.max(1f, bounds.width());
+        protected void onBoundsChange(@NonNull Rect b) {
+            super.onBoundsChange(b);
+            float h = Math.max(1f, b.height());
 
-            if (isActiveCap) {
+            if (dark) {
+                int topFill = active ? 0x42FFFFFF : elevated ? 0x2BFFFFFF : 0x1FFFFFFF;
+                int botFill = active ? 0x26A8C7FA : elevated ? 0x16FFFFFF : 0x0FFFFFFF;
                 fillPaint.setShader(new LinearGradient(
-                        0, bounds.top, 0, bounds.bottom,
-                        new int[]{0xFF4F545F, 0xFF3A3E48, 0xFF2B2F37},
-                        new float[]{0f, 0.5f, 1f},
-                        Shader.TileMode.CLAMP));
-                innerRimPaint.setShader(new LinearGradient(
-                        0, bounds.top, 0, bounds.bottom,
-                        new int[]{0xBBFFFFFF, 0x44FFFFFF, 0x22FFFFFF, 0x66FFFFFF},
-                        new float[]{0f, 0.35f, 0.72f, 1f},
+                        b.left, b.top, b.right, b.bottom,
+                        new int[]{topFill, botFill},
+                        null, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(
+                        0, b.top, 0, b.top + h * 0.45f,
+                        new int[]{active ? 0x2EFFFFFF : 0x1AFFFFFF, 0x00FFFFFF},
+                        null, Shader.TileMode.CLAMP));
+                rimPaint.setShader(new LinearGradient(
+                        b.left, b.top, b.right, b.bottom,
+                        active
+                                ? new int[]{0xDDFFFFFF, 0x55A8C7FA, 0x22FFFFFF, 0x99FFFFFF}
+                                : new int[]{0x66FFFFFF, 0x24FFFFFF, 0x12FFFFFF, 0x3DFFFFFF},
+                        new float[]{0f, 0.35f, 0.68f, 1f},
                         Shader.TileMode.CLAMP));
             } else {
-                // Glossy smoked dock rail
+                int topFill = active ? 0xE6FFFFFF : elevated ? 0xB8FFFFFF : 0x8CFFFFFF;
+                int botFill = active ? 0xC8DCE9FF : elevated ? 0x88FFFFFF : 0x5EFFFFFF;
                 fillPaint.setShader(new LinearGradient(
-                        0, bounds.top, 0, bounds.bottom,
-                        new int[]{0xEB3B3F48, 0xF0252830, 0xF51A1C22},
-                        new float[]{0f, 0.5f, 1f},
-                        Shader.TileMode.CLAMP));
-                innerRimPaint.setShader(new LinearGradient(
-                        0, bounds.top, 0, bounds.bottom,
-                        new int[]{0x77FFFFFF, 0x26FFFFFF, 0x18FFFFFF, 0x44FFFFFF},
-                        new float[]{0f, 0.3f, 0.75f, 1f},
+                        b.left, b.top, b.right, b.bottom,
+                        new int[]{topFill, botFill},
+                        null, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(
+                        0, b.top, 0, b.top + h * 0.45f,
+                        new int[]{active ? 0x88FFFFFF : 0x55FFFFFF, 0x00FFFFFF},
+                        null, Shader.TileMode.CLAMP));
+                rimPaint.setShader(new LinearGradient(
+                        b.left, b.top, b.right, b.bottom,
+                        active
+                                ? new int[]{0xFFFFFFFF, 0x99FFFFFF, 0x4493B4FF, 0xDDFFFFFF}
+                                : new int[]{0xEEFFFFFF, 0x77FFFFFF, 0x33FFFFFF, 0xAAFFFFFF},
+                        new float[]{0f, 0.38f, 0.72f, 1f},
                         Shader.TileMode.CLAMP));
             }
-
-            sheenPaint.setShader(new LinearGradient(
-                    0, bounds.top, 0, bounds.top + h * 0.42f,
-                    new int[]{isActiveCap ? 0x38FFFFFF : 0x2BFFFFFF, 0x00FFFFFF},
-                    null,
-                    Shader.TileMode.CLAMP));
-
-            topSpecularPaint.setShader(new LinearGradient(
-                    bounds.left + w * 0.1f, bounds.top, bounds.right - w * 0.1f, bounds.top,
-                    new int[]{0x00FFFFFF, 0xCCFFFFFF, 0xCCFFFFFF, 0x00FFFFFF},
-                    new float[]{0f, 0.3f, 0.7f, 1f},
-                    Shader.TileMode.CLAMP));
         }
 
         @Override
         public void draw(@NonNull Canvas canvas) {
             Rect b = getBounds();
             if (b.isEmpty()) return;
-
-            float pad = 0.5f * density;
-            rect.set(b.left + pad, b.top + pad, b.right - pad, b.bottom - pad);
-            canvas.drawRoundRect(rect, radius, radius, fillPaint);
-            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
-
-            float inset = 1.4f * density;
-            innerRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
-            canvas.drawRoundRect(innerRect, Math.max(0f, radius - inset), Math.max(0f, radius - inset), innerRimPaint);
-
-            float sx = rect.left + radius * 0.65f;
-            float ex = rect.right - radius * 0.65f;
-            if (ex > sx) {
-                float sy = rect.top + 1.3f * density;
-                canvas.drawLine(sx, sy, ex, sy, topSpecularPaint);
-            }
-
-            canvas.drawRoundRect(rect, radius, radius, outerBorderPaint);
+            float inset = 0.6f * density;
+            rect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+            path.rewind();
+            path.addRoundRect(rect, radii, android.graphics.Path.Direction.CW);
+            canvas.drawPath(path, fillPaint);
+            canvas.drawPath(path, sheenPaint);
+            canvas.drawPath(path, rimPaint);
         }
 
         @Override
@@ -280,8 +277,8 @@ public final class LiquidGlass {
         }
 
         @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            fillPaint.setColorFilter(colorFilter);
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            fillPaint.setColorFilter(filter);
             invalidateSelf();
         }
 
@@ -291,47 +288,38 @@ public final class LiquidGlass {
         }
     }
 
-    /** Crisp 3D frosted glass squircle for row/category icons. */
-    private static final class GlassSquircleDrawable extends Drawable {
+    /** Soft luminous glass bubble behind category/row icons. */
+    private static final class GlassBubbleDrawable extends Drawable {
         private final @ColorInt int tint;
         private final float radius;
         private final float density;
+        private final boolean dark;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
-        private final RectF inner = new RectF();
 
-        GlassSquircleDrawable(@ColorInt int tint, float radius, float density) {
+        GlassBubbleDrawable(@ColorInt int tint, float radius, float density, boolean dark) {
             this.tint = tint;
             this.radius = radius;
             this.density = density;
-
+            this.dark = dark;
             rimPaint.setStyle(Paint.Style.STROKE);
-            rimPaint.setStrokeWidth(Math.max(1f, 1.1f * density));
-
-            borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
-            borderPaint.setColor(0x38000000);
+            rimPaint.setStrokeWidth(Math.max(1f, 0.9f * density));
         }
 
         @Override
-        protected void onBoundsChange(@NonNull Rect bounds) {
-            super.onBoundsChange(bounds);
-            boolean dark = SettingsUi.isDarkMode();
-            int topColor = blend(dark ? 0xFF3E434F : 0xFFFFFFFF, tint, 0.16f);
-            int botColor = blend(dark ? 0xFF23262E : 0xFFDFE3EA, tint, 0.10f);
+        protected void onBoundsChange(@NonNull Rect b) {
+            super.onBoundsChange(b);
+            int top = (tint & 0x00FFFFFF) | (dark ? 0x38000000 : 0x2E000000);
+            int bot = dark ? 0x18FFFFFF : 0x66FFFFFF;
             fillPaint.setShader(new LinearGradient(
-                    0, bounds.top, 0, bounds.bottom,
-                    new int[]{topColor, botColor},
-                    null,
-                    Shader.TileMode.CLAMP));
-
+                    b.left, b.top, b.right, b.bottom,
+                    new int[]{top, bot},
+                    null, Shader.TileMode.CLAMP));
             rimPaint.setShader(new LinearGradient(
-                    0, bounds.top, 0, bounds.bottom,
-                    new int[]{dark ? 0x88FFFFFF : 0xFFFFFFFF, dark ? 0x18FFFFFF : 0x55FFFFFF},
-                    null,
-                    Shader.TileMode.CLAMP));
+                    b.left, b.top, b.right, b.bottom,
+                    new int[]{dark ? 0x70FFFFFF : 0xEEFFFFFF, dark ? 0x18FFFFFF : 0x44FFFFFF},
+                    null, Shader.TileMode.CLAMP));
         }
 
         @Override
@@ -341,18 +329,7 @@ public final class LiquidGlass {
             float p = 0.5f * density;
             rect.set(b.left + p, b.top + p, b.right - p, b.bottom - p);
             canvas.drawRoundRect(rect, radius, radius, fillPaint);
-            float i = 1.2f * density;
-            inner.set(rect.left + i, rect.top + i, rect.right - i, rect.bottom - i);
-            canvas.drawRoundRect(inner, Math.max(0f, radius - i), Math.max(0f, radius - i), rimPaint);
-            canvas.drawRoundRect(rect, radius, radius, borderPaint);
-        }
-
-        private static @ColorInt int blend(@ColorInt int base, @ColorInt int over, float ratio) {
-            float inv = 1f - ratio;
-            int r = Math.round(Color.red(base) * inv + Color.red(over) * ratio);
-            int g = Math.round(Color.green(base) * inv + Color.green(over) * ratio);
-            int b = Math.round(Color.blue(base) * inv + Color.blue(over) * ratio);
-            return Color.rgb(r, g, b);
+            canvas.drawRoundRect(rect, radius, radius, rimPaint);
         }
 
         @Override
@@ -362,8 +339,8 @@ public final class LiquidGlass {
         }
 
         @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            fillPaint.setColorFilter(colorFilter);
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            fillPaint.setColorFilter(filter);
             invalidateSelf();
         }
 

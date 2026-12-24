@@ -27,16 +27,16 @@ public final class CategoryTiles {
     public static final int HERO_INSET_DP = 10;
     public static final int HERO_RADIUS_DP = 14;
 
-    /** Subtle metallic glass icon tones matching the smoked-glass & pearl dock aesthetic. */
-    public static final int INDIGO = 0xFF6B7280;
-    public static final int PURPLE = 0xFF71717A;
-    public static final int GREEN = 0xFF52525B;
-    public static final int CYAN = 0xFF64748B;
-    public static final int TEAL = 0xFF475569;
-    public static final int PINK = 0xFF78716C;
-    public static final int RED = 0xFFFF6B35;
-    public static final int ORANGE = 0xFF6B7280;
-    public static final int GREY = 0xFF64748B;
+    /** Soft translucent jewel-blue/cyan/violet/coral palette matching the Liquid Glass video. */
+    public static final int INDIGO = 0xFF818CF8;
+    public static final int PURPLE = 0xFFC084FC;
+    public static final int GREEN = 0xFF34D399;
+    public static final int CYAN = 0xFF38BDF8;
+    public static final int TEAL = 0xFF2DD4BF;
+    public static final int PINK = 0xFFFB7185;
+    public static final int RED = 0xFFFF6B6B;
+    public static final int ORANGE = 0xFFFBBF24;
+    public static final int GREY = 0xFFA8C7FA;
 
     private CategoryTiles() {
     }
@@ -49,9 +49,9 @@ public final class CategoryTiles {
                 ? ((SettingsMenuPreference) preference).tileColor() : 0;
     }
 
-    /** A 3D glossy frosted glass squircle of [color] with [radiusDp] corners. */
+    /** A translucent frosted Liquid Glass bubble with [radiusDp] corners. */
     public static Drawable tile(Context context, int color, int radiusDp) {
-        return LiquidGlass.glassSquircle(context, color, radiusDp);
+        return LiquidGlass.iconBubble(context, color, Math.max(radiusDp, 18));
     }
 
     /** A row's tile. */

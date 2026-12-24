@@ -63,7 +63,7 @@ public final class SettingsUi {
 
     /** Smoked-glass & pearl metallic keycap accent (warm coral badge from dock UI). */
     public static final @ColorInt int ACCENT = Color.rgb(255, 107, 53);
-    public static final @ColorInt int DARK_BACKGROUND = Color.rgb(19, 21, 26);
+    public static final @ColorInt int DARK_BACKGROUND = Color.rgb(12, 16, 28);
     public static final @ColorInt int DARK_SURFACE = Color.rgb(34, 37, 45);
     public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(46, 50, 60);
     public static final @ColorInt int DARK_BORDER = Color.rgb(74, 80, 94);
@@ -73,7 +73,7 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 118, 124, 138);
     public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 147);
 
-    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(232, 235, 240);
+    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(235, 239, 250);
     public static final @ColorInt int LIGHT_SURFACE = Color.rgb(248, 249, 252);
     public static final @ColorInt int LIGHT_SURFACE_LIFTED = Color.argb(255, 255, 255, 255);
     public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 204, 209, 218);

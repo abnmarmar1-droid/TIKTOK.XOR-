@@ -39,9 +39,10 @@ public final class SettingsSearchEntryPreference extends Preference {
         row.setTag(ROW_TAG);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(SettingsUi.dp(context, 54));
-        // Smoked-glass outer dock pill matching the keycap dock aesthetic.
+        boolean dark = SettingsUi.isDarkMode();
+        // Translucent floating Liquid Glass search capsule.
         row.setBackground(new android.graphics.drawable.InsetDrawable(
-                LiquidGlass.dockRail(context, 27),
+                LiquidGlass.frostedInteractive(context, 27),
                 SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP), SettingsUi.dp(context, 4),
                 SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP), SettingsUi.dp(context, 6)));
         row.setPaddingRelative(SettingsUi.dp(context, 34), SettingsUi.dp(context, 10),
@@ -50,11 +51,12 @@ public final class SettingsSearchEntryPreference extends Preference {
 
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, SettingsMenuPreference.Icon.SEARCH));
-        icon.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFE8ECF4));
+        icon.setImageTintList(android.content.res.ColorStateList.valueOf(
+                dark ? LiquidGlass.LENS_BLUE_DARK : LiquidGlass.LENS_BLUE_LIGHT));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(icon, new LinearLayout.LayoutParams(SettingsUi.dp(context, 22), SettingsUi.dp(context, 22)));
         TextView title = SettingsUi.text(context, getTitle().toString(), 15,
-                0xFFD8DEE9, 0);
+                dark ? 0xFFE6ECFA : 0xFF334155, 0);
         title.setId(android.R.id.title);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1);
         labelParams.setMarginStart(SettingsUi.dp(context, 14));

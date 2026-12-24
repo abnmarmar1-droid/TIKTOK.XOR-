@@ -259,11 +259,9 @@ public final class RiskNoticePreference extends Preference {
         Context context = getContext();
         ScreenColors colors = ScreenColors.current();
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(colors.card);
-        surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
-        surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
-        view.setBackground(new InsetDrawable(surface, side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8)));
+        view.setBackground(new InsetDrawable(
+                LiquidGlass.frostedCard(context, 24, true),
+                side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8)));
         int inside = SettingsUi.dp(context, SettingsHeader.SIDE_DP);
         view.setPaddingRelative(inside, SettingsUi.dp(context, 18), SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP + 4),
                 SettingsUi.dp(context, 10));

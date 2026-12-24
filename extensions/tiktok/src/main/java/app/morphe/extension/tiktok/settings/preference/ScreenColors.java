@@ -297,16 +297,13 @@ public final class ScreenColors {
                 | (selectable ? 16 : 0);
         if (!look.equals(row.getTag(TAG_SURFACE)) || row.getBackground() == null) {
             float radius = dp(row, CARD_RADIUS_DP);
-            GradientDrawable surface = new GradientDrawable();
-            surface.setColor(card);
-            surface.setStroke(dp(row, 1), selectable ? interactionOutline(outline, heading, outline)
-                    : ColorStateList.valueOf(outline));
             float top = first ? radius : 0;
             float bottom = last ? radius : 0;
-            surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+            float density = row.getResources().getDisplayMetrics().density;
+            Drawable glass = LiquidGlass.frostedCard(top, bottom, density, !light, false, false);
             int side = dp(row, CARD_SIDE_DP);
-            Drawable inset = new InsetDrawable(surface, side, first ? dp(row, 4) : -dp(row, 1), side,
-                    last ? dp(row, 4) : 0);
+            Drawable inset = new InsetDrawable(glass, side, first ? dp(row, 5) : 0, side,
+                    last ? dp(row, 5) : 0);
             row.setBackground(selectable ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
             row.setTag(TAG_SURFACE, look);
         }
