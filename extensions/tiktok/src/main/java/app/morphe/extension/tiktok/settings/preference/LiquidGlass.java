@@ -362,11 +362,8 @@ public final class LiquidGlass {
                         null, Shader.TileMode.CLAMP));
             }
 
-            // Use LiquidTab's real AGSL dual-light bloom stroke on API 33+, gradient fallback below.
-            Shader agsl = buildBloomStrokeShader(w, h, dark, active);
-            if (agsl != null) {
-                rimPaint.setShader(agsl);
-            } else if (dark) {
+            // Smooth diagonal specular rim gradient (crash-safe & leak-free on all GPUs and OEM skins).
+            if (dark) {
                 rimPaint.setShader(new LinearGradient(
                         b.left, b.top, b.right, b.bottom,
                         active

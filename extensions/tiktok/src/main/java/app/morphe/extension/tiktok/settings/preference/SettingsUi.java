@@ -135,12 +135,11 @@ public final class SettingsUi {
      */
     public static final @ColorInt int SWITCH_ON = 0xFF30D158;
     public static final @ColorInt int SWITCH_ON_LIGHT = 0xFF34C759;
-    /** Balanced compact Convx LiquidToggle geometry: 52x28 dp track with 30x24 dp pill thumb. */
-    public static final int SWITCH_TRACK_WIDTH_DP = 52;
+    /** Exact symmetric geometry: 2 * (knobBoxW=28) == trackW=56, zero overhang in RTL & LTR. */
+    public static final int SWITCH_TRACK_WIDTH_DP = 56;
     public static final int SWITCH_TRACK_HEIGHT_DP = 28;
-    public static final int SWITCH_KNOB_WIDTH_DP = 30;
-    public static final int SWITCH_KNOB_DP = 24;
-    /** Horizontal padding inside the track: 2 dp each side gives crisp even margins. */
+    public static final int SWITCH_KNOB_DP = 22;
+    /** Visual pill insets inside the 28x28 dp thumb slot (2 dp sides, 3 dp top/bottom). */
     private static final int SWITCH_KNOB_SIDE_DP = 2;
 
     public static @ColorInt int rippleTint() {
@@ -590,16 +589,17 @@ public final class SettingsUi {
         boolean dark = isDarkMode();
         control.setTag(TAG_SWITCH_PAINT, dark);
 
-        // Compact Convx LiquidToggle: 52x28 dp frosted capsule track + 30x24 dp glossy glass pill thumb.
+        // Exact symmetric Switch geometry:
+        // track = 56x28 dp, thumb slot = 28x28 dp (2 * 28 == 56), drawn pill = 24x22 dp centered inside.
         int on = dark ? SWITCH_ON : SWITCH_ON_LIGHT;
         int off = dark ? 0x5C787880 : 0x33787878;
-        int offStroke = dark ? 0x33FFFFFF : 0x28000000;
+        int offStroke = dark ? 0x33FFFFFF : 0x26000000;
         int onStroke = 0x59FFFFFF;
         int width = dp(context, SWITCH_TRACK_WIDTH_DP);
         int height = dp(context, SWITCH_TRACK_HEIGHT_DP);
-        int knobW = dp(context, SWITCH_KNOB_WIDTH_DP);
-        int knobH = dp(context, SWITCH_KNOB_DP);
-        int knobPad = dp(context, SWITCH_KNOB_SIDE_DP);
+        int slot = height; // 28 dp: 2 * slot == width (56 dp)
+        int padH = dp(context, SWITCH_KNOB_SIDE_DP); // 2 dp each side -> 24 dp wide pill
+        int padV = (slot - dp(context, SWITCH_KNOB_DP)) / 2; // 3 dp top/bottom -> 22 dp tall pill
 
         StateListDrawable track = new StateListDrawable();
         track.addState(new int[]{-android.R.attr.state_enabled, android.R.attr.state_checked},
@@ -613,25 +613,20 @@ public final class SettingsUi {
 
         StateListDrawable thumb = new StateListDrawable();
         thumb.addState(new int[]{android.R.attr.state_pressed},
-                liquidLensThumb(context, knobW, knobH, dark));
+                liquidLensThumb(context, slot - 2 * padH, slot - 2 * padV, dark));
         thumb.addState(new int[]{-android.R.attr.state_enabled},
-                liquidThumb(context, 0x99FFFFFF, knobW, knobH));
+                liquidThumb(context, 0x99FFFFFF, slot - 2 * padH, slot - 2 * padV));
         thumb.addState(new int[]{},
-                liquidThumb(context, Color.WHITE, knobW, knobH));
+                liquidThumb(context, Color.WHITE, slot - 2 * padH, slot - 2 * padV));
 
         LayerDrawable thumbLayer = new LayerDrawable(new Drawable[]{thumb});
-        thumbLayer.setLayerSize(0, knobW, knobH);
-        thumbLayer.setLayerGravity(0, Gravity.CENTER);
-        thumbLayer.setPadding(knobPad, 0, knobPad, 0);
-
-        LayerDrawable trackLayer = new LayerDrawable(new Drawable[]{track});
-        trackLayer.setLayerSize(0, width, height);
-        trackLayer.setLayerGravity(0, Gravity.CENTER);
-        trackLayer.setPadding(0, 0, 0, 0);
+        thumbLayer.setLayerSize(0, slot, slot);
+        thumbLayer.setLayerInset(0, padH, padV, padH, padV);
+        thumbLayer.setPadding(0, 0, 0, 0);
 
         control.setTrackTintList(null);
         control.setThumbTintList(null);
-        control.setTrackDrawable(trackLayer);
+        control.setTrackDrawable(track);
         control.setThumbDrawable(thumbLayer);
         control.refreshDrawableState();
         control.setSwitchMinWidth(width);
@@ -653,10 +648,9 @@ public final class SettingsUi {
 
     private static GradientDrawable liquidThumb(Context context, int color, int width, int height) {
         float d = context.getResources().getDisplayMetrics().density;
-        GradientDrawable body = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{color, color == Color.WHITE ? 0xFFEEF1F6 : color});
+        GradientDrawable body = new GradientDrawable();
         body.setShape(GradientDrawable.RECTANGLE);
+        body.setColor(color);
         body.setStroke(Math.max(1, Math.round(0.75f * d)), color == Color.WHITE ? 0xD9FFFFFF : 0x55FFFFFF);
         body.setCornerRadius(height / 2f);
         body.setSize(width, height);
@@ -665,12 +659,9 @@ public final class SettingsUi {
 
     private static GradientDrawable liquidLensThumb(Context context, int width, int height, boolean dark) {
         float d = context.getResources().getDisplayMetrics().density;
-        GradientDrawable lens = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                dark
-                        ? new int[]{0x99FFFFFF, 0x44A8C7FA, 0x66FFFFFF}
-                        : new int[]{0xCCFFFFFF, 0x6693C5FD, 0xAAFFFFFF});
+        GradientDrawable lens = new GradientDrawable();
         lens.setShape(GradientDrawable.RECTANGLE);
+        lens.setColor(dark ? 0x88E2ECFF : 0xCCFFFFFF);
         lens.setStroke(Math.max(1, Math.round(1.1f * d)), 0xEEFFFFFF);
         lens.setCornerRadius(height / 2f);
         lens.setSize(width, height);
