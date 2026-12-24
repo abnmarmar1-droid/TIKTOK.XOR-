@@ -235,7 +235,7 @@ public final class ScreenColors {
         int inset = dp(icon, CategoryTiles.GLYPH_INSET_DP);
         icon.setPadding(inset, inset, inset, inset);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        icon.setImageTintList(ColorStateList.valueOf(color));
         icon.setBackground(CategoryTiles.tile(icon.getContext(), color));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         placeIconFrame(icon, size);
@@ -279,7 +279,7 @@ public final class ScreenColors {
     private static final int TAG_SURFACE = 0x7f7f4007;
 
     /** A card's outer corners. The rows inside one meet square, a hairline between them. */
-    public static final int CARD_RADIUS_DP = 14;
+    public static final int CARD_RADIUS_DP = 18;
     /** How far a card keeps from either side of the screen. */
     public static final int CARD_SIDE_DP = 18;
 

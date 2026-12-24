@@ -38,20 +38,26 @@ public final class SettingsSearchEntryPreference extends Preference {
         LinearLayout row = new LinearLayout(context);
         row.setTag(ROW_TAG);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(SettingsUi.dp(context, 48));
+        row.setMinimumHeight(SettingsUi.dp(context, 52));
+        android.graphics.drawable.GradientDrawable bar = new android.graphics.drawable.GradientDrawable();
+        ScreenColors colors = ScreenColors.current();
+        bar.setColor(colors.card);
+        bar.setCornerRadius(SettingsUi.dp(context, 26));
+        bar.setStroke(SettingsUi.dp(context, 1), colors.outline);
         // On the cards' 18 dp side line, its icon on the line their icons start on.
         row.setBackground(new android.graphics.drawable.InsetDrawable(
-                SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_SETTINGS_FIELD,
-                        SettingsUi.borderedSurface(context, SettingsUi.RADIUS_SETTINGS_FIELD, false)),
-                SettingsUi.dp(context, 18), 0, SettingsUi.dp(context, 18), 0));
-        row.setPaddingRelative(SettingsUi.dp(context, 30), SettingsUi.dp(context, 8),
-                SettingsUi.dp(context, 30), SettingsUi.dp(context, 8));
+                SettingsUi.pressAndFocusOver(context, 26, bar),
+                SettingsUi.dp(context, 18), SettingsUi.dp(context, 4),
+                SettingsUi.dp(context, 18), SettingsUi.dp(context, 4)));
+        row.setPaddingRelative(SettingsUi.dp(context, 34), SettingsUi.dp(context, 10),
+                SettingsUi.dp(context, 34), SettingsUi.dp(context, 10));
         SettingsUi.markAsButton(row);
 
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, SettingsMenuPreference.Icon.SEARCH));
+        icon.setImageTintList(android.content.res.ColorStateList.valueOf(colors.heading));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(SettingsUi.dp(context, 24), SettingsUi.dp(context, 24)));
+        row.addView(icon, new LinearLayout.LayoutParams(SettingsUi.dp(context, 22), SettingsUi.dp(context, 22)));
         TextView title = SettingsUi.text(context, getTitle().toString(), 15,
                 SettingsUi.textSecondary(), 0);
         title.setId(android.R.id.title);

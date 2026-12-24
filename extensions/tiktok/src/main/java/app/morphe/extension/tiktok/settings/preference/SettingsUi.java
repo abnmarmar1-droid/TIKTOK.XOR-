@@ -61,17 +61,17 @@ public final class SettingsUi {
      * measures every pair in both themes, so a change here that breaks one fails there.
      */
 
-    /** TikTok's red: 5.71:1 on the black page and card, 5.12:1 on the dark surface, 4.66:1 lifted. */
-    public static final @ColorInt int ACCENT = Color.rgb(254, 44, 85);
-    public static final @ColorInt int DARK_BACKGROUND = Color.BLACK;
-    public static final @ColorInt int DARK_SURFACE = Color.rgb(17, 17, 21);
-    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(27, 27, 33);
-    public static final @ColorInt int DARK_BORDER = Color.rgb(53, 53, 62);
-    public static final @ColorInt int DARK_DIVIDER = Color.rgb(41, 41, 48);
-    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(245, 245, 247);
-    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(168, 168, 179);
-    public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 109, 109, 118);
-    public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 147);
+    /** Cyber rose accent. */
+    public static final @ColorInt int ACCENT = Color.rgb(255, 59, 107);
+    public static final @ColorInt int DARK_BACKGROUND = Color.rgb(10, 12, 18);
+    public static final @ColorInt int DARK_SURFACE = Color.rgb(20, 24, 36);
+    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(30, 36, 54);
+    public static final @ColorInt int DARK_BORDER = Color.rgb(42, 49, 71);
+    public static final @ColorInt int DARK_DIVIDER = Color.rgb(35, 41, 61);
+    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(245, 247, 252);
+    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(162, 171, 194);
+    public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 107, 114, 134);
+    public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 155);
 
     public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(245, 245, 248);
     public static final @ColorInt int LIGHT_SURFACE = Color.WHITE;
@@ -94,10 +94,9 @@ public final class SettingsUi {
     public static final @ColorInt int LIGHT_ACCENT = Color.rgb(214, 0, 42);
 
     /**
-     * Section headings, the bar's back arrow, row icons and focus outlines. TikTok's cyan, 11.79:1
-     * on black, 10.58:1 on the dark surface and 9.62:1 on the icon tile.
+     * Section headings, the bar's back arrow, row icons and focus outlines: crisp electric cyan.
      */
-    public static final @ColorInt int DARK_HEADING = Color.rgb(32, 213, 236);
+    public static final @ColorInt int DARK_HEADING = Color.rgb(56, 232, 255);
     /** The same cyan darkened for a light page: 7.10:1 on it, 7.72:1 on white, 6.62:1 on its tile. */
     public static final @ColorInt int LIGHT_HEADING = Color.rgb(5, 93, 90);
     /** A field's placeholder: 6.16:1 on black, 5.52:1 on the surface, quieter than a summary (8.92:1). */
@@ -111,9 +110,9 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_ON_ACCENT = Color.BLACK;
     /** White on {@link #LIGHT_ACCENT}, 5.39:1. */
     public static final @ColorInt int LIGHT_ON_ACCENT = Color.WHITE;
-    /** Cards and dialogs on the black page are black too, set apart by their outline alone. */
-    public static final @ColorInt int DARK_CARD = Color.BLACK;
-    public static final @ColorInt int DARK_DIALOG = Color.BLACK;
+    /** Elevated obsidian cards and dialogs that float cleanly above the midnight page. */
+    public static final @ColorInt int DARK_CARD = DARK_SURFACE;
+    public static final @ColorInt int DARK_DIALOG = DARK_SURFACE;
     public static final @ColorInt int LIGHT_CARD = LIGHT_SURFACE;
     public static final @ColorInt int LIGHT_DIALOG = LIGHT_SURFACE;
 
@@ -121,7 +120,7 @@ public final class SettingsUi {
      * An unchecked switch's track: 3.93:1 on black, 3.21:1 on the lifted surface; white on it
      * 5.34:1. The old (100, 100, 111) came out at 2.93:1 on the lifted surface.
      */
-    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(106, 106, 117);
+    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(62, 70, 94);
     /** 4.24:1 on the light page, 4.62:1 on white; white on it 4.62:1. */
     static final @ColorInt int LIGHT_SWITCH_TRACK_OFF = Color.rgb(116, 116, 127);
     /** An unchecked switch's thumb in either theme. */
@@ -135,7 +134,7 @@ public final class SettingsUi {
      * A checked switch's track in every look: 6.1:1 on the black page, 3.4:1 on the white card and
      * 3.1:1 on the light page, with the white knob at 3.4:1 on it.
      */
-    public static final @ColorInt int SWITCH_ON = 0xFF2E9E4C;
+    public static final @ColorInt int SWITCH_ON = 0xFF22C55E;
     /** The pill every switch is drawn as, and its round knob. */
     public static final int SWITCH_TRACK_WIDTH_DP = 52;
     public static final int SWITCH_TRACK_HEIGHT_DP = 32;
@@ -177,8 +176,8 @@ public final class SettingsUi {
     public static final int RADIUS_CARD = 10;
 
     /** Settings geometry stays independent of the controls drawn over a playing video. */
-    public static final int RADIUS_SETTINGS_CARD = 12;
-    public static final int RADIUS_SETTINGS_FIELD = 12;
+    public static final int RADIUS_SETTINGS_CARD = 18;
+    public static final int RADIUS_SETTINGS_FIELD = 24;
     /** Taller than any bar TikTok draws, so a pill's ends stay round at whatever height it's given. */
     public static final int RADIUS_ROUND_ENDS = 100;
 
@@ -308,8 +307,8 @@ public final class SettingsUi {
      * The home status card while TikTok XOR is running, in the dark theme: the surface warmed
      * toward the accent, with a border between the two. The light theme keeps the plain card.
      */
-    public static final @ColorInt int DARK_STATUS_SURFACE = 0xFF1D1119;
-    public static final @ColorInt int DARK_STATUS_BORDER = 0xFF573244;
+    public static final @ColorInt int DARK_STATUS_SURFACE = 0xFF0F211E;
+    public static final @ColorInt int DARK_STATUS_BORDER = 0xFF1F5A4B;
 
     public static @ColorInt int attentionColor() {
         return isDarkMode() ? DARK_ATTENTION : LIGHT_ATTENTION;

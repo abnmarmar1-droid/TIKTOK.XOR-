@@ -178,26 +178,28 @@ public final class SettingsStatusPreference extends Preference {
         boolean offerTurnBackOn = TikTokXorPause.isPaused() && turnBackOnAction != null;
         Runnable cardAction = offerTurnBackOn ? turnBackOnAction : diagnosticsAction;
         if (cardAction != null) {
+            boolean activeDark = !offerTurnBackOn && !TikTokXorPause.isPaused() && SettingsUi.isDarkMode();
             String label = L10n.t(context, offerTurnBackOn ? "Turn TikTok XOR back on" : "Diagnostics");
             TextView action = SettingsUi.text(
-                    context, label, SettingsUi.TEXT_BODY_SMALL, SettingsUi.accent(),
+                    context, label, SettingsUi.TEXT_BODY_SMALL,
+                    activeDark ? 0xFF34D399 : SettingsUi.accent(),
                     android.graphics.Typeface.BOLD);
             action.setTag(offerTurnBackOn ? TURN_BACK_ON_TAG : ACTION_TAG);
             action.setContentDescription(label);
-            action.setPadding(SettingsUi.dp(context, 10), 0, SettingsUi.dp(context, 10), 0);
+            action.setPadding(SettingsUi.dp(context, 14), 0, SettingsUi.dp(context, 14), 0);
             SettingsUi.styleTextAction(action, true);
             GradientDrawable actionBackground = SettingsUi.borderedSurface(
                     context, SettingsUi.RADIUS_SETTINGS_FIELD, false);
-            if (!TikTokXorPause.isPaused() && SettingsUi.isDarkMode()) {
-                actionBackground.setColor(SettingsUi.DARK_STATUS_SURFACE);
-                actionBackground.setStroke(SettingsUi.dp(context, 1), SettingsUi.accent());
+            if (activeDark) {
+                actionBackground.setColor(0x2622C55E);
+                actionBackground.setStroke(SettingsUi.dp(context, 1), 0x6634D399);
             }
             action.setBackground(SettingsUi.pressAndFocusOver(
                     context, SettingsUi.RADIUS_SETTINGS_FIELD, actionBackground));
             action.setOnClickListener(view -> cardAction.run());
             LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                     stack ? -1 : -2,
-                    SettingsUi.dp(context, 48));
+                    SettingsUi.dp(context, 42));
             if (stack) actionParams.topMargin = SettingsUi.dp(context, 8);
             card.addView(action, actionParams);
         }
@@ -291,12 +293,12 @@ public final class SettingsStatusPreference extends Preference {
         private final float corner;
 
         ActiveDrawable(Context context) {
-            corner = SettingsUi.dp(context, SettingsUi.RADIUS_CARD);
-            fill.setColor(SettingsUi.badgeFill());
+            corner = SettingsUi.dp(context, 12);
+            fill.setColor(0xFF22C55E);
             fill.setStyle(Paint.Style.FILL);
-            check.setColor(SettingsUi.badgeText());
+            check.setColor(0xFF0A1412);
             check.setStyle(Paint.Style.STROKE);
-            check.setStrokeWidth(SettingsUi.strokePx(context, 2.7f));
+            check.setStrokeWidth(SettingsUi.strokePx(context, 2.8f));
             check.setStrokeCap(Paint.Cap.ROUND);
             check.setStrokeJoin(Paint.Join.ROUND);
         }

@@ -72,12 +72,21 @@ final class CategoryGrid extends Preference {
         grid.removeAllViews();
         Context context = grid.getContext();
         List<SettingsMenuPreference> tiles = new ArrayList<>(source.tiles());
-        int gap = SettingsUi.dp(context, 4);
-        // Tiles on the cards' 18 dp side line, counting each tile's own 4 dp margin.
+        int gap = SettingsUi.dp(context, 6);
+        // Tiles on the cards' 18 dp side line, counting each tile's own 6 dp margin.
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP) - gap;
         grid.setPaddingRelative(side, gap, side, gap);
         int columns = context.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
         for (int start = 0; start < tiles.size(); start += columns) {
+            int remaining = tiles.size() - start;
+            if (remaining == 1 && tiles.size() > 1) {
+                // Span a trailing single tile across the full row so there is no orphan empty slot.
+                LinearLayout.LayoutParams fullRoom = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                fullRoom.setMargins(gap, gap, gap, gap);
+                grid.addView(wideTile(context, tiles.get(start)), fullRoom);
+                break;
+            }
             LinearLayout line = new LinearLayout(context);
             line.setOrientation(LinearLayout.HORIZONTAL);
             for (int column = 0; column < columns; column++) {
@@ -92,15 +101,16 @@ final class CategoryGrid extends Preference {
         }
     }
 
-    private View tile(Context context, SettingsMenuPreference category) {
+    private View wideTile(Context context, SettingsMenuPreference category) {
         ScreenColors colors = ScreenColors.current();
-        int pad = SettingsUi.dp(context, 14);
+        int padH = SettingsUi.dp(context, 16);
+        int padV = SettingsUi.dp(context, 14);
         LinearLayout tile = new LinearLayout(context);
         tile.setTag(TILE_TAG);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.START);
-        tile.setPaddingRelative(pad, pad, pad, pad);
-        tile.setMinimumHeight(SettingsUi.dp(context, 88));
+        tile.setOrientation(LinearLayout.HORIZONTAL);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPaddingRelative(padH, padV, padH, padV);
+        tile.setMinimumHeight(SettingsUi.dp(context, 68));
         tile.setClickable(true);
         tile.setFocusable(true);
         GradientDrawable surface = new GradientDrawable();
@@ -109,13 +119,73 @@ final class CategoryGrid extends Preference {
         surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
         tile.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
 
+        int color = category.pageColor() != 0 ? category.pageColor() : colors.heading;
         ImageView glyph = new ImageView(context);
         glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        glyph.setImageTintList(android.content.res.ColorStateList.valueOf(color));
         int inset = SettingsUi.dp(context, CategoryTiles.GLYPH_INSET_DP);
         glyph.setPadding(inset, inset, inset, inset);
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        glyph.setBackground(CategoryTiles.tile(context, color));
+        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int size = SettingsUi.dp(context, CategoryTiles.TILE_DP);
+        tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
+
+        TextView title = new TextView(context);
+        title.setId(android.R.id.title);
+        title.setText(category.getTitle());
+        title.setTextColor(colors.title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        title.setMaxLines(1);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleRoom = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        titleRoom.setMarginStart(SettingsUi.dp(context, 14));
+        tile.addView(title, titleRoom);
+        NewSettingDots.paint(tile, category, SettingsUi.accent());
+
+        tile.setOnClickListener(tapped -> {
+            OnPreferenceClickListener open = category.getOnPreferenceClickListener();
+            if (open != null) open.onPreferenceClick(category);
+        });
+        tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+                CharSequence said = title.getContentDescription();
+                info.setContentDescription(TextUtils.isEmpty(said) ? category.getTitle() : said);
+            }
+        });
+        return tile;
+    }
+
+    private View tile(Context context, SettingsMenuPreference category) {
+        ScreenColors colors = ScreenColors.current();
+        int pad = SettingsUi.dp(context, 16);
+        LinearLayout tile = new LinearLayout(context);
+        tile.setTag(TILE_TAG);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.START);
+        tile.setPaddingRelative(pad, pad, pad, pad);
+        tile.setMinimumHeight(SettingsUi.dp(context, 98));
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(colors.card);
+        surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
+        surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
+        tile.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
+
         int color = category.pageColor() != 0 ? category.pageColor() : colors.heading;
+        ImageView glyph = new ImageView(context);
+        glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
+        glyph.setImageTintList(android.content.res.ColorStateList.valueOf(color));
+        int inset = SettingsUi.dp(context, CategoryTiles.GLYPH_INSET_DP);
+        glyph.setPadding(inset, inset, inset, inset);
+        glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setBackground(CategoryTiles.tile(context, color));
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int size = SettingsUi.dp(context, CategoryTiles.TILE_DP);
@@ -132,7 +202,7 @@ final class CategoryGrid extends Preference {
         title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams titleRoom = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleRoom.topMargin = SettingsUi.dp(context, 10);
+        titleRoom.topMargin = SettingsUi.dp(context, 12);
         tile.addView(title, titleRoom);
         NewSettingDots.paint(tile, category, SettingsUi.accent());
 
