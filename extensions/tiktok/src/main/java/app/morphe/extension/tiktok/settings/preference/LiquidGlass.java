@@ -1,6 +1,7 @@
 /*
- * LiquidGlass: True translucent frosted liquid glass drawables with directional
- * specular refraction rims and a soft ambient mesh backdrop (API 24+, zero deps).
+ * LiquidGlass: Optical frosted liquid glass drawables incorporating LiquidTab's
+ * MIUIX continuous squircle geometry, dual-light specular bloom stroke shader
+ * (AGSL RuntimeShader on API 33+), and ambient color-refraction backdrop.
  */
 package app.morphe.extension.tiktok.settings.preference;
 
@@ -8,34 +9,67 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.RenderEffect;
+import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Pure-Canvas Apple-style translucent Liquid Glass:
+ * Pure-Canvas/AGSL optical Liquid Glass ported from LiquidTab:
  * <ul>
- *   <li><b>ambientBackdrop</b>: soft multi-color mesh glow so translucent glass refracts rich color.</li>
- *   <li><b>frostedCard</b>: ultra-clean translucent glass panel/pill with razor-thin diagonal specular rim.</li>
- *   <li><b>frostedInteractive</b>: calm translucent glass at rest, luminous floating glass lens on press.</li>
- *   <li><b>iconBubble</b>: circular/squircle translucent frosted glass bubble for icons.</li>
+ *   <li><b>MIUIX continuous squircle</b> path ({@code extent = r * 1.1, controlRatio = 0.357}).</li>
+ *   <li><b>BLOOM_STROKE_DUAL_SHADER</b> dual-light traveling specular rim on API 33+.</li>
+ *   <li><b>ambientBackdrop</b> soft multi-color mesh glow so translucent glass refracts rich color.</li>
+ *   <li><b>frostedCard / frostedInteractive / lensPill / iconBubble</b> for every settings surface.</li>
  * </ul>
  */
 public final class LiquidGlass {
 
-    /** Soft luminous sky-blue tint matching the active icon/lens accent in the reference video. */
+    /** Luminous sky-blue lens accent matching the active nav pill in the reference video. */
     public static final @ColorInt int LENS_BLUE_DARK = 0xFFA8C7FA;
     public static final @ColorInt int LENS_BLUE_LIGHT = 0xFF2563EB;
+
+    /**
+     * Exact dual-light specular rim AGSL shader from LiquidTab's GlassHostLayout.kt.
+     * Canvas strokes the continuous MIUIX squircle Path; this shader shades the moving
+     * dual-peak specular reflection along the rim.
+     */
+    private static final String BLOOM_STROKE_DUAL_SHADER =
+            "uniform float2 halfView;" +
+            "uniform float highlightAlpha;" +
+            "layout(color) uniform half4 strokeColor;" +
+            "uniform float strokeAlphaMul;" +
+            "uniform float3 lightDir1;" +
+            "layout(color) uniform half4 lightColor1;" +
+            "uniform float lightIntensity1;" +
+            "uniform float3 lightDir2;" +
+            "layout(color) uniform half4 lightColor2;" +
+            "uniform float lightIntensity2;" +
+            "half4 main(float2 fragCoord) {" +
+            "    float2 delta = fragCoord - halfView;" +
+            "    float2 n = delta / max(length(delta), 0.001);" +
+            "    half3 rgb = strokeColor.rgb * half(strokeAlphaMul);" +
+            "    float l1 = dot(n, normalize(lightDir1.xy));" +
+            "    rgb += half(l1 * l1 * lightIntensity1) * lightColor1.rgb;" +
+            "    float l2 = dot(n, normalize(lightDir2.xy));" +
+            "    rgb += half(l2 * l2 * lightIntensity2) * lightColor2.rgb;" +
+            "    return half4(rgb * half(highlightAlpha), half(highlightAlpha));" +
+            "}";
 
     private LiquidGlass() {
     }
@@ -45,19 +79,32 @@ public final class LiquidGlass {
         return new AmbientBackdropDrawable(dark);
     }
 
-    /** Translucent frosted liquid glass surface (capsule/pill/rounded card). */
+    /** Shared GPU blur + saturation RenderEffect from LiquidTab's NativeBackdropBlur (API 31+). */
+    @Nullable
+    public static Object createBackdropBlur(float radiusPx, float saturation) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null;
+        float radius = Float.isFinite(radiusPx) ? Math.max(0f, radiusPx) : 0f;
+        ColorMatrix matrix = new ColorMatrix();
+        matrix.setSaturation(saturation);
+        RenderEffect color = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(matrix));
+        return radius > 0f
+                ? RenderEffect.createBlurEffect(radius, radius, color, Shader.TileMode.CLAMP)
+                : color;
+    }
+
+    /** Translucent frosted liquid glass capsule/card using continuous MIUIX squircle geometry. */
     public static Drawable frostedCard(Context context, float radiusDp, boolean elevated) {
         float d = context.getResources().getDisplayMetrics().density;
         return frostedCard(radiusDp * d, radiusDp * d, d, SettingsUi.isDarkMode(), elevated, false);
     }
 
-    /** Frosted card with separate top & bottom corner radii (for grouped rows). */
+    /** Frosted squircle card with separate top & bottom corner radii (for grouped list rows). */
     public static Drawable frostedCard(float topR, float botR, float density,
                                        boolean dark, boolean elevated, boolean active) {
         return new FrostedGlassDrawable(topR, botR, density, dark, elevated, active);
     }
 
-    /** Interactive translucent glass tile/pill that shifts into a brighter floating glass lens on press. */
+    /** Interactive translucent glass tile/pill that shifts into a luminous glass lens on press. */
     public static Drawable frostedInteractive(Context context, float radiusDp) {
         float d = context.getResources().getDisplayMetrics().density;
         float r = radiusDp * d;
@@ -85,13 +132,87 @@ public final class LiquidGlass {
         return states;
     }
 
-    /** Translucent circular/squircle glass bubble behind icons. */
+    /** Translucent squircle/circle glass bubble behind icons. */
     public static Drawable iconBubble(Context context, @ColorInt int tint, float radiusDp) {
         float d = context.getResources().getDisplayMetrics().density;
         return new GlassBubbleDrawable(tint, radiusDp * d, d, SettingsUi.isDarkMode());
     }
 
-    /** Soft multi-color radial glow backdrop that shines through frosted glass cards. */
+    /**
+     * Exact continuous MIUIX squircle curve ported from LiquidTab's GlassHostLayout.kt.
+     * Supports independent top and bottom corner radii for grouped preference cards.
+     */
+    static void setSquirclePath(Path path, RectF rect, float topRadius, float bottomRadius, float smoothing) {
+        path.reset();
+        if (rect.isEmpty()) return;
+        float halfMin = Math.min(rect.width(), rect.height()) * 0.5f;
+        float strength = Math.max(0f, Math.min(1f, smoothing));
+        float controlRatio = 0.448f - 0.182f * strength;
+
+        float te = Math.min(halfMin, Math.max(0f, topRadius * (1f + 0.2f * strength)));
+        float be = Math.min(halfMin, Math.max(0f, bottomRadius * (1f + 0.2f * strength)));
+        float tc = te * controlRatio;
+        float bc = be * controlRatio;
+
+        float l = rect.left;
+        float t = rect.top;
+        float r = rect.right;
+        float b = rect.bottom;
+
+        path.moveTo(l + te, t);
+        path.lineTo(r - te, t);
+        if (te > 0f) {
+            path.cubicTo(r - tc, t, r, t + tc, r, t + te);
+        }
+        path.lineTo(r, b - be);
+        if (be > 0f) {
+            path.cubicTo(r, b - bc, r - bc, b, r - be, b);
+        }
+        path.lineTo(l + be, b);
+        if (be > 0f) {
+            path.cubicTo(l + bc, b, l, b - bc, l, b - be);
+        }
+        path.lineTo(l, t + te);
+        if (te > 0f) {
+            path.cubicTo(l, t + tc, l + tc, t, l + te, t);
+        }
+        path.close();
+    }
+
+    /** Builds LiquidTab's dual-light AGSL specular rim shader on API 33+, null otherwise. */
+    @Nullable
+    private static Shader buildBloomStrokeShader(float width, float height, boolean dark, boolean active) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null;
+        try {
+            RuntimeShader shader = new RuntimeShader(BLOOM_STROKE_DUAL_SHADER);
+            shader.setFloatUniform("halfView", width * 0.5f, height * 0.5f);
+            shader.setFloatUniform("highlightAlpha", active ? 0.95f : (dark ? 0.72f : 0.90f));
+            if (dark) {
+                shader.setColorUniform("strokeColor", Color.argb(255, 255, 255, 255));
+                shader.setFloatUniform("strokeAlphaMul", active ? 0.28f : 0.14f);
+                shader.setFloatUniform("lightDir1", -0.65f, -0.76f, 0.0f);
+                shader.setColorUniform("lightColor1", Color.argb(255, 255, 255, 255));
+                shader.setFloatUniform("lightIntensity1", active ? 0.95f : 0.58f);
+                shader.setFloatUniform("lightDir2", 0.65f, 0.76f, 0.0f);
+                shader.setColorUniform("lightColor2", active ? 0xFFA8C7FA : 0xFFCBD5E1);
+                shader.setFloatUniform("lightIntensity2", active ? 0.65f : 0.34f);
+            } else {
+                shader.setColorUniform("strokeColor", Color.argb(255, 255, 255, 255));
+                shader.setFloatUniform("strokeAlphaMul", active ? 0.55f : 0.42f);
+                shader.setFloatUniform("lightDir1", -0.65f, -0.76f, 0.0f);
+                shader.setColorUniform("lightColor1", Color.argb(255, 255, 255, 255));
+                shader.setFloatUniform("lightIntensity1", active ? 1.0f : 0.80f);
+                shader.setFloatUniform("lightDir2", 0.65f, 0.76f, 0.0f);
+                shader.setColorUniform("lightColor2", active ? 0xFF93C5FD : 0xFFE2E8F0);
+                shader.setFloatUniform("lightIntensity2", active ? 0.55f : 0.35f);
+            }
+            return shader;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Soft multi-color radial glow backdrop that shines through frosted liquid glass cards. */
     private static final class AmbientBackdropDrawable extends Drawable {
         private final boolean dark;
         private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -113,45 +234,45 @@ public final class LiquidGlass {
             if (dark) {
                 basePaint.setShader(new LinearGradient(
                         0, b.top, w, b.bottom,
-                        new int[]{0xFF0E1220, 0xFF0B0E18, 0xFF10131F},
+                        new int[]{0xFF0D1120, 0xFF0A0E19, 0xFF0F1322},
                         null, Shader.TileMode.CLAMP));
                 orb1.setShader(new RadialGradient(
-                        w * 0.16f, h * 0.14f, Math.max(w, h) * 0.56f,
-                        new int[]{0x484F7CFF, 0x184F7CFF, 0x004F7CFF},
-                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                        w * 0.14f, h * 0.16f, Math.max(w, h) * 0.58f,
+                        new int[]{0x664F7CFF, 0x244F7CFF, 0x004F7CFF},
+                        new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                 orb2.setShader(new RadialGradient(
-                        w * 0.88f, h * 0.28f, Math.max(w, h) * 0.52f,
-                        new int[]{0x42FF5E62, 0x16FF5E62, 0x00FF5E62},
-                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                        w * 0.88f, h * 0.28f, Math.max(w, h) * 0.54f,
+                        new int[]{0x5EFF5E62, 0x20FF5E62, 0x00FF5E62},
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
                 orb3.setShader(new RadialGradient(
-                        w * 0.22f, h * 0.72f, Math.max(w, h) * 0.54f,
-                        new int[]{0x3E7C4DFF, 0x147C4DFF, 0x007C4DFF},
-                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                        w * 0.20f, h * 0.72f, Math.max(w, h) * 0.56f,
+                        new int[]{0x547C4DFF, 0x1E7C4DFF, 0x007C4DFF},
+                        new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                 orb4.setShader(new RadialGradient(
-                        w * 0.82f, h * 0.86f, Math.max(w, h) * 0.48f,
-                        new int[]{0x3600D2FF, 0x1000D2FF, 0x0000D2FF},
-                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                        w * 0.84f, h * 0.84f, Math.max(w, h) * 0.50f,
+                        new int[]{0x4C00D2FF, 0x1800D2FF, 0x0000D2FF},
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
             } else {
                 basePaint.setShader(new LinearGradient(
                         0, b.top, w, b.bottom,
-                        new int[]{0xFFE8EEFA, 0xFFF2ECF8, 0xFFFAEFE9},
+                        new int[]{0xFFE6ECFC, 0xFFF1E9FA, 0xFFFCEDE7},
                         null, Shader.TileMode.CLAMP));
                 orb1.setShader(new RadialGradient(
-                        w * 0.15f, h * 0.15f, Math.max(w, h) * 0.58f,
-                        new int[]{0x5593B4FF, 0x1E93B4FF, 0x0093B4FF},
-                        new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                        w * 0.14f, h * 0.16f, Math.max(w, h) * 0.60f,
+                        new int[]{0x6E8EB0FF, 0x288EB0FF, 0x008EB0FF},
+                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
                 orb2.setShader(new RadialGradient(
-                        w * 0.88f, h * 0.30f, Math.max(w, h) * 0.52f,
-                        new int[]{0x50FFA3A8, 0x1CFFA3A8, 0x00FFA3A8},
-                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                        w * 0.88f, h * 0.30f, Math.max(w, h) * 0.54f,
+                        new int[]{0x64FFA0A6, 0x24FFA0A6, 0x00FFA0A6},
+                        new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                 orb3.setShader(new RadialGradient(
-                        w * 0.25f, h * 0.74f, Math.max(w, h) * 0.55f,
-                        new int[]{0x48C4B5FD, 0x18C4B5FD, 0x00C4B5FD},
-                        new float[]{0f, 0.54f, 1f}, Shader.TileMode.CLAMP));
-                orb4.setShader(new RadialGradient(
-                        w * 0.84f, h * 0.88f, Math.max(w, h) * 0.48f,
-                        new int[]{0x4286E3FF, 0x1486E3FF, 0x0086E3FF},
+                        w * 0.24f, h * 0.74f, Math.max(w, h) * 0.56f,
+                        new int[]{0x5CBCA8FD, 0x20BCA8FD, 0x00BCA8FD},
                         new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                orb4.setShader(new RadialGradient(
+                        w * 0.84f, h * 0.88f, Math.max(w, h) * 0.50f,
+                        new int[]{0x557CE0FF, 0x1C7CE0FF, 0x007CE0FF},
+                        new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
             }
         }
 
@@ -184,7 +305,7 @@ public final class LiquidGlass {
         }
     }
 
-    /** Ultra-clean translucent frosted glass panel with diagonal specular refraction rim. */
+    /** Translucent frosted MIUIX squircle with LiquidTab's dual-light specular bloom rim. */
     private static final class FrostedGlassDrawable extends Drawable {
         private final float topR;
         private final float botR;
@@ -195,9 +316,8 @@ public final class LiquidGlass {
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Path path = new android.graphics.Path();
+        private final Path path = new Path();
         private final RectF rect = new RectF();
-        private final float[] radii;
 
         FrostedGlassDrawable(float topR, float botR, float density,
                              boolean dark, boolean elevated, boolean active) {
@@ -207,51 +327,59 @@ public final class LiquidGlass {
             this.dark = dark;
             this.elevated = elevated;
             this.active = active;
-            this.radii = new float[]{topR, topR, topR, topR, botR, botR, botR, botR};
 
             rimPaint.setStyle(Paint.Style.STROKE);
-            rimPaint.setStrokeWidth(Math.max(1f, (active ? 1.35f : 1.0f) * density));
+            rimPaint.setStrokeWidth(Math.max(1f, (active ? 1.45f : 1.05f) * density));
         }
 
         @Override
         protected void onBoundsChange(@NonNull Rect b) {
             super.onBoundsChange(b);
+            float w = Math.max(1f, b.width());
             float h = Math.max(1f, b.height());
 
             if (dark) {
-                int topFill = active ? 0x42FFFFFF : elevated ? 0x2BFFFFFF : 0x1FFFFFFF;
-                int botFill = active ? 0x26A8C7FA : elevated ? 0x16FFFFFF : 0x0FFFFFFF;
+                int topFill = active ? 0x3EFFFFFF : elevated ? 0x26FFFFFF : 0x1AFFFFFF;
+                int botFill = active ? 0x22A8C7FA : elevated ? 0x12FFFFFF : 0x0CFFFFFF;
                 fillPaint.setShader(new LinearGradient(
                         b.left, b.top, b.right, b.bottom,
                         new int[]{topFill, botFill},
                         null, Shader.TileMode.CLAMP));
                 sheenPaint.setShader(new LinearGradient(
-                        0, b.top, 0, b.top + h * 0.45f,
-                        new int[]{active ? 0x2EFFFFFF : 0x1AFFFFFF, 0x00FFFFFF},
+                        0, b.top, 0, b.top + h * 0.42f,
+                        new int[]{active ? 0x2CFFFFFF : 0x18FFFFFF, 0x00FFFFFF},
                         null, Shader.TileMode.CLAMP));
+            } else {
+                int topFill = active ? 0xDEFFFFFF : elevated ? 0xA8FFFFFF : 0x7AFFFFFF;
+                int botFill = active ? 0xB8DCE9FF : elevated ? 0x72FFFFFF : 0x4EFFFFFF;
+                fillPaint.setShader(new LinearGradient(
+                        b.left, b.top, b.right, b.bottom,
+                        new int[]{topFill, botFill},
+                        null, Shader.TileMode.CLAMP));
+                sheenPaint.setShader(new LinearGradient(
+                        0, b.top, 0, b.top + h * 0.42f,
+                        new int[]{active ? 0x80FFFFFF : 0x4EFFFFFF, 0x00FFFFFF},
+                        null, Shader.TileMode.CLAMP));
+            }
+
+            // Use LiquidTab's real AGSL dual-light bloom stroke on API 33+, gradient fallback below.
+            Shader agsl = buildBloomStrokeShader(w, h, dark, active);
+            if (agsl != null) {
+                rimPaint.setShader(agsl);
+            } else if (dark) {
                 rimPaint.setShader(new LinearGradient(
                         b.left, b.top, b.right, b.bottom,
                         active
-                                ? new int[]{0xDDFFFFFF, 0x55A8C7FA, 0x22FFFFFF, 0x99FFFFFF}
-                                : new int[]{0x66FFFFFF, 0x24FFFFFF, 0x12FFFFFF, 0x3DFFFFFF},
+                                ? new int[]{0xEEFFFFFF, 0x55A8C7FA, 0x18FFFFFF, 0xAAFFFFFF}
+                                : new int[]{0x6EFFFFFF, 0x24FFFFFF, 0x10FFFFFF, 0x42FFFFFF},
                         new float[]{0f, 0.35f, 0.68f, 1f},
                         Shader.TileMode.CLAMP));
             } else {
-                int topFill = active ? 0xE6FFFFFF : elevated ? 0xB8FFFFFF : 0x8CFFFFFF;
-                int botFill = active ? 0xC8DCE9FF : elevated ? 0x88FFFFFF : 0x5EFFFFFF;
-                fillPaint.setShader(new LinearGradient(
-                        b.left, b.top, b.right, b.bottom,
-                        new int[]{topFill, botFill},
-                        null, Shader.TileMode.CLAMP));
-                sheenPaint.setShader(new LinearGradient(
-                        0, b.top, 0, b.top + h * 0.45f,
-                        new int[]{active ? 0x88FFFFFF : 0x55FFFFFF, 0x00FFFFFF},
-                        null, Shader.TileMode.CLAMP));
                 rimPaint.setShader(new LinearGradient(
                         b.left, b.top, b.right, b.bottom,
                         active
-                                ? new int[]{0xFFFFFFFF, 0x99FFFFFF, 0x4493B4FF, 0xDDFFFFFF}
-                                : new int[]{0xEEFFFFFF, 0x77FFFFFF, 0x33FFFFFF, 0xAAFFFFFF},
+                                ? new int[]{0xFFFFFFFF, 0x99FFFFFF, 0x4493B4FF, 0xEEFFFFFF}
+                                : new int[]{0xF2FFFFFF, 0x77FFFFFF, 0x30FFFFFF, 0xB8FFFFFF},
                         new float[]{0f, 0.38f, 0.72f, 1f},
                         Shader.TileMode.CLAMP));
             }
@@ -261,10 +389,9 @@ public final class LiquidGlass {
         public void draw(@NonNull Canvas canvas) {
             Rect b = getBounds();
             if (b.isEmpty()) return;
-            float inset = 0.6f * density;
+            float inset = 0.65f * density;
             rect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
-            path.rewind();
-            path.addRoundRect(rect, radii, android.graphics.Path.Direction.CW);
+            setSquirclePath(path, rect, topR, botR, 0.5f);
             canvas.drawPath(path, fillPaint);
             canvas.drawPath(path, sheenPaint);
             canvas.drawPath(path, rimPaint);
@@ -288,7 +415,7 @@ public final class LiquidGlass {
         }
     }
 
-    /** Soft luminous glass bubble behind category/row icons. */
+    /** Soft luminous glass bubble behind category/row icons using squircle geometry. */
     private static final class GlassBubbleDrawable extends Drawable {
         private final @ColorInt int tint;
         private final float radius;
@@ -296,6 +423,7 @@ public final class LiquidGlass {
         private final boolean dark;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
         private final RectF rect = new RectF();
 
         GlassBubbleDrawable(@ColorInt int tint, float radius, float density, boolean dark) {
@@ -310,15 +438,15 @@ public final class LiquidGlass {
         @Override
         protected void onBoundsChange(@NonNull Rect b) {
             super.onBoundsChange(b);
-            int top = (tint & 0x00FFFFFF) | (dark ? 0x38000000 : 0x2E000000);
-            int bot = dark ? 0x18FFFFFF : 0x66FFFFFF;
+            int top = (tint & 0x00FFFFFF) | (dark ? 0x3D000000 : 0x30000000);
+            int bot = dark ? 0x16FFFFFF : 0x6EFFFFFF;
             fillPaint.setShader(new LinearGradient(
                     b.left, b.top, b.right, b.bottom,
                     new int[]{top, bot},
                     null, Shader.TileMode.CLAMP));
             rimPaint.setShader(new LinearGradient(
                     b.left, b.top, b.right, b.bottom,
-                    new int[]{dark ? 0x70FFFFFF : 0xEEFFFFFF, dark ? 0x18FFFFFF : 0x44FFFFFF},
+                    new int[]{dark ? 0x7AFFFFFF : 0xF2FFFFFF, dark ? 0x1CFFFFFF : 0x4CFFFFFF},
                     null, Shader.TileMode.CLAMP));
         }
 
@@ -328,8 +456,9 @@ public final class LiquidGlass {
             if (b.isEmpty()) return;
             float p = 0.5f * density;
             rect.set(b.left + p, b.top + p, b.right - p, b.bottom - p);
-            canvas.drawRoundRect(rect, radius, radius, fillPaint);
-            canvas.drawRoundRect(rect, radius, radius, rimPaint);
+            setSquirclePath(path, rect, radius, radius, 0.5f);
+            canvas.drawPath(path, fillPaint);
+            canvas.drawPath(path, rimPaint);
         }
 
         @Override
