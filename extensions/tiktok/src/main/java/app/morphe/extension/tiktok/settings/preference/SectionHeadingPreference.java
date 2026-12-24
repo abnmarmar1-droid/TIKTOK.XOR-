@@ -14,10 +14,17 @@ import android.widget.TextView;
 
 @SuppressWarnings("deprecation")
 public final class SectionHeadingPreference extends Preference {
+    private final String sourceTitle;
+
     public SectionHeadingPreference(Context context, String title) {
         super(context);
+        sourceTitle = title;
         setTitle(L10n.t(context, title));
         setSelectable(false);
+    }
+
+    public String sourceTitle() {
+        return sourceTitle;
     }
 
     public static SectionHeadingPreference compact(Context context, String title) {

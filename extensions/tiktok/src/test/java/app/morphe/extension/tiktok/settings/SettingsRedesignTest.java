@@ -3,7 +3,6 @@ package app.morphe.extension.tiktok.settings;
 import static org.junit.Assert.*;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -53,7 +52,6 @@ import org.robolectric.annotation.GraphicsMode;
 public class SettingsRedesignTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private static final String RISK_NOTICE = "tiktokxor_risk_notice";
-    private static final String RISK_AGAIN = "tiktokxor_risk_notice_again";
     private static final String RISK_LINE = "TikTok can see this.";
     private static final String RISK_TITLE = "About your TikTok account";
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
@@ -95,23 +93,22 @@ public class SettingsRedesignTest {
                 Preference row = screen.getPreference(index);
                 if (row instanceof SectionHeadingPreference) groups.add(String.valueOf(row.getTitle()));
             }
-            assertEquals(Arrays.asList("Privacy", "Content", "Media and storage", "Look", "App"), groups);
-            // Colors and language and Pause and diagnostics are categories of their own now.
+            assertEquals(Arrays.asList("Content and browsing", "Media and interaction", "Account and privacy",
+                    "App customization and control", "System and maintenance"), groups);
             assertEquals("Colors and language", String.valueOf(home.findPreference("section_look").getTitle()));
-            assertEquals("Pause and diagnostics",
+            assertEquals("Performance and diagnostics",
                     String.valueOf(home.findPreference("section_diagnostics").getTitle()));
             ListView list = list(home);
             int report = positionOf(list, "action_report_problem");
-            int export = positionOf(list, "action_export_settings");
-            int restore = positionOf(list, "action_import_settings");
-            int suspended = positionOf(list, "tiktokxor_suspended");
             int support = positionOf(list, "action_support_tiktokxor");
-            assertTrue("Export settings isn't on the main page", export >= 0);
-            assertEquals("Export settings", String.valueOf(home.findPreference("action_export_settings").getTitle()));
-            assertEquals("Import settings", String.valueOf(home.findPreference("action_import_settings").getTitle()));
-            assertTrue("the tools aren't in their order: report " + report + ", export " + export
-                            + ", import " + restore + ", suspended " + suspended + ", support " + support,
-                    report < export && export < restore && restore < suspended && suspended < support);
+            assertTrue("Report a problem isn't on the main page", report >= 0);
+            assertTrue("Support isn't on the main page", support > report);
+            assertNull("Export settings stayed on the main page", home.findPreference("action_export_settings"));
+            assertNull("Import settings stayed on the main page", home.findPreference("action_import_settings"));
+            assertNull("the suspended-account shortcut stayed on the main page", home.findPreference("tiktokxor_suspended"));
+            assertNull("About TikTok XOR stayed on the main page", home.findPreference("hub_about"));
+            assertNull("Feature Gate Lab stayed on the main page", home.findPreference("action_feature_gate_lab"));
+            assertNotNull("backup and restore isn't a real section", home.findPreference("section_backup"));
         }
     }
 
@@ -139,50 +136,16 @@ public class SettingsRedesignTest {
         }
     }
 
-    /**
-     * After Got it, About TikTok XOR still has the notice: its last row shows the same words in a
-     * dialog and turns nothing back on. While the notice still shows, About has the row too.
-     */
-    @Test public void aboutReadsTheNoticeAgainAfterGotIt() throws Exception {
+    @Test public void removedAboutAndSuspendedShortcutsHaveNoVisibleRoute() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             Settings.RISK_NOTICE_DISMISSED.save(true);
             TikTokPreferenceFragment home = attach(activity, null);
             assertNull("the notice stays off the top", home.findPreference(RISK_NOTICE));
-            Preference about = home.findPreference("hub_about");
-            assertTrue(about.getOnPreferenceClickListener().onPreferenceClick(about));
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            Preference again = home.findPreference(RISK_AGAIN);
-            assertNotNull("About has no row for the notice", again);
-            assertSame("the row isn't in About", about, again.getParent());
-            assertEquals(RISK_TITLE, String.valueOf(again.getTitle()));
-            assertEquals("Read the warning from the top of these settings again", String.valueOf(again.getSummary()));
-            assertFalse(again.isPersistent());
-            assertTrue("the row isn't on screen in About", positionOf(list(home), RISK_AGAIN) >= 0);
-
-            assertTrue(again.getOnPreferenceClickListener().onPreferenceClick(again));
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            android.app.AlertDialog shown = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-            assertNotNull("a tap showed nothing", shown);
-            assertTrue(shown.isShowing());
-            assertEquals(RISK_TITLE, String.valueOf(Shadows.shadowOf(shown).getTitle()));
-            String message = String.valueOf(Shadows.shadowOf(shown).getMessage());
-            assertTrue("not the notice's words: " + message,
-                    message.startsWith("TikTok's terms don't allow changed versions of its app like this one")
-                            && message.contains("so far nobody has reported an account banned for using TikTok XOR.")
-                            && message.endsWith("Leave those off if you'd rather play it safe."));
-            assertTrue("reading it again turned the notice back on", Settings.RISK_NOTICE_DISMISSED.get());
-            assertNull(home.findPreference(RISK_NOTICE));
-            shown.dismiss();
-
-            Settings.RISK_NOTICE_DISMISSED.save(false);
-            TikTokPreferenceFragment fresh = attach(activity, null);
-            assertNotNull("the notice on top", fresh.findPreference(RISK_NOTICE));
-            Preference freshAbout = fresh.findPreference("hub_about");
-            assertTrue(freshAbout.getOnPreferenceClickListener().onPreferenceClick(freshAbout));
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertNotNull("and About has it too", fresh.findPreference(RISK_AGAIN));
+            assertNull("About TikTok XOR still has a menu row", home.findPreference("hub_about"));
+            assertNull("the suspended-account shortcut still has a menu row", home.findPreference("tiktokxor_suspended"));
+            assertNull("Feature Gate Lab still has a menu row", home.findPreference("action_feature_gate_lab"));
         } finally {
             Settings.RISK_NOTICE_DISMISSED.save(false);
         }
@@ -439,29 +402,14 @@ public class SettingsRedesignTest {
         }
     }
 
-    @Test public void theSuspendedStepsOpenInPlaceAndLinkToTikToksHelp() throws Exception {
+    @Test public void suspendedAccountHelpIsRemovedFromSettings() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             TikTokPreferenceFragment home = attach(activity, null);
-            ListView list = list(home);
-            Preference suspended = home.findPreference("tiktokxor_suspended");
-            assertNotNull("there's no If your account gets suspended row", suspended);
-            assertEquals("If your account gets suspended", String.valueOf(suspended.getTitle()));
-            assertEquals(-1, positionOf(list, "tiktokxor_suspended_steps"));
-            assertTrue(suspended.getOnPreferenceClickListener().onPreferenceClick(suspended));
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
-            int steps = positionOf(list, "tiktokxor_suspended_steps");
-            assertEquals("the steps don't open right under the row", positionOf(list, "tiktokxor_suspended") + 1, steps);
-            Preference help = home.findPreference("tiktokxor_suspended_help");
-            assertEquals("TikTok's help page for banned accounts", String.valueOf(help.getTitle()));
-            assertTrue(help.getOnPreferenceClickListener().onPreferenceClick(help));
-            Intent opened = Shadows.shadowOf(activity).getNextStartedActivity();
-            assertNotNull("the help link opened nothing", opened);
-            assertEquals(Intent.ACTION_VIEW, opened.getAction());
-            assertEquals("https://support.tiktok.com/en/safety-hc/account-and-user-safety/content-violations-and-bans",
-                    String.valueOf(opened.getData()));
+            assertNull("the suspended-account entry still exists", home.findPreference("tiktokxor_suspended"));
+            assertNull("the suspended-account steps still exist", home.findPreference("tiktokxor_suspended_steps"));
+            assertNull("the suspended-account help link still exists", home.findPreference("tiktokxor_suspended_help"));
         }
     }
 

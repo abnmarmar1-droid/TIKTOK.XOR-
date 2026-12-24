@@ -442,11 +442,7 @@ public class SettingsCardsTest {
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, slot.getImportantForAccessibility());
         assertEquals(ScreenColors.DARK.summary, chevronDrawable(category).color);
 
-        SettingsMenuPreference about = (SettingsMenuPreference) keyed("hub_about");
-        assertEquals("About folded points down", 1, chevronDrawable(render(about)).direction);
-        tap(about);
-        assertEquals("About open points up", -1, chevronDrawable(render(about)).direction);
-        close(about);
+        assertNull("About TikTok XOR still has a destination", page.findPreference("hub_about"));
 
         assertEquals("a link points on", 0,
                 chevronDrawable(render(keyed(TikTokPreferenceFragment.REPORT_PROBLEM_KEY))).direction);
