@@ -131,15 +131,16 @@ public final class SettingsUi {
      */
     static final @ColorInt int DARK_SWITCH_THUMB_OFF = Color.rgb(217, 217, 222);
     /**
-     * A checked switch's track in every look: 6.1:1 on the black page, 3.4:1 on the white card and
-     * 3.1:1 on the light page, with the white knob at 3.4:1 on it.
+     * Convx LiquidToggle palette: vibrant iOS green when on, frosted translucent glass when off.
      */
-    public static final @ColorInt int SWITCH_ON = 0xFF22C55E;
-    /** The pill every switch is drawn as, and its round knob. */
-    public static final int SWITCH_TRACK_WIDTH_DP = 52;
-    public static final int SWITCH_TRACK_HEIGHT_DP = 32;
+    public static final @ColorInt int SWITCH_ON = 0xFF30D158;
+    public static final @ColorInt int SWITCH_ON_LIGHT = 0xFF34C759;
+    /** Exact Convx LiquidToggle geometry: 64x28 dp capsule track with 40x24 dp pill thumb. */
+    public static final int SWITCH_TRACK_WIDTH_DP = 64;
+    public static final int SWITCH_TRACK_HEIGHT_DP = 28;
+    public static final int SWITCH_KNOB_WIDTH_DP = 40;
     public static final int SWITCH_KNOB_DP = 24;
-    /** The knob's side padding: two knobs and the track's padding fill the pill, so it travels 20. */
+    /** Horizontal padding inside the track: 2 dp each side gives 20 dp thumb travel. */
     private static final int SWITCH_KNOB_SIDE_DP = 2;
 
     public static @ColorInt int rippleTint() {
@@ -581,9 +582,6 @@ public final class SettingsUi {
 
     public static void styleSwitch(Switch control) {
         Context context = control.getContext();
-        // The track and thumb depend on the theme and nothing else, so a switch that already
-        // wears this theme's pair keeps it. Four GradientDrawables and a state list per bind
-        // was the cost of a scroll on a forty-row page.
         Object painted = control.getTag(TAG_SWITCH_PAINT);
         if (painted instanceof Boolean && (Boolean) painted == isDarkMode()
                 && control.getTrackDrawable() != null && control.getThumbDrawable() != null) {
@@ -591,47 +589,50 @@ public final class SettingsUi {
         }
         boolean dark = isDarkMode();
         control.setTag(TAG_SWITCH_PAINT, dark);
-        // The Hush settings' pill (HushGram's ScreenColors): a 52 by 32 track, green under a white
-        // knob while on, grey under a lighter knob while off. A greyed switch shows both at half
-        // strength, checked first so a reader still sees which way it will come back.
-        int on = SWITCH_ON;
-        int off = switchOffOn(dark);
-        int onThumb = Color.WHITE;
-        int offThumb = dark ? DARK_SWITCH_THUMB_OFF : SWITCH_THUMB;
+
+        // Exact Convx LiquidToggle: 64x28 dp frosted capsule track + 40x24 dp elongated glass pill thumb.
+        int on = dark ? SWITCH_ON : SWITCH_ON_LIGHT;
+        int off = dark ? 0x5C787880 : 0x33787878;
+        int offStroke = dark ? 0x33FFFFFF : 0x28000000;
+        int onStroke = dark ? 0x59FFFFFF : 0x59FFFFFF;
         int width = dp(context, SWITCH_TRACK_WIDTH_DP);
         int height = dp(context, SWITCH_TRACK_HEIGHT_DP);
+        int knobW = dp(context, SWITCH_KNOB_WIDTH_DP);
+        int knobH = dp(context, SWITCH_KNOB_DP);
+        int knobPad = dp(context, SWITCH_KNOB_SIDE_DP);
+
         StateListDrawable track = new StateListDrawable();
         track.addState(new int[]{-android.R.attr.state_enabled, android.R.attr.state_checked},
-                pill(context, ScreenColors.half(on), width, height));
+                liquidTrack(context, ScreenColors.half(on), offStroke, width, height));
         track.addState(new int[]{-android.R.attr.state_enabled},
-                pill(context, ScreenColors.half(off), width, height));
-        track.addState(new int[]{android.R.attr.state_checked}, pill(context, on, width, height));
-        track.addState(new int[]{}, pill(context, off, width, height));
-        StateListDrawable knob = new StateListDrawable();
-        knob.addState(new int[]{-android.R.attr.state_enabled, android.R.attr.state_checked},
-                knob(context, ScreenColors.half(onThumb)));
-        knob.addState(new int[]{-android.R.attr.state_enabled}, knob(context, ScreenColors.half(offThumb)));
-        knob.addState(new int[]{android.R.attr.state_checked}, knob(context, onThumb));
-        knob.addState(new int[]{}, knob(context, offThumb));
-        // A layer of a set size reports no optical insets, so Switch keeps the pill as tall as
-        // itself with the knob in the middle of it, 4 dp in from either end.
-        LayerDrawable thumbLayer = new LayerDrawable(new Drawable[]{knob});
-        int knobSize = dp(context, SWITCH_KNOB_DP);
-        thumbLayer.setLayerSize(0, knobSize, knobSize);
+                liquidTrack(context, ScreenColors.half(off), offStroke, width, height));
+        track.addState(new int[]{android.R.attr.state_checked},
+                liquidTrack(context, on, onStroke, width, height));
+        track.addState(new int[]{},
+                liquidTrack(context, off, offStroke, width, height));
+
+        StateListDrawable thumb = new StateListDrawable();
+        thumb.addState(new int[]{android.R.attr.state_pressed},
+                liquidLensThumb(context, knobW, knobH, dark));
+        thumb.addState(new int[]{-android.R.attr.state_enabled},
+                liquidThumb(context, 0x99FFFFFF, knobW, knobH));
+        thumb.addState(new int[]{},
+                liquidThumb(context, Color.WHITE, knobW, knobH));
+
+        LayerDrawable thumbLayer = new LayerDrawable(new Drawable[]{thumb});
+        thumbLayer.setLayerSize(0, knobW, knobH);
         thumbLayer.setLayerGravity(0, Gravity.CENTER);
-        int knobSide = dp(context, SWITCH_KNOB_SIDE_DP);
-        thumbLayer.setPadding(knobSide, 0, knobSide, 0);
+        thumbLayer.setPadding(knobPad, 0, knobPad, 0);
+
         LayerDrawable trackLayer = new LayerDrawable(new Drawable[]{track});
-        int slid = knobSize - 2 * knobSide;
-        int trackSide = (width - 2 * slid) / 2;
+        int travel = width - knobW - 2 * knobPad;
+        int trackSide = Math.max(0, (width - 2 * travel) / 2);
         trackLayer.setPadding(trackSide, 0, trackSide, 0);
+
         control.setTrackTintList(null);
         control.setThumbTintList(null);
         control.setTrackDrawable(trackLayer);
         control.setThumbDrawable(thumbLayer);
-        // Switch's setters don't hand a new drawable the view's state, so a switch restyled on
-        // screen (a rebind after the look changed) showed the greyed entries until it was next
-        // toggled.
         control.refreshDrawableState();
         control.setSwitchMinWidth(width);
         control.setThumbTextPadding(0);
@@ -640,21 +641,52 @@ public final class SettingsUi {
         control.setMinimumHeight(dp(context, 48));
     }
 
-    private static GradientDrawable pill(Context context, int color, int width, int height) {
+    private static GradientDrawable liquidTrack(Context context, int fill, int stroke, int width, int height) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(color);
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setColor(fill);
+        shape.setStroke(Math.max(1, Math.round(0.8f * context.getResources().getDisplayMetrics().density)), stroke);
         shape.setCornerRadius(height / 2f);
         shape.setSize(width, height);
         return shape;
     }
 
-    private static GradientDrawable knob(Context context, int color) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setShape(GradientDrawable.OVAL);
-        shape.setColor(color);
-        int size = dp(context, SWITCH_KNOB_DP);
-        shape.setSize(size, size);
-        return shape;
+    private static Drawable liquidThumb(Context context, int color, int width, int height) {
+        float d = context.getResources().getDisplayMetrics().density;
+        float r = height / 2f;
+
+        GradientDrawable shadow = new GradientDrawable();
+        shadow.setShape(GradientDrawable.RECTANGLE);
+        shadow.setColor(0x1F000000);
+        shadow.setCornerRadius(r + d);
+
+        GradientDrawable body = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{color, color == Color.WHITE ? 0xFFF2F4F8 : color});
+        body.setShape(GradientDrawable.RECTANGLE);
+        body.setStroke(Math.max(1, Math.round(0.75f * d)), 0xB3FFFFFF);
+        body.setCornerRadius(r);
+        body.setSize(width, height);
+
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{shadow, body});
+        int padB = Math.max(1, Math.round(1.5f * d));
+        layers.setLayerInset(0, 0, padB, 0, 0);
+        layers.setLayerInset(1, 0, 0, 0, padB);
+        return layers;
+    }
+
+    private static Drawable liquidLensThumb(Context context, int width, int height, boolean dark) {
+        float d = context.getResources().getDisplayMetrics().density;
+        GradientDrawable lens = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                dark
+                        ? new int[]{0x88FFFFFF, 0x33A8C7FA, 0x55FFFFFF}
+                        : new int[]{0xCCFFFFFF, 0x5593C5FD, 0x99FFFFFF});
+        lens.setShape(GradientDrawable.RECTANGLE);
+        lens.setStroke(Math.max(1, Math.round(1.25f * d)), 0xEEFFFFFF);
+        lens.setCornerRadius(height / 2f);
+        lens.setSize(width, height);
+        return lens;
     }
 
     public static Drawable groupedRow(Context context, boolean first, boolean last) {
