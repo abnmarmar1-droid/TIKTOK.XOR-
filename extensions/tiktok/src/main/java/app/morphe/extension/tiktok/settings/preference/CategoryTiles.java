@@ -21,11 +21,12 @@ public final class CategoryTiles {
     /** A row's tile, and how far its glyph sits in from the tile's edge. */
     public static final int TILE_DP = 36;
     public static final int GLYPH_INSET_DP = 8;
-    public static final int RADIUS_DP = 11;
+    /** A consistent squircle keeps the icons distinct without making every tile a circle. */
+    public static final int RADIUS_DP = 15;
     /** The tile at the start of a category's page, the size of the main page's logo. */
     public static final int HERO_TILE_DP = SettingsHeader.LOGO_DP;
     public static final int HERO_INSET_DP = 10;
-    public static final int HERO_RADIUS_DP = 14;
+    public static final int HERO_RADIUS_DP = 18;
 
     /** Soft translucent jewel-blue/cyan/violet/coral palette matching the Liquid Glass video. */
     public static final int INDIGO = 0xFF818CF8;

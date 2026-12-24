@@ -69,9 +69,9 @@ final class CategoryGrid extends Preference {
         grid.removeAllViews();
         Context context = grid.getContext();
         List<SettingsMenuPreference> tiles = new ArrayList<>(source.tiles());
-        int gap = SettingsUi.dp(context, 6);
-        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP) - gap;
-        grid.setPaddingRelative(side, SettingsUi.dp(context, 6), side, SettingsUi.dp(context, 6));
+        int gap = SettingsUi.dp(context, 8);
+        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
+        grid.setPaddingRelative(side, SettingsUi.dp(context, 8), side, SettingsUi.dp(context, 8));
 
         int columns = context.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
         for (int start = 0; start < tiles.size(); start += columns) {
@@ -129,12 +129,12 @@ final class CategoryGrid extends Preference {
         tile.setTag(TILE_TAG);
         tile.setOrientation(LinearLayout.HORIZONTAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setPadding(SettingsUi.dp(context, 20), SettingsUi.dp(context, 16),
-                SettingsUi.dp(context, 20), SettingsUi.dp(context, 16));
-        tile.setMinimumHeight(SettingsUi.dp(context, 66));
+        tile.setPadding(SettingsUi.dp(context, 18), SettingsUi.dp(context, 14),
+                SettingsUi.dp(context, 18), SettingsUi.dp(context, 14));
+        tile.setMinimumHeight(SettingsUi.dp(context, 64));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setBackground(LiquidGlass.frostedInteractive(context, 28));
+        tile.setBackground(LiquidGlass.frostedInteractive(context, 24));
 
         int bubbleColor = category.pageColor() != 0 ? category.pageColor() : LiquidGlass.LENS_BLUE_DARK;
         ImageView glyph = new ImageView(context);
@@ -142,7 +142,7 @@ final class CategoryGrid extends Preference {
         glyph.setImageTintList(iconColors(dark));
         int inset = SettingsUi.dp(context, 8);
         glyph.setPadding(inset, inset, inset, inset);
-        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, 18));
+        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, CategoryTiles.RADIUS_DP));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -174,9 +174,9 @@ final class CategoryGrid extends Preference {
         tile.setTag(TILE_TAG);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setPadding(SettingsUi.dp(context, 14), SettingsUi.dp(context, 18),
-                SettingsUi.dp(context, 14), SettingsUi.dp(context, 16));
-        tile.setMinimumHeight(SettingsUi.dp(context, 102));
+        tile.setPadding(SettingsUi.dp(context, 12), SettingsUi.dp(context, 16),
+                SettingsUi.dp(context, 12), SettingsUi.dp(context, 14));
+        tile.setMinimumHeight(SettingsUi.dp(context, 106));
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setBackground(LiquidGlass.frostedInteractive(context, 26));
@@ -187,7 +187,7 @@ final class CategoryGrid extends Preference {
         glyph.setImageTintList(iconColors(dark));
         int inset = SettingsUi.dp(context, 9);
         glyph.setPadding(inset, inset, inset, inset);
-        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, 20));
+        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, CategoryTiles.RADIUS_DP));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

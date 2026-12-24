@@ -76,12 +76,13 @@ final class SettingsHomePage {
      * comes first, with Ghost mode on its page; the Feature Gate Lab and About close the App group.
      */
     private enum Group {
-        PRIVACY("Privacy", Section.PRIVACY, Section.REGION),
-        CONTENT("Content", Section.FEED_FILTER, Section.FEED_NAVIGATION, Section.COMMENTS,
-                Section.INBOX, Section.SHARE),
-        MEDIA("Media and storage", Section.PLAYBACK, Section.DOWNLOADS),
-        LOOK("Look", Section.INTERFACE, Section.LOOK),
-        APP("App", Section.BEHAVIOR, Section.SCREEN_TIME, Section.DIAGNOSTICS, Section.BACKUP);
+        PRIVACY("Privacy and safety", Section.PRIVACY, Section.REGION),
+        FEED("Feed and navigation", Section.FEED_FILTER, Section.FEED_NAVIGATION),
+        SOCIAL("Comments and sharing", Section.COMMENTS, Section.INBOX, Section.SHARE),
+        MEDIA("Playback and downloads", Section.PLAYBACK, Section.DOWNLOADS),
+        LOOK("Appearance", Section.INTERFACE, Section.LOOK),
+        APP("App and maintenance", Section.BEHAVIOR, Section.SCREEN_TIME, Section.DIAGNOSTICS,
+                Section.BACKUP);
 
         final String title;
         final Section[] sections;
