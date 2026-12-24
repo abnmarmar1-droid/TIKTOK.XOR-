@@ -165,7 +165,6 @@ final class SettingsHomePage {
         addExportImport(screen);
         suspendedMenu = addSuspended(screen);
         suspendedMenu.setOrder(30_030);
-        supportRow.setOrder(30_040);
         // Pause and the looks are on their pages, built now so the rows are always there to find.
         SettingsMenuPreference diagnostics = sectionMenus.get(Section.DIAGNOSTICS);
         if (diagnostics != null) {
