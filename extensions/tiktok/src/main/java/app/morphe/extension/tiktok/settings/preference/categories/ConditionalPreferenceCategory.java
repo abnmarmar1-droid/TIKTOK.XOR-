@@ -16,13 +16,25 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 @SuppressWarnings("deprecation")
 public abstract class ConditionalPreferenceCategory extends PreferenceCategory {
+    private final Object buildScope;
+
     public ConditionalPreferenceCategory(Context context, PreferenceScreen screen) {
+        this(context, screen, null);
+    }
+
+    /** Carries a subclass's requested scope through the virtual build invoked during construction. */
+    protected ConditionalPreferenceCategory(Context context, PreferenceScreen screen, Object buildScope) {
         super(context);
+        this.buildScope = buildScope;
 
         if (getSettingsStatus()) {
             screen.addPreference(this);
             addPreferences(context);
         }
+    }
+
+    protected final Object buildScope() {
+        return buildScope;
     }
 
     public abstract boolean getSettingsStatus();

@@ -16,10 +16,8 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
-import android.preference.Preference;
 import android.provider.MediaStore;
 import android.view.View;
-import android.widget.ListView;
 import android.widget.TextView;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.BuildDetails;
@@ -77,7 +75,7 @@ public class BuildDetailsPreferenceTest {
         HookStatus.clear();
     }
 
-    @Test public void aboutCanCopyLegacyDetailsWithoutDiagnosticToolsOrEvents() {
+    @Test public void theRetainedBuildDetailsHelperCopiesWithoutDiagnosticToolsOrEvents() {
         try (var owner = root()) {
             SettingsActivity activity = owner.get();
             Utils.setContext(activity);
@@ -199,12 +197,8 @@ public class BuildDetailsPreferenceTest {
                 .setup().visible();
         settle(owner.get());
         TikTokPreferenceFragment home = page(owner.get());
-        Preference about = home.findPreference("hub_about");
-        assertNotNull("the home menu has no About TikTok XOR route", about);
-        assertTrue(about.getOnPreferenceClickListener().onPreferenceClick(about));
-        settle(owner.get());
-        assertSame("About replaced the main settings list", home, page(owner.get()));
-        assertTrue(((SettingsMenuPreference) about).isExpanded());
+        assertNull("About TikTok XOR returned to the home page", home.findPreference("hub_about"));
+        assertNull("Build details returned as a user-facing route", home.findPreference(BuildDetailsPreference.KEY));
         assertEquals(0, owner.get().getFragmentManager().getBackStackEntryCount());
         return owner;
     }
@@ -215,20 +209,11 @@ public class BuildDetailsPreferenceTest {
     }
 
     private static AlertDialog clickDetails(SettingsActivity activity) {
-        ListView list = page(activity).getView().findViewById(android.R.id.list);
-        for (int index = 0; index < list.getAdapter().getCount(); index++) {
-            Object item = list.getAdapter().getItem(index);
-            if (item instanceof Preference && "action_build_details".equals(((Preference) item).getKey())) {
-                list.setSelection(index);
-                settle(activity);
-                View row = list.getChildAt(index - list.getFirstVisiblePosition());
-                assertNotNull("the actual About row was not laid out", row);
-                assertTrue(list.performItemClick(row, index, list.getAdapter().getItemId(index)));
-                settle(activity);
-                return ShadowAlertDialog.getLatestAlertDialog();
-            }
-        }
-        throw new AssertionError("About has no Build details action");
+        BuildDetailsPreference utility = new BuildDetailsPreference(activity);
+        assertTrue("the retained build details helper did not open",
+                utility.getOnPreferenceClickListener().onPreferenceClick(utility));
+        settle(activity);
+        return ShadowAlertDialog.getLatestAlertDialog();
     }
 
     private static void settle(SettingsActivity activity) {

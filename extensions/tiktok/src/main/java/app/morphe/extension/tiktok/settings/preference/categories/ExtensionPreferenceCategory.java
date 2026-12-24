@@ -7,6 +7,7 @@
 package app.morphe.extension.tiktok.settings.preference.categories;
 
 import android.content.Context;
+import android.preference.Preference;
 import android.preference.PreferenceScreen;
 
 import java.util.ArrayList;
@@ -49,9 +50,110 @@ import app.morphe.extension.tiktok.theme.ReactionPick;
  */
 @SuppressWarnings("deprecation")
 public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
+    public enum Scope { ALL, LAYOUT, APPEARANCE, SEARCH, PROFILE, POSTING, SYSTEM, PERFORMANCE, PRIVACY, PLAYBACK }
+
+    private static final class ScopeState {
+        final Scope target;
+        Scope current = Scope.LAYOUT;
+        ScopeState(Scope target) { this.target = target; }
+    }
+
     public ExtensionPreferenceCategory(Context context, PreferenceScreen screen) {
-        super(context, screen);
-        setTitle("App");
+        this(context, screen, Scope.ALL);
+    }
+
+    public ExtensionPreferenceCategory(Context context, PreferenceScreen screen, Scope scope) {
+        super(context, screen, new ScopeState(scope));
+        setTitle(scopeTitle(scope));
+    }
+
+    private static String scopeTitle(Scope scope) {
+        switch (scope) {
+            case LAYOUT: return "Viewing interface";
+            case APPEARANCE: return "Colors and language";
+            case SEARCH: return "Search and discovery";
+            case PROFILE: return "Profile and account";
+            case POSTING: return "Posting and creation";
+            case SYSTEM: return "App and device";
+            case PERFORMANCE: return "Performance and diagnostics";
+            case PRIVACY: return "Privacy and protection";
+            case PLAYBACK: return "Playback and LIVE";
+            default: return "App";
+        }
+    }
+
+    private ScopeState scopeState() { return (ScopeState) buildScope(); }
+
+    @Override
+    public boolean addPreference(Preference preference) {
+        ScopeState state = scopeState();
+        if (preference instanceof SectionHeadingPreference) {
+            String heading = ((SectionHeadingPreference) preference).sourceTitle();
+            if ("Layout".equals(heading)) state.current = Scope.LAYOUT;
+            else if ("Appearance".equals(heading)) state.current = Scope.APPEARANCE;
+            else if ("Search".equals(heading)) state.current = Scope.SEARCH;
+            else if ("Profile".equals(heading)) state.current = Scope.PROFILE;
+            else if ("Posting".equals(heading)) state.current = Scope.POSTING;
+            else if ("System".equals(heading)) state.current = Scope.SYSTEM;
+            else if ("Performance".equals(heading)) state.current = Scope.PERFORMANCE;
+        }
+        Scope owner = preference instanceof AppIconPreference ? Scope.SYSTEM
+                : explicitOwner(preference.getKey(), state.current);
+        if (state.target != Scope.ALL && state.target != owner) return true;
+        return super.addPreference(preference);
+    }
+
+    private static Scope explicitOwner(String key, Scope fallback) {
+        if (key == null) return fallback;
+        if (key.equals(Settings.TURN_OFF_HAPTICS.key)
+                || key.equals(Settings.TURN_OFF_SCREEN_TRANSITIONS.key)
+                || key.equals(Settings.ALLOW_SCREEN_CAPTURE.key)
+                || key.equals(Settings.HIDE_STATUS_BAR.key)
+                || key.equals(Settings.HIDE_STATUS_BAR_IN_LIVE.key)
+                || key.equals(Settings.LIVE_UNDER_STATUS_BAR.key)
+                || key.equals(Settings.UNCAP_REFRESH_RATE.key)
+                || key.equals(Settings.KEEP_CAMERA_BRIGHTNESS.key)
+                || key.equals(Settings.REPORT_NEWER_PHONE_TO_EFFECTS.key)
+                || key.equals(Settings.EFFECT_PHONE_MODEL.key)
+                || key.equals(Settings.REPORT_NEWER_PHONE_TO_GAME_LIVE.key)
+                || key.equals(Settings.HIDE_LAUNCHER_SHORTCUTS.key)
+                || key.equals(Settings.LAUNCHER_SAVED_COLLECTIONS.key)) return Scope.SYSTEM;
+        if (key.equals(Settings.KEEP_LIVE_QUALITY_UP.key)) return Scope.PLAYBACK;
+        if (key.equals(Settings.STORE_IDENTITY.key)
+                || key.equals(Settings.STORE_IDENTITY_INSTALLER.key)
+                || key.equals(Settings.SKIP_PASSKEY_SIGN_IN.key)) return Scope.PRIVACY;
+        if (key.equals(Settings.KEEP_APP_LANGUAGE.key)) return Scope.APPEARANCE;
+        return fallback;
+    }
+
+    private static boolean available(Scope scope) {
+        switch (scope) {
+            case LAYOUT: return SettingsStatus.foldableSplitViewEnabled;
+            case APPEARANCE:
+                return SettingsStatus.amoledDarkModeEnabled || SettingsStatus.accentPickEnabled
+                        || SettingsStatus.lynxTextPickEnabled || SettingsStatus.reactionPickEnabled
+                        || SettingsStatus.liteDarkModeEnabled || SettingsStatus.systemFontEnabled
+                        || SettingsStatus.smallerTextSizesEnabled || SettingsStatus.uiScaleEnabled
+                        || SettingsStatus.appLanguageEnabled;
+            case SEARCH:
+                return SettingsStatus.nonPersonalizedSearchEnabled || SettingsStatus.liveSearchEnabled
+                        || SettingsStatus.hideSearchSuggestionsEnabled || SettingsStatus.searchAutoplayEnabled;
+            case PROFILE:
+                return SettingsStatus.keepFavoritesTabEnabled || SettingsStatus.promotionalBannersEnabled
+                        || SettingsStatus.profileShortcutsEnabled || SettingsStatus.profileBackgroundEnabled
+                        || SettingsStatus.storyHighlightsEnabled || SettingsStatus.creatorPlaylistsEnabled
+                        || SettingsStatus.followStatusEnabled || SettingsStatus.feedFilterEnabled
+                        || SettingsStatus.copyIdsEnabled || SettingsStatus.videoOverlaysEnabled;
+            case POSTING:
+                return SettingsStatus.hdUploadEnabled || SettingsStatus.schedulePostsEnabled
+                        || SettingsStatus.aiCastEntranceEnabled || SettingsStatus.galleryVideoPreviewEnabled;
+            case PERFORMANCE: return hasPerformance();
+            case PRIVACY:
+                return SettingsStatus.storeIdentityEnabled || SettingsStatus.passkeySignInEnabled;
+            case PLAYBACK: return SettingsStatus.broadcastQualityEnabled;
+            case SYSTEM: return true;
+            case ALL: default: return isAvailable();
+        }
     }
 
     /**
@@ -133,6 +235,10 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || hasPerformance();
     }
 
+    public static boolean isAvailable(Scope scope) {
+        return available(scope);
+    }
+
     /**
      * The App icon row, when the icon patch put the picker in. Android 6 and 7 launchers draw
      * none of the patch's styles, so the row would only switch between copies of one icon.
@@ -183,7 +289,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
 
     @Override
     public boolean getSettingsStatus() {
-        return isAvailable();
+        return available(scopeState().target);
     }
 
     @Override
@@ -219,9 +325,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.lynxTextPickEnabled || SettingsStatus.reactionPickEnabled
                 || SettingsStatus.liteDarkModeEnabled
                 || SettingsStatus.systemFontEnabled
-                || SettingsStatus.smallerTextSizesEnabled || SettingsStatus.uiScaleEnabled
-                || SettingsStatus.turnOffHapticsEnabled || SettingsStatus.screenTransitionsEnabled
-                || hasAppIconPicker()) {
+                || SettingsStatus.smallerTextSizesEnabled || SettingsStatus.uiScaleEnabled) {
             addPreference(new SectionHeadingPreference(context, "Appearance"));
         }
         if (SettingsStatus.liteDarkModeEnabled) {
@@ -808,13 +912,14 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         }
         // The whole app, not the feed: screenshots and the status bar used to be on Feed screen and
         // the store check on Privacy, under a heading of its own.
-        if (SettingsStatus.screenCaptureEnabled || SettingsStatus.videoOverlaysEnabled
+        boolean hasSystem = SettingsStatus.screenCaptureEnabled || SettingsStatus.videoOverlaysEnabled
                 || SettingsStatus.refreshRateEnabled || SettingsStatus.cameraBrightnessEnabled
                 || SettingsStatus.effectDeviceSpoofEnabled || SettingsStatus.gameLiveDeviceEnabled
                 || SettingsStatus.broadcastQualityEnabled
                 || SettingsStatus.launcherShortcutsEnabled || SettingsStatus.firstLaunchSetupEnabled
                 || SettingsStatus.storeIdentityEnabled || SettingsStatus.passkeySignInEnabled
-                || SettingsStatus.appLanguageEnabled || SettingsStatus.remoteConfigFreezeEnabled) {
+                || SettingsStatus.appLanguageEnabled || SettingsStatus.remoteConfigFreezeEnabled;
+        if (hasSystem) {
             addPreference(new SectionHeadingPreference(context, "System"));
         }
         if (SettingsStatus.screenCaptureEnabled) {
@@ -917,6 +1022,9 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                             + "to open all your collections. Hidden shortcuts stay hidden.",
                     Settings.LAUNCHER_SAVED_COLLECTIONS));
         }
+        // The following app-wide rows exist even when no optional System patch is in this build.
+        // Give the scoped builder an explicit owner so they remain available on App and device.
+        if (!hasSystem) addPreference(new SectionHeadingPreference(context, "System"));
         addPreference(new TogglePreference(
                 context,
                 "Hide the TikTok XOR row",

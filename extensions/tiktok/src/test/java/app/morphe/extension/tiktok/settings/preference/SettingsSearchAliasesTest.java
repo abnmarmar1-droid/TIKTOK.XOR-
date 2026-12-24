@@ -1,6 +1,7 @@
 package app.morphe.extension.tiktok.settings.preference;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -94,7 +95,8 @@ public class SettingsSearchAliasesTest {
             assertFinds(search, query, "Report a problem");
         }
         for (String query : new String[] {"suspended", "banned", "appeal"}) {
-            assertFinds(search, query, "If your account gets suspended");
+            assertFalse("a removed suspension shortcut returned for " + query,
+                    search(search, query).contains("If your account gets suspended"));
         }
     }
 
@@ -113,23 +115,19 @@ public class SettingsSearchAliasesTest {
      * A search started on a category's page goes back to that page when it ends, and the page
      * shows none of the home page's rows. A result that is one of those leaves the page for it.
      */
-    @Test public void aHomeRowOpensFromASearchStartedOnAPage() throws Exception {
-        for (String[] row : new String[][] {
-                {"banned", "If your account gets suspended", TikTokPreferenceFragment.SUSPENDED_KEY, "tiktokxor_suspended_steps"},
-                {"build details", "Build details", BuildDetailsPreference.KEY, BuildDetailsPreference.KEY}}) {
-            TikTokPreferenceFragment page = attachSearch();
-            page.closeSearch();
-            page.openPage(TikTokPreferenceFragment.Section.PRIVACY);
-            settle();
-            page.openSearch();
-            settle();
-            tap(page, row[0], row[1]);
-            settle();
-            assertTrue(row[1] + " isn't on the page its result opened", listed(page, row[2]));
-            assertTrue(row[1] + " opened folded", listed(page, row[3]));
-            owner.close();
-            owner = null;
-        }
+    @Test public void aSettingSearchResultOpensItsNewOwnerPage() throws Exception {
+        TikTokPreferenceFragment page = attachSearch();
+        page.closeSearch();
+        page.openPage(TikTokPreferenceFragment.Section.PRIVACY);
+        settle();
+        page.openSearch();
+        settle();
+        tap(page, "TikTok XOR language", "TikTok XOR language");
+        settle();
+        assertTrue("the search result did not open Colors and language",
+                listed(page, Settings.TIKTOK_XOR_LANGUAGE.key));
+        owner.close();
+        owner = null;
     }
 
     /** Taps a listed result, never the home page's own row of the same name behind the search. */

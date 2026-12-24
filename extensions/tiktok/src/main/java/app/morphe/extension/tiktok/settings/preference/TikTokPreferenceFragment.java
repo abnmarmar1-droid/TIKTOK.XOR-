@@ -24,14 +24,13 @@ import android.preference.Preference;
 import android.preference.PreferenceScreen;
 import android.provider.DocumentsContract;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ListView;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
-import app.morphe.extension.tiktok.featuregatelab.FeatureGateLabFragment;
-import app.morphe.extension.tiktok.featuregatelab.FeatureGateLabRuntime;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
@@ -50,7 +49,6 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
             + "Switches from patches you didn't tick in Morphe Manager aren't listed.";
     private static final int REQUEST_DOWNLOAD_PATH_FOLDER = 8841;
     private static final String ARG_SECTION = "morphe_settings_section";
-    private static final String ARG_HUB = "morphe_settings_hub";
     private static final String ARG_SEARCH = "morphe_settings_search";
     private static final String ARG_TARGET_KEY = "morphe_settings_target_key";
     /** A checklist row's one box: the setting key of the member search landed on. */
@@ -162,21 +160,46 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
      * Downloads row promised quality and subtitles while its page said path and watermark.
      */
     enum Section {
-        FEED_FILTER("Feed filter", "Choose what reaches your feed", SettingsMenuPreference.Icon.FILTER),
-        FEED_NAVIGATION("Feed tabs", "Arrange your feed and bottom tabs", SettingsMenuPreference.Icon.TABS),
-        INTERFACE("Feed screen", "Captions, gestures and on-screen controls", SettingsMenuPreference.Icon.LAYOUT),
-        PLAYBACK("Playback", "Quality, speed and auto-advance", SettingsMenuPreference.Icon.PLAYBACK),
-        SCREEN_TIME("Screen time", "Daily budgets, reminders and the hold", SettingsMenuPreference.Icon.SCREEN_TIME),
-        COMMENTS("Comments", "Filters, translation and copy options", SettingsMenuPreference.Icon.COMMENTS),
-        DOWNLOADS("Downloads", "Quality, files, subtitles and hand-off", SettingsMenuPreference.Icon.DOWNLOADS),
-        SHARE("Share sheet", "People, shortcuts and sending controls", SettingsMenuPreference.Icon.SHARE),
-        INBOX("Inbox", "Choose which rows and controls appear", SettingsMenuPreference.Icon.INBOX),
-        PRIVACY("Privacy", "Tracking, device access and links", SettingsMenuPreference.Icon.PRIVACY),
-        REGION("Region", "Country and network preferences", SettingsMenuPreference.Icon.REGION),
-        BEHAVIOR("App", "Layout, search, profile and system", SettingsMenuPreference.Icon.BEHAVIOR),
-        LOOK("Colors and language", "Theme, animated text and language", SettingsMenuPreference.Icon.PALETTE),
-        DIAGNOSTICS("Pause and diagnostics", "Pause TikTok XOR, logging, hook status and reports", SettingsMenuPreference.Icon.DIAGNOSTICS),
-        BACKUP("Backup and restore", "Save, restore, reset and undo your settings", SettingsMenuPreference.Icon.BACKUP);
+        FEED_FILTER("Feed filter", "Filter posts, creators, sounds, words and watched videos", SettingsMenuPreference.Icon.FILTER),
+        SEARCH_DISCOVERY("Search and discovery", "Search settings, Discover and search results", SettingsMenuPreference.Icon.SEARCH_DISCOVERY),
+        FEED_NAVIGATION("Tabs and navigation", "Arrange feed and bottom navigation tabs", SettingsMenuPreference.Icon.TABS),
+        VIEWING_INTERFACE("Viewing interface", "Video controls, captions, display and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
+        PLAYBACK("Playback and LIVE", "Player, speed, quality, auto-advance and LIVE", SettingsMenuPreference.Icon.PLAYBACK),
+        DOWNLOADS("Downloads and media", "Saved videos, photos, subtitles and offline files", SettingsMenuPreference.Icon.DOWNLOADS),
+        COMMENTS("Comments", "Translation, filters and comment controls", SettingsMenuPreference.Icon.COMMENTS),
+        INBOX("Inbox", "Choose which inbox rows and controls appear", SettingsMenuPreference.Icon.INBOX),
+        SHARE("Sharing", "Share sheet, reposts and sending controls", SettingsMenuPreference.Icon.SHARE),
+        PRIVACY("Privacy and protection", "App lock, tracking, access and link safety", SettingsMenuPreference.Icon.PRIVACY),
+        PROFILE_ACCOUNT("Profile and account", "Profile details, lists, history and counters", SettingsMenuPreference.Icon.PROFILE_ACCOUNT),
+        REGION("Region and connectivity", "Country, SIM, timezone and network proxy", SettingsMenuPreference.Icon.REGION),
+        COLORS_LANGUAGE("Colors and language", "Theme, colors, fonts, emoji and interface size", SettingsMenuPreference.Icon.PALETTE),
+        POSTING("Posting and creation", "Upload quality, frame rate and post scheduling", SettingsMenuPreference.Icon.POSTING),
+        SCREEN_TIME("Screen time and focus", "Daily budgets, reminders and feed limits", SettingsMenuPreference.Icon.SCREEN_TIME),
+        APP_DEVICE("App and device", "Device compatibility, system bars and app behavior", SettingsMenuPreference.Icon.APP_DEVICE),
+        DIAGNOSTICS("Performance and diagnostics", "Pause, performance, hook status and reports", SettingsMenuPreference.Icon.DIAGNOSTICS),
+        BACKUP("Backup and restore", "Export, import, reset and undo settings", SettingsMenuPreference.Icon.BACKUP),
+
+        // Hidden route aliases retained for old restart markers and add-on callers.
+        INTERFACE("Viewing interface", "Video controls, captions, display and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
+        BEHAVIOR("App and device", "Device compatibility and app behavior", SettingsMenuPreference.Icon.APP_DEVICE),
+        LOOK("Colors and language", "Theme, colors, fonts and language", SettingsMenuPreference.Icon.PALETTE);
+
+        static final Section[] VISIBLE = {
+                FEED_FILTER, SEARCH_DISCOVERY, FEED_NAVIGATION, VIEWING_INTERFACE, PLAYBACK,
+                DOWNLOADS, COMMENTS, INBOX, SHARE, PRIVACY, PROFILE_ACCOUNT, REGION,
+                COLORS_LANGUAGE, POSTING, SCREEN_TIME, APP_DEVICE, DIAGNOSTICS, BACKUP
+        };
+
+        static Section resolve(String name) {
+            if ("INTERFACE".equals(name)) return VIEWING_INTERFACE;
+            if ("LOOK".equals(name)) return COLORS_LANGUAGE;
+            if ("BEHAVIOR".equals(name)) return APP_DEVICE;
+            try {
+                Section section = valueOf(name);
+                for (Section visible : VISIBLE) if (visible == section) return visible;
+            } catch (IllegalArgumentException | NullPointerException ignored) { }
+            return null;
+        }
 
         final String title;
         final String description;
@@ -343,7 +366,6 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         restoreExpanded(expanded);
         if (!restoringState) {
             openPage(getRequestedSection());
-            if (getRequestedHub() == Hub.ABOUT) home.expandAbout();
             String row = getTargetKey();
             if (row == null && arguments != null) row = arguments.getString(ARG_RETURN_ROW);
             if (row != null) expandOwner(row);
@@ -733,26 +755,11 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         if (name == null) {
             return null;
         }
-        try {
-            return Section.valueOf(name);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
+        return Section.resolve(name);
     }
 
     private boolean isSearchRequested() {
         return searchScreen != null;
-    }
-
-    private Hub getRequestedHub() {
-        Bundle arguments = getArguments();
-        String name = arguments == null ? null : arguments.getString(ARG_HUB);
-        if (name == null) return null;
-        try {
-            return Hub.valueOf(name);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
     }
 
     /** Sections stay on this screen; home() accepts old section-page markers too. */
@@ -796,8 +803,8 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
                 arguments.putBoolean(ARG_SEARCH, true);
             if (page.startsWith(PAGE_SECTION)) {
                 arguments.putString(ARG_SECTION, page.substring(PAGE_SECTION.length()));
-            } else if (page.equals(PAGE_HUB + Hub.ABOUT.name())) {
-                arguments.putString(ARG_HUB, Hub.ABOUT.name());
+            } else if (page.startsWith(PAGE_HUB)) {
+                // Old About markers now open settings home; About no longer has a UI route.
             } else if (page.startsWith(PAGE_HOME + ":") || page.startsWith(PAGE_SEARCH + ":")) {
                 arguments.putStringArrayList(ARG_EXPANDED,
                         new ArrayList<>(java.util.Arrays.asList(
@@ -813,15 +820,10 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         if (page == null || page.equals(PAGE_HOME) || page.startsWith(PAGE_HOME + "#")) return null;
         String name = page.split("#", 2)[0];
         if (name.equals(PAGE_SEARCH) || name.startsWith(PAGE_SEARCH + ":")
-                || name.startsWith(PAGE_HOME + ":") || name.equals(PAGE_HUB + Hub.ABOUT.name()))
+                || name.startsWith(PAGE_HOME + ":") || name.startsWith(PAGE_HUB))
             return home(page);
         if (name.startsWith(PAGE_SECTION)) {
-            try {
-                Section.valueOf(name.substring(PAGE_SECTION.length()));
-                return home(page);
-            } catch (IllegalArgumentException gone) {
-                return null;
-            }
+            return Section.resolve(name.substring(PAGE_SECTION.length())) == null ? null : home(page);
         }
         return null;
     }
@@ -846,14 +848,13 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         searchExpanded = home.expandedGroups();
         if (from != null && !searchExpanded.contains(from.name())) searchExpanded.add(from.name());
         for (SettingsMenuPreference menu : home.sectionMenus.values()) menu.setExpanded(false);
-        if (home.aboutMenu != null) home.aboutMenu.setExpanded(false);
         searchScreen = screen;
         home.hideSearchControls(screen);
         searchInput = new SettingsSearchInputPreference(context, this::updateSearchResults);
         searchInput.setKey("action_search_settings");
         searchInput.setOrder(-900);
         screen.addPreference(searchInput);
-        searchIndex = buildSearchIndex(context, FeatureGateLabRuntime.isInstalled());
+        searchIndex = buildSearchIndex(context);
         updateSearchResults("");
         updateSearchLongClicks();
     }
@@ -938,21 +939,10 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
                         && !MorpheTikTokAboutPreference.KEY.equals(result.key)
                         && !SUPPORT_KEY.equals(result.key)
                         && !REPORT_PROBLEM_KEY.equals(result.key);
-                if (FEATURE_GATE_LAB_KEY.equals(result.key)) {
-                    FeatureGateLabFragment.open(getActivity());
-                } else if (LicensesPreference.KEY.equals(result.key)) {
-                    LicensesPreference.show(getActivity());
-                } else if (MorpheTikTokAboutPreference.KEY.equals(result.key)) {
-                    Utils.openLink(MorpheTikTokAboutPreference.SOURCE_URL);
-                } else if (SUPPORT_KEY.equals(result.key)) {
+                if (SUPPORT_KEY.equals(result.key)) {
                     SettingsHomePage.openWebPage(getActivity(), SUPPORT_URL);
                 } else if (REPORT_PROBLEM_KEY.equals(result.key)) {
                     home.reportProblem();
-                } else if (SUSPENDED_KEY.equals(result.key)) {
-                    openSuspended();
-                } else if (BuildDetailsPreference.KEY.equals(result.key)
-                        || ReleaseNotes.KEY.equals(result.key)) {
-                    openHub(Hub.ABOUT, result.key);
                 } else if (result.foundByChoiceOnly(typed)) {
                     openChoices(result.section, result.key);
                 } else {
@@ -1041,8 +1031,8 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         AboutSettingsPage.setReleaseVersionForTests(version);
     }
 
-    private List<SearchResult> buildSearchIndex(Context context, boolean featureGateLabInstalled) {
-        return pages.buildSearchIndex(context, featureGateLabInstalled);
+    private List<SearchResult> buildSearchIndex(Context context) {
+        return pages.buildSearchIndex(context);
     }
 
     /** A setting's row on a page, the way a preset's preview names it (#685). */
@@ -1095,7 +1085,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         Activity activity = getActivity();
         if (activity == null) return rows;
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (SearchResult result : buildSearchIndex(activity, FeatureGateLabRuntime.isInstalled())) {
+        for (SearchResult result : buildSearchIndex(activity)) {
             String key = result.member != null ? result.member : result.key;
             if (result.section == null || key == null || !marks.contains(key) || !seen.add(key)) continue;
             Section section = result.section;
@@ -1116,6 +1106,8 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
     }
 
     void selectSection(Section section) {
+        section = Section.resolve(section == null ? null : section.name());
+        if (section == null) return;
         closeSearch();
         openPage(section);
         updateUIToSettingValues();
@@ -1132,6 +1124,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
      * every page open already, so there it only makes sure this one's rows are built.
      */
     void openPage(Section section) {
+        section = Section.resolve(section == null ? null : section.name());
         if (section == null) return;
         SettingsMenuPreference menu = home.sectionMenus.get(section);
         if (menu == null) return;
@@ -1152,7 +1145,10 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         showTitle();
         View view = getView();
         ListView list = view == null ? null : view.findViewById(android.R.id.list);
-        if (list != null) list.setSelection(0);
+        if (list != null) {
+            list.setSelection(0);
+            animatePageTransition(list);
+        }
     }
 
     /** Back on an open page: the main page again. False when none is open. */
@@ -1169,8 +1165,20 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         ListView list = view == null ? null : view.findViewById(android.R.id.list);
         // In the grid, the tiles are where it came from.
         String back = gridShown() ? CategoryGrid.KEY : menu == null ? null : menu.getKey();
-        if (list != null && back != null) list.post(() -> scrollToPreference(list, back, false));
+        if (list != null) {
+            animatePageTransition(list);
+            if (back != null) list.post(() -> scrollToPreference(list, back, false));
+        }
         return true;
+    }
+
+    /** A short fade and lift keeps inline page changes legible without delaying their rows. */
+    private static void animatePageTransition(ListView list) {
+        list.animate().cancel();
+        list.setAlpha(0.94f);
+        list.setTranslationY(SettingsUi.dp(list.getContext(), 4));
+        list.animate().alpha(1f).translationY(0f).setDuration(150)
+                .setInterpolator(new DecelerateInterpolator()).start();
     }
 
     private void leavePage() {
@@ -1224,27 +1232,22 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
     private void restoreExpanded(List<String> groups) {
         if (groups == null) return;
         for (String name : groups) {
-            if (Hub.ABOUT.name().equals(name)) home.expandAbout();
-            else {
-                Section section;
-                try { section = Section.valueOf(name); }
-                catch (IllegalArgumentException gone) { continue; /* Removed sections stay absent. */ }
-                if (settingsAsList()) home.expandSection(section);
-                else openPage(section);
-            }
+            Section section = Section.resolve(name);
+            if (section == null) continue;
+            if (settingsAsList()) home.expandSection(section);
+            else openPage(section);
         }
     }
 
     private void expandOwner(String key) {
         if (BuildDetailsPreference.KEY.equals(key) || ReleaseNotes.KEY.equals(key)
-                || MorpheTikTokAboutPreference.KEY.equals(key) || LicensesPreference.KEY.equals(key)) {
-            home.expandAbout();
-            return;
-        }
+                || MorpheTikTokAboutPreference.KEY.equals(key) || LicensesPreference.KEY.equals(key)) return;
         if (findPreference(key) != null) return;
-        for (SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
+        for (SearchResult result : buildSearchIndex(getActivity())) {
             if (key.equals(result.key) || key.equals(result.member)) {
-                openPage(result.section);
+                if (result.section != null) {
+                    openSection(result.section, result.key, key.equals(result.member) ? result.member : null);
+                }
                 return;
             }
         }
@@ -1267,7 +1270,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
      */
     public static void openFeedScreenRow(String key) {
         TikTokPreferenceFragment open = active();
-        if (open != null) open.openSection(Section.INTERFACE, key, null);
+        if (open != null) open.openSection(Section.VIEWING_INTERFACE, key, null);
     }
 
     /**
@@ -1340,23 +1343,10 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         });
     }
 
-    private void openSuspended() {
-        closeSearch();
-        closePage();
-        Preference card = findPreference(SUSPENDED_KEY);
-        if (card instanceof SettingsMenuPreference) ((SettingsMenuPreference) card).setExpanded(true);
-        revealInline(SUSPENDED_KEY, null);
-    }
-
-    private void openHub(Hub hub, String targetKey) {
-        closeSearch();
-        // A search started on a category's page ends on that page, which shows none of About's rows.
-        closePage();
-        home.expandAbout();
-        revealInline(targetKey == null ? home.aboutMenu.getKey() : targetKey, null);
-    }
-
     private void openSection(Section section, String targetKey, String targetMember) {
+        if (section == null) return;
+        section = Section.resolve(section.name());
+        if (section == null) return;
         closeSearch();
         openPage(section);
         updateUIToSettingValues();
@@ -1437,7 +1427,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         // (Caption background said Dark after it was set to TikTok default, S25 2026-10-18).
         if (searchIndexStale && searchScreen != null) {
             searchIndexStale = false;
-            searchIndex = buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled());
+            searchIndex = buildSearchIndex(getActivity());
             updateSearchResults(searchInput == null ? "" : searchInput.getQuery());
         }
         // A phone asleep over the day's start pauses this screen, so coming back is when the

@@ -17,7 +17,6 @@ import app.morphe.extension.shared.settings.preference.LogExportFilterPreference
 import app.morphe.extension.tiktok.Utils;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
-import app.morphe.extension.tiktok.settings.preference.FeatureGateRecorderPreference;
 import app.morphe.extension.tiktok.settings.preference.FeedCapturePreference;
 import app.morphe.extension.tiktok.settings.preference.HookStatusPreference;
 import app.morphe.extension.tiktok.settings.preference.ScreenLayoutPreference;
@@ -34,12 +33,9 @@ public class DebugPreferenceCategory extends ConditionalPreferenceCategory {
         setTitle("Diagnostics");
     }
 
-    /**
-     * Whether this page has anything on it. The row into it asks the same question. The gate
-     * recorder is a diagnostics tool, so a bundle carrying only that patch still gets the page.
-     */
+    /** Whether this category has visible diagnostic controls. */
     public static boolean isAvailable() {
-        return SettingsStatus.diagnosticsEnabled || SettingsStatus.featureGateRecorderEnabled;
+        return SettingsStatus.diagnosticsEnabled;
     }
 
     @Override
@@ -121,12 +117,6 @@ public class DebugPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new FeedCapturePreference(context));
         }
 
-        // The recorder used to sit on the master menu as the one row without an icon tile. It
-        // records what TikTok reads from its gates, which is diagnostics, so it lives here.
-        if (SettingsStatus.featureGateRecorderEnabled) {
-            addPreference(new SectionHeadingPreference(context, "Feature Gate Lab"));
-            addPreference(new FeatureGateRecorderPreference(context));
-        }
     }
 
     private static class TintedExportDiagnosticReportPreference extends ExportDiagnosticReportPreference {

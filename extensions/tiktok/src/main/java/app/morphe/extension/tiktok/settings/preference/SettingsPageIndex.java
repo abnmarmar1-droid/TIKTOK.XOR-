@@ -6,9 +6,8 @@
  */
 package app.morphe.extension.tiktok.settings.preference;
 
-import static app.morphe.extension.tiktok.settings.preference.AboutSettingsPage.releaseVersion;
 import static app.morphe.extension.tiktok.settings.preference.SettingsHomePage.sectionKey;
-import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.FEATURE_GATE_LAB_KEY;
+
 
 import android.content.Context;
 import android.preference.Preference;
@@ -19,10 +18,8 @@ import android.view.View;
 
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.Setting;
-import app.morphe.extension.tiktok.featuregatelab.FeatureGateLabRuntime;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
-import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Hub;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Section;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.SettingRow;
 import app.morphe.extension.tiktok.settings.preference.categories.CommentsPreferenceCategory;
@@ -170,10 +167,14 @@ final class SettingsPageIndex {
         return rows;
     }
 
-    List<SearchResult> buildSearchIndex(Context context, boolean featureGateLabInstalled) {
+    List<SearchResult> buildSearchIndex(Context context, boolean ignoredFeatureGateState) {
+        return buildSearchIndex(context);
+    }
+
+    List<SearchResult> buildSearchIndex(Context context) {
         List<SearchResult> results = new ArrayList<>();
         PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
-        for (Section section : Section.values()) {
+        for (Section section : Section.VISIBLE) {
             // Back up, Restore, Reset and Undo are added straight to their page rather than
             // through a category, so walking categories alone never saw them: searching
             // "backup" or "restore" answered "No matching settings" for four rows one page away.
@@ -181,12 +182,6 @@ final class SettingsPageIndex {
                 PreferenceScreen backupRows = fragment.getPreferenceManager().createPreferenceScreen(context);
                 BackupAndRestorePage.addActions(fragment, backupRows);
                 indexRows(results, backupRows, section, L10n.t(context, section.title));
-                continue;
-            }
-            if (section == Section.LOOK) {
-                PreferenceScreen lookRows = fragment.getPreferenceManager().createPreferenceScreen(context);
-                new ColorsAndLanguagePage(fragment).addTo(context, lookRows);
-                indexRows(results, lookRows, section, L10n.t(context, section.title));
                 continue;
             }
             PreferenceCategory category = createCategory(context, scratch, section);
@@ -197,25 +192,8 @@ final class SettingsPageIndex {
             indexRows(results, category, section, categoryTitle);
             scratch.removePreference(category);
         }
-        // The rows below sit on the home page and the About TikTok XOR page, outside the section
-        // categories walked above, so each is indexed by hand. Their category line names where
-        // a reader finds them, the home heading or the page; it said "Settings" for all of
-        // them, which is no page.
+        // These two external actions remain on the home page.
         String homeTitle = "TikTok XOR";
-        String about = L10n.t(context, Hub.ABOUT.title);
-        // Without an explicit entry, the Lab's title and summary returned zero results on a
-        // patched phone even though the row was visible.
-        if (featureGateLabInstalled) {
-            results.add(new SearchResult(
-                    null,
-                    FEATURE_GATE_LAB_KEY,
-                    L10n.t(context, "Feature Gate Lab"),
-                    L10n.t(context, "Advanced. Find and force the hidden switches TikTok uses "
-                            + "to test features."),
-                    homeTitle,
-                    "override gates"
-            ));
-        }
         // Pause TikTok XOR is what a reader asking whether a problem is TikTok XOR's searches for.
         results.add(new SearchResult(
                 Section.DIAGNOSTICS,
@@ -224,38 +202,7 @@ final class SettingsPageIndex {
                 L10n.t(context, PauseAndDiagnosticsPage.PAUSE_SUMMARY),
                 L10n.t(context, Section.DIAGNOSTICS.title)
         ));
-        // Its summary carries the bundle version, which is what a reporter searches for.
-        results.add(new SearchResult(
-                null,
-                MorpheTikTokAboutPreference.KEY,
-                "TikTok XOR",
-                MorpheTikTokAboutPreference.currentSummary(context).toString(),
-                about
-        ));
-        // Searching "build" or "patches" found nothing, and the empty state then blamed patches
-        // left unticked in Morphe Manager, while the row that lists them sat on About TikTok XOR.
-        results.add(new SearchResult(
-                null,
-                BuildDetailsPreference.KEY,
-                L10n.t(context, "Build details"),
-                L10n.t(context, BuildDetailsPreference.SUMMARY),
-                about,
-                "version"
-        ));
-        // What's new is on About TikTok XOR only until its notes are read, and so is its result.
-        String releaseVersion = releaseVersion();
-        if (ReleaseNotes.pending(context, releaseVersion)) {
-            results.add(new SearchResult(
-                    null,
-                    ReleaseNotes.KEY,
-                    L10n.t(context, "What's new"),
-                    L10n.f(context, "Changes in TikTok XOR %1$s", ReleaseNotes.rowVersion(context, releaseVersion)),
-                    about,
-                    "release notes changelog"
-            ));
-        }
-        // The home page's last rows. Whoever wants to say thanks types "coffee" or "donate", and a
-        // banned account is what brings a reader to the suspended card.
+        // Report and Support remain directly accessible and searchable.
         results.add(new SearchResult(
                 null,
                 TikTokPreferenceFragment.REPORT_PROBLEM_KEY,
@@ -266,27 +213,11 @@ final class SettingsPageIndex {
         ));
         results.add(new SearchResult(
                 null,
-                TikTokPreferenceFragment.SUSPENDED_KEY,
-                L10n.t(context, "If your account gets suspended"),
-                "",
-                homeTitle,
-                L10n.t(context, "banned ban appeal")
-        ));
-        results.add(new SearchResult(
-                null,
                 TikTokPreferenceFragment.SUPPORT_KEY,
                 L10n.t(context, "Support"),
                 "",
                 homeTitle,
                 "Ko-fi " + L10n.t(context, "buy me a coffee donate donation")
-        ));
-        // Somebody looking for "licence" or "notice" is looking for exactly one thing.
-        results.add(new SearchResult(
-                null,
-                LicensesPreference.KEY,
-                LicensesPreference.title(context),
-                LicensesPreference.summary(context),
-                about
         ));
         return results;
     }
@@ -302,17 +233,11 @@ final class SettingsPageIndex {
         Context context = fragment.getActivity();
         if (context == null) return rows;
         PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
-        for (Section section : Section.values()) {
+        for (Section section : Section.VISIBLE) {
             // Backup and restore holds actions, never a setting.
             if (section == Section.BACKUP) continue;
             String page = L10n.t(context, section.title);
             try {
-                if (section == Section.LOOK) {
-                    PreferenceScreen lookRows = fragment.getPreferenceManager().createPreferenceScreen(context);
-                    new ColorsAndLanguagePage(fragment).addTo(context, lookRows);
-                    collectSettingRows(lookRows, page, rows);
-                    continue;
-                }
                 PreferenceCategory category = createCategory(context, scratch, section);
                 if (category == null) continue;
                 collectSettingRows(category, page, rows);
@@ -483,43 +408,65 @@ final class SettingsPageIndex {
     static boolean isAvailable(Section section) {
         switch (section) {
             case FEED_FILTER: return FeedFilterPreferenceCategory.isAvailable();
+            case SEARCH_DISCOVERY: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.SEARCH);
             case FEED_NAVIGATION: return FeedNavigationPreferenceCategory.isAvailable();
-            case INTERFACE: return InterfacePreferenceCategory.isAvailable();
-            case PLAYBACK: return PlaybackPreferenceCategory.isAvailable();
+            case VIEWING_INTERFACE:
+                return InterfacePreferenceCategory.isAvailable()
+                        || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.LAYOUT);
+            case PLAYBACK:
+                return PlaybackPreferenceCategory.isAvailable()
+                        || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PLAYBACK);
             case SCREEN_TIME: return ScreenTimePreferenceCategory.isAvailable();
             case COMMENTS: return CommentsPreferenceCategory.isAvailable();
             case DOWNLOADS: return DownloadsPreferenceCategory.isAvailable();
             case SHARE: return SharePreferenceCategory.isAvailable();
             case INBOX: return InboxPreferenceCategory.isAvailable();
-            case PRIVACY: return PrivacyPreferenceCategory.isAvailable();
+            case PRIVACY:
+                return PrivacyPreferenceCategory.isAvailable()
+                        || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PRIVACY);
+            case PROFILE_ACCOUNT: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PROFILE);
             case REGION: return SimSpoofPreferenceCategory.isAvailable();
-            case BEHAVIOR: return ExtensionPreferenceCategory.isAvailable();
+            case COLORS_LANGUAGE: return true;
+            case POSTING: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.POSTING);
+            case APP_DEVICE: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.SYSTEM);
             // Pause TikTok XOR lives here, so the page is there whatever the bundle carries.
-            case DIAGNOSTICS:
-            case LOOK:
+            case DIAGNOSTICS: return true;
             case BACKUP:
-            default: return true;
+                return true;
+            case INTERFACE: case LOOK: case BEHAVIOR:
+                return false;
+            default: return false;
         }
     }
 
-    static PreferenceCategory createCategory(
+    PreferenceCategory createCategory(
             Context context,
             PreferenceScreen screen,
             Section section
     ) {
+        if (section == null) return null;
+        section = Section.resolve(section.name());
         switch (section) {
             case FEED_FILTER:
                 return new FeedFilterPreferenceCategory(context, screen);
+            case SEARCH_DISCOVERY:
+                return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.SEARCH);
             case FEED_NAVIGATION:
                 return new FeedNavigationPreferenceCategory(context, screen);
-            case INTERFACE:
-                return new InterfacePreferenceCategory(context, screen);
+            case VIEWING_INTERFACE:
+                return composite(context, screen, section,
+                        (ctx, target) -> new InterfacePreferenceCategory(ctx, target),
+                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
+                                ExtensionPreferenceCategory.Scope.LAYOUT));
             case COMMENTS:
                 return new CommentsPreferenceCategory(context, screen);
             case DOWNLOADS:
                 return new DownloadsPreferenceCategory(context, screen);
             case PLAYBACK:
-                return new PlaybackPreferenceCategory(context, screen);
+                return composite(context, screen, section,
+                        (ctx, target) -> new PlaybackPreferenceCategory(ctx, target),
+                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
+                                ExtensionPreferenceCategory.Scope.PLAYBACK));
             case SCREEN_TIME:
                 return new ScreenTimePreferenceCategory(context, screen);
             case BACKUP:
@@ -532,13 +479,59 @@ final class SettingsPageIndex {
             case REGION:
                 return new SimSpoofPreferenceCategory(context, screen);
             case PRIVACY:
-                return new PrivacyPreferenceCategory(context, screen);
+                return composite(context, screen, section,
+                        (ctx, target) -> new PrivacyPreferenceCategory(ctx, target),
+                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
+                                ExtensionPreferenceCategory.Scope.PRIVACY));
+            case PROFILE_ACCOUNT:
+                return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.PROFILE);
+            case COLORS_LANGUAGE:
+                return composite(context, screen, section,
+                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
+                                ExtensionPreferenceCategory.Scope.APPEARANCE),
+                        (ctx, target) -> new ColorsAndLanguagePage(fragment).addTo(ctx, target));
+            case POSTING:
+                return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.POSTING);
+            case APP_DEVICE:
+                return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.SYSTEM);
             case DIAGNOSTICS:
-                return new DebugPreferenceCategory(context, screen);
-            case BEHAVIOR:
+                return composite(context, screen, section,
+                        (ctx, target) -> new DebugPreferenceCategory(ctx, target),
+                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
+                                ExtensionPreferenceCategory.Scope.PERFORMANCE));
+            case INTERFACE: case LOOK: case BEHAVIOR:
             default:
-                return new ExtensionPreferenceCategory(context, screen);
+                return null;
         }
+    }
+
+    private interface CategoryBuilder {
+        void build(Context context, PreferenceScreen screen);
+    }
+
+    private PreferenceCategory composite(Context context, PreferenceScreen screen, Section section,
+                                         CategoryBuilder... builders) {
+        PreferenceScreen children = fragment.getPreferenceManager().createPreferenceScreen(context);
+        for (CategoryBuilder builder : builders) builder.build(context, children);
+        if (children.getPreferenceCount() == 0) return null;
+        PreferenceCategory result = new PreferenceCategory(context);
+        result.setTitle(L10n.t(context, section.title));
+        screen.addPreference(result);
+        while (children.getPreferenceCount() > 0) {
+            Preference item = children.getPreference(0);
+            children.removePreference(item);
+            if (item instanceof PreferenceGroup) {
+                PreferenceGroup group = (PreferenceGroup) item;
+                while (group.getPreferenceCount() > 0) {
+                    Preference child = group.getPreference(0);
+                    group.removePreference(child);
+                    result.addPreference(child);
+                }
+            } else {
+                result.addPreference(item);
+            }
+        }
+        return result;
     }
 
     /**
@@ -558,7 +551,7 @@ final class SettingsPageIndex {
         List<String> titles = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
-        for (Section section : Section.values()) {
+        for (Section section : Section.VISIBLE) {
             try {
                 PreferenceCategory category = createCategory(english, scratch, section);
                 if (category == null) continue;
@@ -603,7 +596,7 @@ final class SettingsPageIndex {
      */
     List<NewSettingDots.Row> newSettingRows() {
         List<NewSettingDots.Row> rows = new ArrayList<>();
-        for (SearchResult result : buildSearchIndex(fragment.getActivity(), FeatureGateLabRuntime.isInstalled())) {
+        for (SearchResult result : buildSearchIndex(fragment.getActivity())) {
             rows.add(new NewSettingDots.Row(
                     result.section == null ? null : sectionKey(result.section),
                     result.key,
