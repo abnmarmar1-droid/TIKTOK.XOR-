@@ -205,14 +205,13 @@ final class AppearancePage {
     }
 
     private Preference homeLayoutRow(Context context) {
-        ChoicePreference row = new ChoicePreference(context, "Home layout",
-                Settings.SETTINGS_CATEGORY_GRID,
-                new String[]{"Grid", "List"},
-                new String[]{"grid", "list"});
+        TogglePreference row = new TogglePreference(context, "Grid view",
+                "Show the 12 main sections as a 2-column grid instead of a list.",
+                Settings.SETTINGS_CATEGORY_GRID);
         row.setPersistent(false);
-        row.setValue(draft.gridLayout ? "grid" : "list");
+        row.setChecked(draft.gridLayout);
         row.setOnPreferenceChangeListener((pref, val) -> {
-            draft.gridLayout = "grid".equals(val);
+            draft.gridLayout = Boolean.TRUE.equals(val);
             onDraftChanged();
             return true;
         });
