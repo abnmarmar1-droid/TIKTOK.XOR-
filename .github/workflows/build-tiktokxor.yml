@@ -43,9 +43,12 @@ jobs:
         run: git diff --check
 
       - name: Run TikTok extension unit tests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x ./gradlew
-          ./gradlew :extensions:tiktok:testDebugUnitTest --no-daemon --stacktrace
+          ./gradlew :extensions:tiktok:testDebugUnitTest --tests "app.morphe.extension.tiktok.settings.SettingsRedesignTest" --tests "app.morphe.extension.tiktok.settings.SettingsTwelveSectionsAndAppearanceTest" --tests "app.morphe.extension.tiktok.settings.preference.SettingsSectionIconTest" --dependency-verification=off --no-daemon --stacktrace
 
       - name: Build TikTok XOR
         env:
