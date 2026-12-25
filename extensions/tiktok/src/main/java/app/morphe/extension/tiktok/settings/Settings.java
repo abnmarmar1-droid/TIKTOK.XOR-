@@ -1849,6 +1849,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_DETAIL_COMMENT_BAR = new BooleanSetting("hide_detail_comment_bar", FALSE);
     public static final BooleanSetting HIDE_VIDEO_PROGRESS_BAR = new BooleanSetting("hide_video_progress_bar", FALSE);
     /** The thin line that moves along a video's bottom while it loads, on its own (#770). */
+    /** The loading spinner shows the logo with stars instead of TikTok's two dots. */
+    public static final BooleanSetting LOGO_LOADING = new BooleanSetting("logo_loading", TRUE);
     public static final BooleanSetting HIDE_LOADING_LINE = new BooleanSetting("hide_loading_line", FALSE);
     public static final BooleanSetting HIDE_STATUS_BAR_IN_CLEAR_DISPLAY = new BooleanSetting("hide_status_bar_in_clear_display", FALSE);
     /** The progress bar, close button and pause/speed pill TikTok draws while Clear display is on (#97). */
@@ -3077,8 +3079,6 @@ public class Settings extends BaseSettings {
     /** One switch for the glass looks. Off gives TikTok its own bottom bar and voice messages. */
     public static final BooleanSetting GLASS_EFFECTS = new BooleanSetting("glass_effects", TRUE, true);
 
-    public static final BooleanSetting LOGO_LOADING =
-            new BooleanSetting("logo_loading", Boolean.FALSE);
     public static final BooleanSetting CHAT_LOOK_ALL =
             new BooleanSetting("chat_look_all", Boolean.FALSE);
     public static final BooleanSetting CHAT_GLASS_HEADER =
