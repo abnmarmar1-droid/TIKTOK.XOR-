@@ -105,8 +105,20 @@ public final class ChatLook {
             }
         }
         if (wantClear) {
-            walk(root, root, dp);
+            View page = chatPage(mic);
+            if (page != null) walk(page, root, dp);
         }
+    }
+
+    /**
+     * The smallest ancestor that also holds the message list. Restyling stays inside it, so
+     * anything TikTok opens over the chat, such as the long-press menu, keeps its own look.
+     */
+    private static View chatPage(View anchor) {
+        for (ViewParent p = anchor.getParent(); p instanceof View; p = p.getParent()) {
+            if (ChatGlass.findList((View) p) != null) return (View) p;
+        }
+        return null;
     }
 
     private static void styleHeader(View view) {
@@ -121,7 +133,8 @@ public final class ChatLook {
                 if (parent.getHeight() > 160 * dp) break;
                 parent.setBackground(null);
             }
-            walk(root, root, dp);
+            View page = chatPage(view);
+            if (page != null) walk(page, root, dp);
         }
         if (!Settings.CHAT_GLASS_HEADER.get()) return;
         if (Settings.CHAT_NO_FADE.get() && SHADED.put(view, Boolean.TRUE) == null) {

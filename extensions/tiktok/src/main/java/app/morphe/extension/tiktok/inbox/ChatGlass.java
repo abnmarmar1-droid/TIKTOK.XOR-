@@ -320,7 +320,7 @@ final class ChatGlass {
     }
 
     /** The chat's message list: a tall, visible RecyclerView. */
-    private static ViewGroup findList(View view) {
+    static ViewGroup findList(View view) {
         if (view.getVisibility() != View.VISIBLE || !(view instanceof ViewGroup)) return null;
         ViewGroup group = (ViewGroup) view;
         if (group.getHeight() > group.getRootView().getHeight() * 0.35f) {
