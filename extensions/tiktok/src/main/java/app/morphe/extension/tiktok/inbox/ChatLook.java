@@ -61,7 +61,7 @@ public final class ChatLook {
             @Override public void onViewAttachedToWindow(View view) {
                 if (listener != null) return;
                 listener = () -> {
-                    if (Settings.CHAT_NO_FADE.get() && !ChatGlass.hasOverlay(view.getRootView())) {
+                    if (Settings.CHAT_NO_FADE.get()) {
                         ChatGlass.underlap(view);
                         ChatGlass.lift(view);
                     }
@@ -106,7 +106,7 @@ public final class ChatLook {
         }
         if (wantClear) {
             View page = chatPage(mic);
-            if (page != null && !ChatGlass.hasOverlay(page)) walk(page, root, dp);
+            if (page != null) walk(page, root, dp);
         }
     }
 
@@ -134,11 +134,10 @@ public final class ChatLook {
                 parent.setBackground(null);
             }
             View page = chatPage(view);
-            if (page != null && !ChatGlass.hasOverlay(page)) walk(page, root, dp);
+            if (page != null) walk(page, root, dp);
         }
         if (!Settings.CHAT_GLASS_HEADER.get()) return;
         if (Settings.CHAT_NO_FADE.get() && SHADED.put(view, Boolean.TRUE) == null) {
-            ChatGlass.statusShade(view);
             ChatGlass.navigationBar(view);
         }
         clearStrips(bar, bar.getWidth(), 0);
@@ -200,14 +199,11 @@ public final class ChatLook {
         int h = view.getHeight();
         if (w <= 0 || h <= 0) return;
 
-        // Never touch popups, long-press menus, dialogs, action sheets, or reaction bars.
-        String name = view.getClass().getSimpleName();
-        if (isOverlayName(name)) return;
-
         // Disable scrolling edge fade on the message list, but never strip its children.
         view.setVerticalFadingEdgeEnabled(false);
         if (isRecyclerView(view)) return;
 
+        String name = view.getClass().getSimpleName();
         int[] at = new int[2];
         view.getLocationInWindow(at);
         boolean wide = w >= root.getWidth() * 0.88f;
@@ -227,7 +223,7 @@ public final class ChatLook {
                     if (!(bg instanceof Header) && !hasInteractiveContent((ViewGroup) view, 0)) {
                         view.setBackground(null);
                     }
-                } else {
+                } else if (!(view instanceof TextView) && !(view instanceof ImageView)) {
                     view.setAlpha(0f);
                 }
             }
@@ -239,20 +235,6 @@ public final class ChatLook {
                 walk(group.getChildAt(i), root, dp);
             }
         }
-    }
-
-    private static boolean isOverlayName(String name) {
-        return name.contains("LongPress")
-                || name.contains("Popup")
-                || name.contains("Dialog")
-                || name.contains("Menu")
-                || name.contains("ActionSheet")
-                || name.contains("BottomSheet")
-                || name.contains("Reaction")
-                || name.contains("Emoji")
-                || name.contains("ContextMenu")
-                || name.contains("Popover")
-                || name.contains("TuxSheet");
     }
 
     private static boolean isRecyclerView(View view) {

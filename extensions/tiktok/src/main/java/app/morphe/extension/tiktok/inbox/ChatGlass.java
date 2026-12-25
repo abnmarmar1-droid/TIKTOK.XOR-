@@ -186,7 +186,7 @@ final class ChatGlass {
         View root = anchor.getRootView();
         View content = root == null ? null : root.findViewById(android.R.id.content);
         if (content == null || content.getHeight() <= 0) return;
-        ViewGroup list = findList(root);
+        ViewGroup list = findChatList(anchor);
         if (list == null || !(list.getParent() instanceof FrameLayout)
                 || !(list.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
         View frame = (View) list.getParent();
@@ -272,33 +272,19 @@ final class ChatGlass {
         }, 600);
     }
 
-    /** True when a long-press menu, popup, dialog, or action sheet is visible in this tree. */
-    static boolean hasOverlay(View view) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return false;
-        String name = view.getClass().getSimpleName();
-        if (name.contains("LongPress")
-                || name.contains("Popup")
-                || name.contains("Dialog")
-                || name.contains("ActionSheet")
-                || name.contains("BottomSheet")
-                || name.contains("ContextMenu")
-                || name.contains("Popover")
-                || name.contains("TuxSheet")) {
-            return true;
+    /** Finds the chat message list starting from the nearest ancestor of {@code anchor}, never from a popup overlay. */
+    private static ViewGroup findChatList(View anchor) {
+        for (ViewParent p = anchor.getParent(); p instanceof View; p = p.getParent()) {
+            ViewGroup found = findList((View) p);
+            if (found != null) return found;
         }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                if (hasOverlay(group.getChildAt(i))) return true;
-            }
-        }
-        return false;
+        return null;
     }
 
     /** Draws a bar over the message list and removes what is painted behind it. */
     static void lift(View bar) {
         View root = bar.getRootView();
-        ViewGroup list = root == null ? null : findList(root);
+        ViewGroup list = findChatList(bar);
         if (list == null) return;
         float dp = bar.getResources().getDisplayMetrics().density;
         View branch = bar;
@@ -308,9 +294,10 @@ final class ChatGlass {
                 branch.setBackground(null);
             }
         }
-        if (branch.getTranslationZ() < dp) {
+        // Use a minimal z-bump so the bars sit above the message list but never above long-press menus.
+        if (branch.getTranslationZ() < 0.5f) {
             branch.setOutlineProvider(null);
-            branch.setTranslationZ(dp);
+            branch.setTranslationZ(0.5f);
         }
     }
 
