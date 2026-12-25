@@ -272,6 +272,29 @@ final class ChatGlass {
         }, 600);
     }
 
+    /** True when a long-press menu, popup, dialog, or action sheet is visible in this tree. */
+    static boolean hasOverlay(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) return false;
+        String name = view.getClass().getSimpleName();
+        if (name.contains("LongPress")
+                || name.contains("Popup")
+                || name.contains("Dialog")
+                || name.contains("ActionSheet")
+                || name.contains("BottomSheet")
+                || name.contains("ContextMenu")
+                || name.contains("Popover")
+                || name.contains("TuxSheet")) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasOverlay(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
     /** Draws a bar over the message list and removes what is painted behind it. */
     static void lift(View bar) {
         View root = bar.getRootView();

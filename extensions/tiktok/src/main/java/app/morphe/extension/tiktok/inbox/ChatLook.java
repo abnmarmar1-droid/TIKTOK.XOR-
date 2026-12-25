@@ -61,7 +61,7 @@ public final class ChatLook {
             @Override public void onViewAttachedToWindow(View view) {
                 if (listener != null) return;
                 listener = () -> {
-                    if (Settings.CHAT_NO_FADE.get()) {
+                    if (Settings.CHAT_NO_FADE.get() && !ChatGlass.hasOverlay(view.getRootView())) {
                         ChatGlass.underlap(view);
                         ChatGlass.lift(view);
                     }
@@ -106,7 +106,7 @@ public final class ChatLook {
         }
         if (wantClear) {
             View page = chatPage(mic);
-            if (page != null) walk(page, root, dp);
+            if (page != null && !ChatGlass.hasOverlay(page)) walk(page, root, dp);
         }
     }
 
@@ -134,7 +134,7 @@ public final class ChatLook {
                 parent.setBackground(null);
             }
             View page = chatPage(view);
-            if (page != null) walk(page, root, dp);
+            if (page != null && !ChatGlass.hasOverlay(page)) walk(page, root, dp);
         }
         if (!Settings.CHAT_GLASS_HEADER.get()) return;
         if (Settings.CHAT_NO_FADE.get() && SHADED.put(view, Boolean.TRUE) == null) {
@@ -200,15 +200,21 @@ public final class ChatLook {
         int h = view.getHeight();
         if (w <= 0 || h <= 0) return;
 
+        // Never touch popups, long-press menus, dialogs, action sheets, or reaction bars.
         String name = view.getClass().getSimpleName();
+        if (isOverlayName(name)) return;
+
+        // Disable scrolling edge fade on the message list, but never strip its children.
+        view.setVerticalFadingEdgeEnabled(false);
+        if (isRecyclerView(view)) return;
+
         int[] at = new int[2];
         view.getLocationInWindow(at);
         boolean wide = w >= root.getWidth() * 0.88f;
         boolean topEdge = at[1] >= 0 && at[1] < 150 * dp;
         boolean bottomEdge = at[1] + h > root.getHeight() - 220 * dp;
 
-        view.setVerticalFadingEdgeEnabled(false);
-        if (wide && (topEdge || bottomEdge) && h < 220 * dp) {
+        if (wide && (topEdge || bottomEdge) && h < 220 * dp && !view.isClickable()) {
             Drawable bg = view.getBackground();
             boolean looksLikeFade = bg instanceof GradientDrawable
                     || name.contains("Gradient")
@@ -218,7 +224,9 @@ public final class ChatLook {
                     || (view.getClass() == View.class && bg != null);
             if (looksLikeFade) {
                 if (view instanceof ViewGroup) {
-                    if (!(bg instanceof Header)) view.setBackground(null);
+                    if (!(bg instanceof Header) && !hasInteractiveContent((ViewGroup) view, 0)) {
+                        view.setBackground(null);
+                    }
                 } else {
                     view.setAlpha(0f);
                 }
@@ -231,6 +239,44 @@ public final class ChatLook {
                 walk(group.getChildAt(i), root, dp);
             }
         }
+    }
+
+    private static boolean isOverlayName(String name) {
+        return name.contains("LongPress")
+                || name.contains("Popup")
+                || name.contains("Dialog")
+                || name.contains("Menu")
+                || name.contains("ActionSheet")
+                || name.contains("BottomSheet")
+                || name.contains("Reaction")
+                || name.contains("Emoji")
+                || name.contains("ContextMenu")
+                || name.contains("Popover")
+                || name.contains("TuxSheet");
+    }
+
+    private static boolean isRecyclerView(View view) {
+        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().endsWith("RecyclerView")) return true;
+        }
+        return false;
+    }
+
+    /** True if the group contains visible text, icons, inputs, or clickable controls. */
+    private static boolean hasInteractiveContent(ViewGroup group, int depth) {
+        if (depth > 4) return false;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child.isClickable() || child instanceof TextView
+                    || child instanceof ImageView || child instanceof EditText) {
+                return true;
+            }
+            if (child instanceof ViewGroup && hasInteractiveContent((ViewGroup) child, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void styleRow(View view) {
