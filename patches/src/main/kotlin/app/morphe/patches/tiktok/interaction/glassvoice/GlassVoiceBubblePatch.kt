@@ -11,24 +11,50 @@ import app.morphe.util.addInstruction
 private const val VOICE =
     "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/skeleton/content/VoiceAssem;"
 
+// Obfuscated names, checked against 48.3.3.
+private const val WAVEFORM = "LX/0Szy;"
+private const val LIVE_WAVE = "LX/0Sy5;"
+private const val RECORD_FIELD =
+    "Lcom/ss/android/ugc/aweme/im/chatroom/input/components/record/RecordFieldAssem;"
+
+private const val BUBBLE = "Lapp/morphe/extension/tiktok/inbox/GlassVoiceBubble;"
+private const val RECORD_BAR = "Lapp/morphe/extension/tiktok/inbox/GlassRecordBar;"
+
 @Suppress("unused")
 val glassVoiceBubblePatch = bytecodePatch(
     name = "Glass voice messages",
-    description = "Draw voice messages in chats on glass with moving colored waves.",
+    description = "Show waves while a voice message plays, and a glass bar while recording.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, sharedExtensionPatch)
     compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
-        val method = mutableClassDefBy(VOICE).methods.singleOrNull {
-            it.name == "onViewCreated" && it.returnType == "V" &&
-                it.parameterTypes.joinToString("") == "Landroid/view/View;"
-        } ?: throw PatchException("Glass voice messages: VoiceAssem.onViewCreated not found")
-        method.addInstruction(
-            0,
-            "invoke-static/range {p1 .. p1}, " +
-                "Lapp/morphe/extension/tiktok/inbox/GlassVoiceBubble;->attach(Landroid/view/View;)V",
+        fun hook(owner: String, name: String, parameter: String, call: String) {
+            val method = mutableClassDefBy(owner).methods.singleOrNull {
+                it.name == name && it.returnType == "V" &&
+                    it.parameterTypes.joinToString("") == parameter
+            } ?: throw PatchException("Glass voice messages: $owner->$name not found")
+            method.addInstruction(0, call)
+        }
+
+        // Sent message: TikTok's own bubble, with waves while it plays.
+        hook(
+            VOICE, "onViewCreated", "Landroid/view/View;",
+            "invoke-static/range {p1 .. p1}, $BUBBLE->attach(Landroid/view/View;)V",
+        )
+        hook(
+            WAVEFORM, "setProgress", "F",
+            "invoke-static/range {p0 .. p1}, $BUBBLE->progress(Landroid/view/View;F)V",
+        )
+        // Recording bar: glass, voice bars and waves.
+        hook(
+            RECORD_FIELD, "onViewCreated", "Landroid/view/View;",
+            "invoke-static/range {p1 .. p1}, $RECORD_BAR->attach(Landroid/view/View;)V",
+        )
+        hook(
+            LIVE_WAVE, "LIZLLL", "Ljava/util/List;",
+            "invoke-static/range {p0 .. p1}, $RECORD_BAR->level(Landroid/view/View;Ljava/util/List;)V",
         )
     }
 }
