@@ -126,10 +126,12 @@ public final class ChatLook {
         if (!Settings.CHAT_GLASS_HEADER.get()) return;
         if (Settings.CHAT_NO_FADE.get() && SHADED.put(view, Boolean.TRUE) == null) {
             ChatGlass.statusShade(view);
+            ChatGlass.navigationBar(view);
         }
         clearStrips(bar, bar.getWidth(), 0);
         if (bar.getBackground() instanceof Header) {
             Header header = (Header) bar.getBackground();
+            header.makeRoom();
             // Name, avatar and buttons arrive after the bar does.
             if (header.signature() != header.drawn) header.invalidateSelf();
         } else {
@@ -137,6 +139,7 @@ public final class ChatLook {
             int r = bar.getPaddingRight(), b = bar.getPaddingBottom();
             bar.setBackground(new Header(bar, dp));
             bar.setPadding(l, t, r, b);
+            ((Header) bar.getBackground()).makeRoom();
         }
     }
 
@@ -318,6 +321,38 @@ public final class ChatLook {
             this.bar = bar;
         }
 
+        /** Moves the avatar and name clear of the back button's circle. */
+        void makeRoom() {
+            View avatar = findAvatar(bar);
+            if (avatar == null || !(avatar.getParent() instanceof View)) return;
+            Rect r = new Rect(0, 0, avatar.getWidth(), avatar.getHeight());
+            bar.offsetDescendantRectToMyCoords(avatar, r);
+            // The circle is 44dp wide, 4dp from the edge, with 6dp between it and the next pane.
+            int clear = Math.round(58 * dp);
+            float shift = 0;
+            if (r.centerX() > bar.getWidth() / 2) {
+                shift = Math.min(0, bar.getWidth() - clear - r.right);
+            } else {
+                shift = Math.max(0, clear - r.left);
+            }
+            View holder = (View) avatar.getParent();
+            if (holder != bar && holder.getTranslationX() != shift) holder.setTranslationX(shift);
+        }
+
+        private View findAvatar(View view) {
+            if (view.getClass().getSimpleName().contains("Avatar") && view.getWidth() >= 32 * dp) {
+                return view;
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View found = findAvatar(group.getChildAt(i));
+                    if (found != null) return found;
+                }
+            }
+            return null;
+        }
+
         /** Changes whenever something in the bar moves, appears or goes. */
         int signature() {
             List<Rect> texts = new ArrayList<>();
@@ -347,8 +382,10 @@ public final class ChatLook {
             List<Rect> sides = new ArrayList<>();
             for (Rect icon : icons) {
                 boolean atEdge = icon.centerX() < 36 * dp || icon.centerX() > width - 36 * dp;
+                // Only the avatar is this big. The call buttons sit right against the name.
+                boolean avatar = icon.width() >= 32 * dp && icon.height() >= 32 * dp;
                 int gap = Math.max(icon.left - middle.right, middle.left - icon.right);
-                if (!atEdge && gap <= 20 * dp) middle.union(icon); // the avatar
+                if (!atEdge && avatar && gap <= 20 * dp) middle.union(icon);
                 else sides.add(icon);
             }
             for (Rect side : sides) {
@@ -378,8 +415,11 @@ public final class ChatLook {
         }
 
         private RectF side(Rect content, float y, float half, int width) {
-            float wide = Math.max(content.width() / 2f + 6 * dp, half);
-            float x = Math.max(wide + 4 * dp, Math.min(width - wide - 4 * dp, content.exactCenterX()));
+            float wide = Math.max(content.width() / 2f + 4 * dp, half);
+            float x = content.exactCenterX();
+            // A lone button at an edge becomes a circle against that edge.
+            if (content.width() <= 40 * dp) x = x < width / 2f ? 0 : width;
+            x = Math.max(wide + 4 * dp, Math.min(width - wide - 4 * dp, x));
             return new RectF(x - wide, y - half, x + wide, y + half);
         }
 

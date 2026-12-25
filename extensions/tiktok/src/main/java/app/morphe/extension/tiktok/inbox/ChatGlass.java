@@ -1,6 +1,11 @@
 package app.morphe.extension.tiktok.inbox;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -10,11 +15,16 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -167,50 +177,99 @@ final class ChatGlass {
         canvas.restoreToCount(save);
     }
 
-    /** Lets the messages run behind the title bar and the composer instead of being cut there. */
+    /**
+     * Lets the messages run behind the title bar and the composer instead of being cut there.
+     * The list sits in a frame between the bars, so negative margins stretch it. They are part
+     * of its layout and stay put; everything is measured from the frame, which they don't move.
+     */
     static void underlap(View anchor) {
         View root = anchor.getRootView();
-        if (root == null || root.getHeight() <= 0) return;
+        View content = root == null ? null : root.findViewById(android.R.id.content);
+        if (content == null || content.getHeight() <= 0) return;
         ViewGroup list = findList(root);
-        if (list == null) return;
+        if (list == null || !(list.getParent() instanceof FrameLayout)
+                || !(list.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+        View frame = (View) list.getParent();
 
         int[] at = new int[2];
-        list.getLocationInWindow(at);
-        int bottomInset = 0;
-        WindowInsets insets = root.getRootWindowInsets();
-        if (insets != null) bottomInset = insets.getSystemWindowInsetBottom();
-        int up = Math.max(0, at[1]);
-        int down = Math.max(0, root.getHeight() - bottomInset - (at[1] + list.getHeight()));
+        frame.getLocationInWindow(at);
+        int[] page = new int[2];
+        content.getLocationInWindow(page);
+        float dp = list.getResources().getDisplayMetrics().density;
+        // The content view ends where the navigation bar or the keyboard begins.
+        int up = Math.max(0, at[1] - page[1]);
+        int down = Math.max(0, page[1] + content.getHeight() - (at[1] + frame.getHeight()));
+        // A large gap is something real, such as a sticker panel, not a bar.
+        if (up > 200 * dp) up = 0;
+        if (down > 200 * dp) down = 0;
 
         int[] base = PADDING.get(list);
         if (base == null) {
-            base = new int[]{list.getPaddingTop(), list.getPaddingBottom(), 0, 0};
+            base = new int[]{list.getPaddingTop(), list.getPaddingBottom()};
             PADDING.put(list, base);
         }
-        float dp = list.getResources().getDisplayMetrics().density;
-        // Once stretched there is nothing left to add, so keep what was added before.
-        if (up > 0 || down > 0) {
-            // A large gap is something real, such as a panel, not a bar.
-            if (up > 200 * dp || down > 200 * dp) {
-                list.setPadding(list.getPaddingLeft(), base[0], list.getPaddingRight(), base[1]);
-                return;
-            }
-            base[2] = up > 0 ? up : base[2];
-            base[3] = down > 0 ? down : base[3];
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) list.getLayoutParams();
+        if (params.topMargin != -up || params.bottomMargin != -down) {
+            params.topMargin = -up;
+            params.bottomMargin = -down;
             list.setClipToPadding(false);
-            list.setPadding(list.getPaddingLeft(), base[0] + base[2],
-                    list.getPaddingRight(), base[1] + base[3]);
-            int width = list.getWidth();
-            int height = list.getHeight() + up + down;
-            int left = list.getLeft(), top = list.getTop() - up;
-            list.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-            list.layout(left, top, left + width, top + height);
+            list.setPadding(list.getPaddingLeft(), base[0] + up, list.getPaddingRight(), base[1] + down);
+            list.setLayoutParams(params);
         }
-        for (ViewParent p = list.getParent(); p instanceof ViewGroup; p = p.getParent()) {
+        for (ViewParent p = list.getParent(); p instanceof ViewGroup && p != content; p = p.getParent()) {
             ((ViewGroup) p).setClipChildren(false);
             ((ViewGroup) p).setClipToPadding(false);
         }
+    }
+
+    /** Gives the navigation bar the chat's own colour at its bottom edge, until the chat closes. */
+    static void navigationBar(View bar) {
+        Context context = bar.getContext();
+        while (context instanceof ContextWrapper && !(context instanceof Activity)) {
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        if (!(context instanceof Activity) || Build.VERSION.SDK_INT < 26) return;
+        Window window = ((Activity) context).getWindow();
+        int color = window.getNavigationBarColor();
+        View decor = window.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                matchColor(window, view);
+            }
+
+            @Override public void onViewDetachedFromWindow(View view) {
+                window.setNavigationBarColor(color);
+                decor.setSystemUiVisibility(flags);
+            }
+        });
+        if (bar.isAttachedToWindow()) matchColor(window, bar);
+    }
+
+    private static void matchColor(Window window, View bar) {
+        // Once the chat has finished sliding in.
+        bar.postDelayed(() -> {
+            View content = window.getDecorView().findViewById(android.R.id.content);
+            if (!bar.isAttachedToWindow() || content == null || Build.VERSION.SDK_INT < 26) return;
+            int[] page = new int[2];
+            content.getLocationInWindow(page);
+            int bottom = page[1] + content.getHeight();
+            Bitmap pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            try {
+                PixelCopy.request(window, new Rect(2, bottom - 4, 4, bottom - 2), pixel, result -> {
+                    if (result != PixelCopy.SUCCESS || !bar.isAttachedToWindow()) return;
+                    int found = pixel.getPixel(0, 0);
+                    window.setNavigationBarColor(found);
+                    View decor = window.getDecorView();
+                    int light = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    boolean pale = Color.red(found) + Color.green(found) + Color.blue(found) > 450;
+                    decor.setSystemUiVisibility(pale ? decor.getSystemUiVisibility() | light
+                            : decor.getSystemUiVisibility() & ~light);
+                }, new Handler(Looper.getMainLooper()));
+            } catch (IllegalArgumentException ignored) {
+                // The window has no surface yet; the navigation bar keeps its own colour.
+            }
+        }, 600);
     }
 
     /** Draws a bar over the message list and removes what is painted behind it. */
