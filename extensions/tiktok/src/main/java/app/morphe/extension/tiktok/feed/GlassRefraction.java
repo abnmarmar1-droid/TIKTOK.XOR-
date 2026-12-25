@@ -25,7 +25,7 @@ import app.morphe.extension.tiktok.settings.Settings;
  * inward, so every point it samples is inside the strip. Android 13 added the shaders this needs;
  * below it, or if the shader fails to build, the pill keeps the plain blur.
  */
-final class GlassRefraction {
+public final class GlassRefraction {
     /** How wide the bending band along the rim is, in dp, at most. */
     static final float BAND_DP = 16f;
     /** How far in the rim itself reaches for its picture, in dp, at most. */
@@ -96,7 +96,7 @@ final class GlassRefraction {
      * {@code height} with {@code radius} corners, or {@code blurred} itself when the shader can't
      * run here or failed once already.
      */
-    RenderEffect over(RenderEffect blurred, int width, int height, float radius, float density) {
+    public RenderEffect over(RenderEffect blurred, int width, int height, float radius, float density) {
         if (broken || !supported() || width <= 0 || height <= 0) return blurred;
         try {
             return bent(blurred, width, height, radius, density);

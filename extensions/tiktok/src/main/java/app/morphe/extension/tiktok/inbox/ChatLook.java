@@ -25,6 +25,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -43,6 +44,8 @@ public final class ChatLook {
     /** Called with the chat's title bar. */
     public static void titleBar(View bar) { watch(bar, ChatLook::styleHeader); }
 
+    private static final Map<View, Boolean> SHADED = new WeakHashMap<>();
+
     private interface Styler { void style(View view); }
 
     private static void watch(View anchor, Styler styler) {
@@ -58,6 +61,10 @@ public final class ChatLook {
             @Override public void onViewAttachedToWindow(View view) {
                 if (listener != null) return;
                 listener = () -> {
+                    if (Settings.CHAT_NO_FADE.get()) {
+                        ChatGlass.underlap(view);
+                        ChatGlass.lift(view);
+                    }
                     long now = SystemClock.uptimeMillis();
                     if (now - last > 200) {
                         last = now;
@@ -117,6 +124,9 @@ public final class ChatLook {
             walk(root, root, dp);
         }
         if (!Settings.CHAT_GLASS_HEADER.get()) return;
+        if (Settings.CHAT_NO_FADE.get() && SHADED.put(view, Boolean.TRUE) == null) {
+            ChatGlass.statusShade(view);
+        }
         clearStrips(bar, bar.getWidth(), 0);
         if (bar.getBackground() instanceof Header) {
             Header header = (Header) bar.getBackground();
@@ -246,15 +256,11 @@ public final class ChatLook {
         if (view.getBackground() instanceof Glass) return;
         int l = view.getPaddingLeft(), t = view.getPaddingTop();
         int r = view.getPaddingRight(), b = view.getPaddingBottom();
-        view.setBackground(new Glass(dp));
+        view.setBackground(new Glass(view, dp));
         view.setPadding(l, t, r, b);
     }
 
-    /** Smoked liquid glass: translucent dark body with crisp lit top specular edge. */
-    private static void pane(Canvas canvas, Paint paint, RectF box, float dp) {
-        pane(canvas, paint, box, dp, 0x7812161E);
-    }
-
+    /** Glass body with a crisp lit rim, brightest at the top. */
     private static void pane(Canvas canvas, Paint paint, RectF box, float dp, int tint) {
         if (box.width() <= 0 || box.height() <= 0) return;
         float radius = box.height() / 2f;
@@ -275,14 +281,27 @@ public final class ChatLook {
     private static class Glass extends Drawable {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float dp;
+        final View host;
+        private final ChatGlass.Pane[] backdrops =
+                {new ChatGlass.Pane(), new ChatGlass.Pane(), new ChatGlass.Pane()};
 
-        Glass(float dp) { this.dp = dp; }
+        Glass(View host, float dp) {
+            this.host = host;
+            this.dp = dp;
+        }
+
+        /** Live glass where the phone can draw it, smoked glass where it can't. */
+        void liquid(Canvas canvas, int index, RectF box, int tint) {
+            boolean live = backdrops[index].draw(canvas, host, box, dp);
+            // Over a live backdrop the tint is much thinner, so the chat shows through.
+            pane(canvas, paint, box, dp, live ? (tint & 0x00FFFFFF) | 0x3D000000 : tint);
+        }
 
         @Override public void draw(Canvas canvas) {
             RectF box = new RectF(getBounds());
             float inset = Math.max(1f, 0.75f * dp);
             box.inset(inset, inset);
-            pane(canvas, paint, box, dp);
+            liquid(canvas, 0, box, 0x7812161E);
         }
         @Override public void setAlpha(int alpha) { }
         @Override public void setColorFilter(ColorFilter filter) { }
@@ -295,7 +314,7 @@ public final class ChatLook {
         int drawn;
 
         Header(ViewGroup bar, float dp) {
-            super(dp);
+            super(bar, dp);
             this.bar = bar;
         }
 
@@ -345,16 +364,16 @@ public final class ChatLook {
             float start = 8 * dp, end = width - 8 * dp;
             if (!left.isEmpty()) {
                 RectF box = side(left, y, half, width);
-                pane(canvas, paint, box, dp, tint);
+                liquid(canvas, 0, box, tint);
                 start = box.right + 8 * dp;
             }
             if (!right.isEmpty()) {
                 RectF box = side(right, y, half, width);
-                pane(canvas, paint, box, dp, tint);
+                liquid(canvas, 1, box, tint);
                 end = box.left - 8 * dp;
             }
             if (end - start > 2 * half) {
-                pane(canvas, paint, new RectF(start, y - half, end, y + half), dp, tint);
+                liquid(canvas, 2, new RectF(start, y - half, end, y + half), tint);
             }
         }
 
@@ -367,11 +386,15 @@ public final class ChatLook {
         /** Fills both lists and returns the widest text, which is the chat's name. */
         private TextView collect(View view, List<Rect> texts, List<Rect> icons) {
             if (view.getVisibility() != View.VISIBLE) return null;
-            if (view instanceof ViewGroup) {
+            boolean group = view instanceof ViewGroup;
+            // The avatar and some buttons are small containers or custom views.
+            boolean small = view.getWidth() <= 56 * dp && view.getHeight() <= 56 * dp
+                    && view.getWidth() >= 20 * dp && view.getHeight() >= 20 * dp;
+            if (group && !(small && view != bar)) {
                 TextView widest = null;
-                ViewGroup group = (ViewGroup) view;
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    TextView found = collect(group.getChildAt(i), texts, icons);
+                ViewGroup parent = (ViewGroup) view;
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    TextView found = collect(parent.getChildAt(i), texts, icons);
                     if (found != null && (widest == null || found.getWidth() > widest.getWidth())) {
                         widest = found;
                     }
@@ -381,7 +404,9 @@ public final class ChatLook {
             if (view.getWidth() <= 0 || view.getHeight() <= 0
                     || view.getWidth() >= bar.getWidth() * 0.9f) return null;
             boolean text = view instanceof TextView && ((TextView) view).getText().length() > 0;
-            if (!text && !(view instanceof ImageView)) return null;
+            boolean icon = !text && (view instanceof ImageView
+                    || (small && (view.getClass() != View.class || view.isClickable())));
+            if (!text && !icon) return null;
             Rect r = new Rect(0, 0, view.getWidth(), view.getHeight());
             bar.offsetDescendantRectToMyCoords(view, r);
             (text ? texts : icons).add(r);
