@@ -36,19 +36,21 @@ public final class ChatLook {
     private static final Set<View> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** Called with the mic button and with the shortcut row; both only exist in a chat. */
-    public static void composer(View mic) { watch(mic, false); }
+    public static void composer(View mic) { watch(mic, ChatLook::style); }
 
-    public static void shortcuts(View row) { watch(row, true); }
+    public static void shortcuts(View row) { watch(row, ChatLook::styleRow); }
 
-    private static void watch(View anchor, boolean row) {
+    /** Called with the chat's title bar. */
+    public static void titleBar(View bar) { watch(bar, ChatLook::styleHeader); }
+
+    private interface Styler { void style(View view); }
+
+    private static void watch(View anchor, Styler styler) {
         if (anchor == null) return;
         synchronized (WATCHED) {
             if (!WATCHED.add(anchor)) return;
         }
-        final Runnable apply = () -> {
-            if (row) styleRow(anchor);
-            else style(anchor);
-        };
+        final Runnable apply = () -> styler.style(anchor);
         final View.OnAttachStateChangeListener attach = new View.OnAttachStateChangeListener() {
             private ViewTreeObserver.OnPreDrawListener listener;
             private long last;
@@ -59,8 +61,7 @@ public final class ChatLook {
                     long now = SystemClock.uptimeMillis();
                     if (now - last > 200) {
                         last = now;
-                        if (row) styleRow(view);
-                        else style(view);
+                        styler.style(view);
                     }
                     return true;
                 };
@@ -88,7 +89,6 @@ public final class ChatLook {
         if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
         float dp = mic.getResources().getDisplayMetrics().density;
         boolean wantComposer = Settings.CHAT_GLASS_COMPOSER.get();
-        boolean wantHeader = Settings.CHAT_GLASS_HEADER.get();
         boolean wantClear = Settings.CHAT_NO_FADE.get();
 
         if (wantComposer) {
@@ -97,8 +97,46 @@ public final class ChatLook {
                 glass(pill, dp);
             }
         }
-        if (wantHeader || wantClear) {
-            walk(root, root, dp, wantHeader, wantClear);
+        if (wantClear) {
+            walk(root, root, dp);
+        }
+    }
+
+    private static void styleHeader(View view) {
+        View root = view.getRootView();
+        if (!(view instanceof ViewGroup) || root == null || view.getWidth() <= 0) return;
+        ViewGroup bar = (ViewGroup) view;
+        float dp = view.getResources().getDisplayMetrics().density;
+        if (Settings.CHAT_NO_FADE.get()) {
+            // Whatever is painted behind the bar: the bar's own parents, as long as they are short.
+            for (ViewParent p = bar.getParent(); p instanceof View; p = p.getParent()) {
+                View parent = (View) p;
+                if (parent.getHeight() > 160 * dp) break;
+                parent.setBackground(null);
+            }
+            walk(root, root, dp);
+        }
+        if (!Settings.CHAT_GLASS_HEADER.get()) return;
+        clearStrips(bar, bar.getWidth(), 0);
+        if (bar.getBackground() instanceof Header) {
+            Header header = (Header) bar.getBackground();
+            // Name, avatar and buttons arrive after the bar does.
+            if (header.signature() != header.drawn) header.invalidateSelf();
+        } else {
+            int l = bar.getPaddingLeft(), t = bar.getPaddingTop();
+            int r = bar.getPaddingRight(), b = bar.getPaddingBottom();
+            bar.setBackground(new Header(bar, dp));
+            bar.setPadding(l, t, r, b);
+        }
+    }
+
+    /** Full width backgrounds inside the bar would cover the glass panes. */
+    private static void clearStrips(ViewGroup group, int width, int depth) {
+        if (depth > 4) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getWidth() >= width * 0.88f) child.setBackground(null);
+            if (child instanceof ViewGroup) clearStrips((ViewGroup) child, width, depth + 1);
         }
     }
 
@@ -130,7 +168,7 @@ public final class ChatLook {
         return false;
     }
 
-    private static void walk(View view, View root, float dp, boolean header, boolean clear) {
+    private static void walk(View view, View root, float dp) {
         if (view.getVisibility() != View.VISIBLE) return;
         int w = view.getWidth();
         int h = view.getHeight();
@@ -143,78 +181,28 @@ public final class ChatLook {
         boolean topEdge = at[1] >= 0 && at[1] < 150 * dp;
         boolean bottomEdge = at[1] + h > root.getHeight() - 220 * dp;
 
-        if (clear) {
-            view.setVerticalFadingEdgeEnabled(false);
-            if (wide && (topEdge || bottomEdge) && h < 220 * dp) {
-                Drawable bg = view.getBackground();
-                boolean looksLikeFade = bg instanceof GradientDrawable
-                        || name.contains("Gradient")
-                        || name.contains("Fade")
-                        || name.contains("Mask")
-                        || name.contains("Blur")
-                        || (view.getClass() == View.class && bg != null);
-                if (looksLikeFade) {
-                    if (view instanceof ViewGroup) {
-                        if (!(bg instanceof Header)) view.setBackground(null);
-                    } else {
-                        view.setAlpha(0f);
-                    }
+        view.setVerticalFadingEdgeEnabled(false);
+        if (wide && (topEdge || bottomEdge) && h < 220 * dp) {
+            Drawable bg = view.getBackground();
+            boolean looksLikeFade = bg instanceof GradientDrawable
+                    || name.contains("Gradient")
+                    || name.contains("Fade")
+                    || name.contains("Mask")
+                    || name.contains("Blur")
+                    || (view.getClass() == View.class && bg != null);
+            if (looksLikeFade) {
+                if (view instanceof ViewGroup) {
+                    if (!(bg instanceof Header)) view.setBackground(null);
+                } else {
+                    view.setAlpha(0f);
                 }
-            }
-        }
-
-        if (header && wide && topEdge && h >= 36 * dp && h <= 120 * dp && view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            boolean headerByName = name.contains("NavBar")
-                    || name.contains("NavigationBar")
-                    || name.contains("TitleBar")
-                    || name.contains("Header");
-            if (headerByName || looksLikeChatHeader(group, dp)) {
-                Drawable bg = view.getBackground();
-                if (!(bg instanceof Header)) {
-                    if (clear) {
-                        // Also clear any solid background directly behind this header bar.
-                        ViewParent parent = view.getParent();
-                        if (parent instanceof View) {
-                            View pv = (View) parent;
-                            Drawable pbg = pv.getBackground();
-                            if (pv.getHeight() <= 160 * dp
-                                    && (pbg instanceof GradientDrawable || pbg instanceof ColorDrawable)) {
-                                pv.setBackground(null);
-                            }
-                        }
-                    }
-                    view.setBackground(new Header(group, dp));
-                }
-                return;
             }
         }
 
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                walk(group.getChildAt(i), root, dp, header, clear);
-            }
-        }
-    }
-
-    private static boolean looksLikeChatHeader(ViewGroup group, float dp) {
-        int[] counts = new int[2]; // [textCount, imageCount]
-        countHeaderWidgets(group, counts, 0);
-        return counts[0] >= 1 && counts[1] >= 2 && group.getHeight() <= 96 * dp;
-    }
-
-    private static void countHeaderWidgets(View view, int[] counts, int depth) {
-        if (depth > 5 || view.getVisibility() != View.VISIBLE) return;
-        if (view instanceof TextView) {
-            CharSequence text = ((TextView) view).getText();
-            if (text != null && text.length() > 0) counts[0]++;
-        } else if (view instanceof ImageView && view.getWidth() > 0 && view.getHeight() > 0) {
-            counts[1]++;
-        } else if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                countHeaderWidgets(group.getChildAt(i), counts, depth + 1);
+                walk(group.getChildAt(i), root, dp);
             }
         }
     }
@@ -264,12 +252,16 @@ public final class ChatLook {
 
     /** Smoked liquid glass: translucent dark body with crisp lit top specular edge. */
     private static void pane(Canvas canvas, Paint paint, RectF box, float dp) {
+        pane(canvas, paint, box, dp, 0x7812161E);
+    }
+
+    private static void pane(Canvas canvas, Paint paint, RectF box, float dp, int tint) {
         if (box.width() <= 0 || box.height() <= 0) return;
         float radius = box.height() / 2f;
         float strokeW = Math.max(2f, 1.2f * dp);
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0x7812161E);
+        paint.setColor(tint);
         canvas.drawRoundRect(box, radius, radius, paint);
 
         paint.setStyle(Paint.Style.STROKE);
@@ -297,52 +289,103 @@ public final class ChatLook {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** Separate panes, as in Telegram: back, avatar with name, actions. */
+    /** As in Telegram: a back pane, one wide pane for avatar and name, an actions pane. */
     private static final class Header extends Glass {
         private final ViewGroup bar;
+        int drawn;
 
         Header(ViewGroup bar, float dp) {
             super(dp);
             this.bar = bar;
         }
 
+        /** Changes whenever something in the bar moves, appears or goes. */
+        int signature() {
+            List<Rect> texts = new ArrayList<>();
+            List<Rect> icons = new ArrayList<>();
+            collect(bar, texts, icons);
+            return 31 * texts.hashCode() + icons.hashCode();
+        }
+
         @Override public void draw(Canvas canvas) {
-            List<Rect> parts = new ArrayList<>();
-            collect(bar, parts);
-            if (parts.isEmpty()) return;
-            Collections.sort(parts, (a, b) -> a.left - b.left);
-            List<Rect> groups = new ArrayList<>();
-            Rect group = null;
-            for (Rect part : parts) {
-                boolean atEdge = part.width() < 48 * dp
-                        && (part.left < 40 * dp || part.right > bar.getWidth() - 40 * dp);
-                boolean backSide = atEdge && (part.right > bar.getWidth() - 40 * dp);
-                if (group != null && !backSide && part.left - group.right < 28 * dp) {
-                    group.union(part);
-                } else {
-                    group = new Rect(part);
-                    groups.add(group);
-                }
+            List<Rect> texts = new ArrayList<>();
+            List<Rect> icons = new ArrayList<>();
+            TextView title = collect(bar, texts, icons);
+            drawn = 31 * texts.hashCode() + icons.hashCode();
+            if (title == null) return;
+
+            Rect name = new Rect(0, 0, title.getWidth(), title.getHeight());
+            bar.offsetDescendantRectToMyCoords(title, name);
+            Rect middle = new Rect(name);
+            for (Rect text : texts) {
+                // The "last active" line sits under or over the name.
+                if (text.left < name.right && text.right > name.left) middle.union(text);
             }
-            for (Rect g : groups) {
-                float half = 22 * dp, middle = g.exactCenterY();
-                float side = Math.max(g.width() / 2f + 10 * dp, half);
-                pane(canvas, paint, new RectF(g.exactCenterX() - side, middle - half,
-                        g.exactCenterX() + side, middle + half), dp);
+
+            int width = bar.getWidth();
+            Rect left = new Rect();
+            Rect right = new Rect();
+            List<Rect> sides = new ArrayList<>();
+            for (Rect icon : icons) {
+                boolean atEdge = icon.centerX() < 36 * dp || icon.centerX() > width - 36 * dp;
+                int gap = Math.max(icon.left - middle.right, middle.left - icon.right);
+                if (!atEdge && gap <= 20 * dp) middle.union(icon); // the avatar
+                else sides.add(icon);
+            }
+            for (Rect side : sides) {
+                (side.centerX() < middle.centerX() ? left : right).union(side);
+            }
+
+            // A dark title means a light theme: use a light pane so it stays readable.
+            int color = title.getCurrentTextColor();
+            boolean darkText = Color.red(color) + Color.green(color) + Color.blue(color) < 384;
+            int tint = darkText ? 0x99FFFFFF : 0x7812161E;
+
+            float half = 22 * dp, y = middle.exactCenterY();
+            float start = 8 * dp, end = width - 8 * dp;
+            if (!left.isEmpty()) {
+                RectF box = side(left, y, half, width);
+                pane(canvas, paint, box, dp, tint);
+                start = box.right + 8 * dp;
+            }
+            if (!right.isEmpty()) {
+                RectF box = side(right, y, half, width);
+                pane(canvas, paint, box, dp, tint);
+                end = box.left - 8 * dp;
+            }
+            if (end - start > 2 * half) {
+                pane(canvas, paint, new RectF(start, y - half, end, y + half), dp, tint);
             }
         }
 
-        private void collect(View view, List<Rect> out) {
-            if (view.getVisibility() != View.VISIBLE) return;
-            if ((view instanceof ImageView || view instanceof TextView)
-                    && view.getWidth() > 0 && view.getHeight() > 0) {
-                Rect r = new Rect(0, 0, view.getWidth(), view.getHeight());
-                bar.offsetDescendantRectToMyCoords(view, r);
-                out.add(r);
-            } else if (view instanceof ViewGroup) {
+        private RectF side(Rect content, float y, float half, int width) {
+            float wide = Math.max(content.width() / 2f + 6 * dp, half);
+            float x = Math.max(wide + 4 * dp, Math.min(width - wide - 4 * dp, content.exactCenterX()));
+            return new RectF(x - wide, y - half, x + wide, y + half);
+        }
+
+        /** Fills both lists and returns the widest text, which is the chat's name. */
+        private TextView collect(View view, List<Rect> texts, List<Rect> icons) {
+            if (view.getVisibility() != View.VISIBLE) return null;
+            if (view instanceof ViewGroup) {
+                TextView widest = null;
                 ViewGroup group = (ViewGroup) view;
-                for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), out);
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    TextView found = collect(group.getChildAt(i), texts, icons);
+                    if (found != null && (widest == null || found.getWidth() > widest.getWidth())) {
+                        widest = found;
+                    }
+                }
+                return widest;
             }
+            if (view.getWidth() <= 0 || view.getHeight() <= 0
+                    || view.getWidth() >= bar.getWidth() * 0.9f) return null;
+            boolean text = view instanceof TextView && ((TextView) view).getText().length() > 0;
+            if (!text && !(view instanceof ImageView)) return null;
+            Rect r = new Rect(0, 0, view.getWidth(), view.getHeight());
+            bar.offsetDescendantRectToMyCoords(view, r);
+            (text ? texts : icons).add(r);
+            return text ? (TextView) view : null;
         }
     }
 }

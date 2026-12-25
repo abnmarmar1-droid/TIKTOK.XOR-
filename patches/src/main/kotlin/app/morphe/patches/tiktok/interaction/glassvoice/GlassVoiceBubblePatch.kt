@@ -19,6 +19,8 @@ private const val RECORD_FIELD =
 
 private const val MIC =
     "Lcom/ss/android/ugc/aweme/im/chatroom/input/components/record/RecordBtnAssem;"
+private const val TITLE_BAR =
+    "Lcom/ss/android/ugc/aweme/im/chatroom/common/titlebar/api/BaseIMTitleBarAssem;"
 private const val SHORTCUTS = "Lcom/ss/android/ugc/aweme/im/actionbar/serviceimpl/ActionBarUIAssem;"
 private const val LOOK = "Lapp/morphe/extension/tiktok/inbox/ChatLook;"
 private const val BUBBLE = "Lapp/morphe/extension/tiktok/inbox/GlassVoiceBubble;"
@@ -50,6 +52,10 @@ val glassVoiceBubblePatch = bytecodePatch(
         hook(
             SHORTCUTS, "onViewCreated", "Landroid/view/View;",
             "invoke-static/range {p1 .. p1}, $LOOK->shortcuts(Landroid/view/View;)V",
+        )
+        hook(
+            TITLE_BAR, "onViewCreated", "Landroid/view/View;",
+            "invoke-static/range {p1 .. p1}, $LOOK->titleBar(Landroid/view/View;)V",
         )
         // Sent message: TikTok's own bubble, with waves while it plays.
         hook(

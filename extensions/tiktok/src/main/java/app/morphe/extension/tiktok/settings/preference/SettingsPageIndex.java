@@ -22,6 +22,7 @@ import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Section;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.SettingRow;
+import app.morphe.extension.tiktok.settings.preference.categories.ChatLookPreferenceCategory;
 import app.morphe.extension.tiktok.settings.preference.categories.CommentsPreferenceCategory;
 import app.morphe.extension.tiktok.settings.preference.categories.DebugPreferenceCategory;
 import app.morphe.extension.tiktok.settings.preference.categories.DownloadsPreferenceCategory;
@@ -447,6 +448,7 @@ final class SettingsPageIndex {
                 return new DownloadsPreferenceCategory(context, screen);
             case SOCIAL_INTERACTIONS:
                 return composite(context, screen, section,
+                        (ctx, target) -> new ChatLookPreferenceCategory(ctx, target),
                         (ctx, target) -> {
                             if (CommentsPreferenceCategory.isAvailable()) {
                                 target.addPreference(keyedHeading(ctx, "Comments", SettingsRegistry.SUB_COMMENTS));
