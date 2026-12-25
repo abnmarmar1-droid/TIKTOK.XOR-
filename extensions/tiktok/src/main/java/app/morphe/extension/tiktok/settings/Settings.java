@@ -3046,4 +3046,20 @@ public class Settings extends BaseSettings {
     public static boolean shouldHideShareGuide() {
         return HIDE_SHARE_GUIDE.get();
     }
+
+    // Simple settings: always on, and no switch on screen. Must stay after every declaration.
+    static {
+        REMOVE_ADS.save(TRUE);
+        REMOVE_DOWNLOAD_WATERMARK.save(TRUE);
+        SHOW_SEEKBAR.save(TRUE);
+        ALWAYS_SHOW_PUBLISH_DATE.save(TRUE);
+        COPY_COMMENTS_WITHOUT_USERNAME.save(TRUE);
+        COMMENT_TRANSLATE_BUTTON.save(TRUE);
+        SANITIZE_SHARING_LINKS.save(TRUE);
+        DISABLE_ANALYTICS.save(TRUE);
+        ENABLE_LONG_PRESS_SPEED_LOCK.save(TRUE);
+        ALWAYS_UPLOAD_HD.save(TRUE);
+        SKIP_SPLASH_AD.save(TRUE);
+        SAVE_PROFILE_PICTURE.save(TRUE);
+    }
 }

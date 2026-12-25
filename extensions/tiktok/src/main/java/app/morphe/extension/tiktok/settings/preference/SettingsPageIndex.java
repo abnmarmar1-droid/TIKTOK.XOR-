@@ -481,6 +481,9 @@ final class SettingsPageIndex {
 
     /** Whether the bundle carries the patches behind this page. */
     static boolean isAvailable(Section section) {
+        // Simple settings: these pages have no row left to show.
+        if (section == Section.SCREEN_TIME || section == Section.SHARE
+                || section == Section.FEED_NAVIGATION) return false;
         switch (section) {
             case FEED_FILTER: return FeedFilterPreferenceCategory.isAvailable();
             case FEED_NAVIGATION: return FeedNavigationPreferenceCategory.isAvailable();

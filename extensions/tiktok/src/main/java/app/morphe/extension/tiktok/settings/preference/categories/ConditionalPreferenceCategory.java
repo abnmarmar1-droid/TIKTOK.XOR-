@@ -8,6 +8,8 @@ package app.morphe.extension.tiktok.settings.preference.categories;
 
 import app.morphe.extension.tiktok.settings.L10n;
 import android.content.Context;
+import android.preference.Preference;
+import app.morphe.extension.tiktok.settings.SimpleSettings;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.view.View;
@@ -40,4 +42,12 @@ public abstract class ConditionalPreferenceCategory extends PreferenceCategory {
         super.setTitle(L10n.t(getContext(), title));
     }
 
+    @Override
+    public boolean addPreference(Preference preference) {
+        // Region and screen time keep their rows: their pages depend on each other's presence.
+        boolean whole = this instanceof SimSpoofPreferenceCategory
+                || this instanceof ScreenTimePreferenceCategory;
+        if (!whole && !SimpleSettings.shows(preference.getKey())) return false;
+        return super.addPreference(preference);
+    }
 }
