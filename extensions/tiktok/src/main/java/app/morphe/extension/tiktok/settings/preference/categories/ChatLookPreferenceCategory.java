@@ -38,6 +38,8 @@ public final class ChatLookPreferenceCategory extends ConditionalPreferenceCateg
         };
         addPreference(all);
         for (TogglePreference look : looks) addPreference(look);
+        addPreference(new TogglePreference(context, "تحميل بشعار XOR",
+                "شعار متحرك بالنجوم في بلاصة نقاط التحميل.", Settings.LOGO_LOADING));
         all.setOnPreferenceChangeListener((preference, value) -> {
             for (TogglePreference look : looks) look.setChecked((Boolean) value);
             return true;

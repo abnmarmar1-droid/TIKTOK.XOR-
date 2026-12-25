@@ -7,6 +7,9 @@ import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.util.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 
 private const val VOICE =
     "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/skeleton/content/VoiceAssem;"
@@ -23,6 +26,8 @@ private const val TITLE_BAR =
     "Lcom/ss/android/ugc/aweme/im/chatroom/common/titlebar/api/BaseIMTitleBarAssem;"
 private const val SHORTCUTS = "Lcom/ss/android/ugc/aweme/im/actionbar/serviceimpl/ActionBarUIAssem;"
 private const val LOOK = "Lapp/morphe/extension/tiktok/inbox/ChatLook;"
+private const val LOADING = "Lcom/ss/android/ugc/tools/view/widget/DoubleColorBallAnimationView;"
+private const val LOGO = "Lapp/morphe/extension/tiktok/interaction/LogoLoading;"
 private const val BUBBLE = "Lapp/morphe/extension/tiktok/inbox/GlassVoiceBubble;"
 private const val RECORD_BAR = "Lapp/morphe/extension/tiktok/inbox/GlassRecordBar;"
 
@@ -56,6 +61,19 @@ val glassVoiceBubblePatch = bytecodePatch(
         hook(
             TITLE_BAR, "onViewCreated", "Landroid/view/View;",
             "invoke-static/range {p1 .. p1}, $LOOK->titleBar(Landroid/view/View;)V",
+        )
+        // Loading: the XOR logo instead of the two dots, when switched on.
+        val loading = mutableClassDefBy(LOADING).methods.singleOrNull { it.name == "onDraw" }
+            ?: throw PatchException("Logo loading: $LOADING->onDraw not found")
+        loading.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range {p0 .. p1}, $LOGO->draw(Landroid/view/View;Landroid/graphics/Canvas;)Z
+                move-result v0
+                if-eqz v0, :stock
+                return-void
+            """,
+            ExternalLabel("stock", loading.getInstruction(0)),
         )
         // Sent message: TikTok's own bubble, with waves while it plays.
         hook(
