@@ -378,6 +378,9 @@ final class SettingsPageIndex {
         if (section == null) return false;
         Section canonical = Section.resolve(section.name());
         if (canonical == null) return false;
+        // Simple settings: these pages have no row left to show.
+        if (canonical == Section.SEARCH_DISCOVERY || canonical == Section.PROFILE_ACCOUNT
+                || canonical == Section.CREATION_FOCUS) return false;
         switch (canonical) {
             case FEED_FILTER: return FeedFilterPreferenceCategory.isAvailable();
             case SEARCH_DISCOVERY: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.SEARCH);
@@ -526,6 +529,15 @@ final class SettingsPageIndex {
                                          CategoryBuilder... builders) {
         PreferenceScreen children = fragment.getPreferenceManager().createPreferenceScreen(context);
         for (CategoryBuilder builder : builders) builder.build(context, children);
+        // A subsection heading whose rows are all hidden goes too.
+        for (int i = children.getPreferenceCount() - 1; i >= 0; i--) {
+            Preference row = children.getPreference(i);
+            if (row.getKey() != null && row.getKey().startsWith("sub_")
+                    && (i == children.getPreferenceCount() - 1
+                    || !(children.getPreference(i + 1) instanceof PreferenceCategory))) {
+                children.removePreference(row);
+            }
+        }
         if (children.getPreferenceCount() == 0) return null;
         PreferenceCategory result = new PreferenceCategory(context);
         result.setTitle(L10n.t(context, section.title));

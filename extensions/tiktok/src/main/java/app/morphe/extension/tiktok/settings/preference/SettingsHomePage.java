@@ -397,15 +397,11 @@ final class SettingsHomePage {
     private static List<SectionQuickJumpPreference.Target> quickJumpTargets(Section section) {
         List<SectionQuickJumpPreference.Target> targets = new ArrayList<>();
         if (section == Section.NAVIGATION_VIEWING) {
-            targets.add(new SectionQuickJumpPreference.Target("Tabs & Navigation", SettingsRegistry.SUB_TABS_NAVIGATION));
             targets.add(new SectionQuickJumpPreference.Target("Viewing Interface", SettingsRegistry.SUB_VIEWING_INTERFACE));
         } else if (section == Section.SOCIAL_INTERACTIONS) {
             targets.add(new SectionQuickJumpPreference.Target("Comments", SettingsRegistry.SUB_COMMENTS));
             targets.add(new SectionQuickJumpPreference.Target("Inbox", SettingsRegistry.SUB_INBOX));
-            targets.add(new SectionQuickJumpPreference.Target("Sharing", SettingsRegistry.SUB_SHARING));
         } else if (section == Section.CREATION_FOCUS) {
-            targets.add(new SectionQuickJumpPreference.Target("Creation & Posting", SettingsRegistry.SUB_CREATION_POSTING));
-            targets.add(new SectionQuickJumpPreference.Target("Screen Time & Focus", SettingsRegistry.SUB_SCREEN_TIME));
         } else if (section == Section.SYSTEM_MAINTENANCE) {
             targets.add(new SectionQuickJumpPreference.Target("App & Device", SettingsRegistry.SUB_APP_DEVICE));
             targets.add(new SectionQuickJumpPreference.Target("Performance", SettingsRegistry.SUB_PERFORMANCE));

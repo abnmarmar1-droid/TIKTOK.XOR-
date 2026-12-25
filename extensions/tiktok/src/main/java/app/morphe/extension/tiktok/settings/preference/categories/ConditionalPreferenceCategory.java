@@ -8,6 +8,8 @@ package app.morphe.extension.tiktok.settings.preference.categories;
 
 import app.morphe.extension.tiktok.settings.L10n;
 import android.content.Context;
+import android.preference.Preference;
+import app.morphe.extension.tiktok.settings.SimpleSettings;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.view.View;
@@ -30,6 +32,7 @@ public abstract class ConditionalPreferenceCategory extends PreferenceCategory {
         if (getSettingsStatus()) {
             screen.addPreference(this);
             addPreferences(context);
+            if (getPreferenceCount() == 0) screen.removePreference(this);
         }
     }
 
@@ -52,4 +55,10 @@ public abstract class ConditionalPreferenceCategory extends PreferenceCategory {
         super.setTitle(L10n.t(getContext(), title));
     }
 
+    @Override
+    public boolean addPreference(Preference preference) {
+        boolean whole = this instanceof SimSpoofPreferenceCategory;
+        if (!whole && !SimpleSettings.shows(preference.getKey())) return false;
+        return super.addPreference(preference);
+    }
 }
