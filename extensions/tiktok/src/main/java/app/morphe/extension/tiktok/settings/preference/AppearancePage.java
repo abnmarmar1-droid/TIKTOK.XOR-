@@ -49,6 +49,7 @@ final class AppearancePage {
     private final TikTokPreferenceFragment fragment;
     private AppearanceConfig.Snapshot draft;
     private AppearancePreviewPreference preview;
+    private ThemeMoodPreference themeRow;
 
     AppearancePage(TikTokPreferenceFragment fragment) {
         this.fragment = fragment;
@@ -62,6 +63,14 @@ final class AppearancePage {
 
         group.addPreference(new SectionHeadingPreference(context, "Theme and presets"));
         group.addPreference(presetRow(context));
+        TogglePreference glass = new TogglePreference(context, "Glass effects in TikTok",
+                "Glass bottom bar and voice messages. Off restores TikTok's own look.",
+                Settings.GLASS_EFFECTS);
+        glass.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.applyGlassEffects(Boolean.TRUE.equals(value));
+            return true;
+        });
+        group.addPreference(glass);
         group.addPreference(themeModeRow(context));
         group.addPreference(accentColorRow(context));
 
@@ -79,6 +88,7 @@ final class AppearancePage {
     }
 
     private void onDraftChanged() {
+        if (themeRow != null) themeRow.setValue(draft.themeMode);
         if (preview != null) preview.updateDraft(draft);
     }
 
@@ -102,18 +112,11 @@ final class AppearancePage {
     }
 
     private Preference themeModeRow(Context context) {
-        ChoicePreference row = new ChoicePreference(context, "Settings theme",
-                Settings.SETTINGS_THEME,
-                new String[]{"Match TikTok", "Always dark", "Always light"},
-                new String[]{"tiktok", "dark", "light"});
-        row.setPersistent(false);
-        row.setValue(draft.themeMode);
-        row.setOnPreferenceChangeListener((pref, val) -> {
-            draft.themeMode = String.valueOf(val);
+        themeRow = new ThemeMoodPreference(context, Settings.SETTINGS_THEME.key, draft.themeMode, value -> {
+            draft.themeMode = value;
             onDraftChanged();
-            return true;
         });
-        return mark(row, SettingsIcons.MOON);
+        return themeRow;
     }
 
     private Preference accentColorRow(Context context) {

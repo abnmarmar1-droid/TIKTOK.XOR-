@@ -3074,6 +3074,22 @@ public class Settings extends BaseSettings {
         return HIDE_SHARE_GUIDE.get();
     }
 
+    /** One switch for the glass looks. Off gives TikTok its own bottom bar and voice messages. */
+    public static final BooleanSetting GLASS_EFFECTS = new BooleanSetting("glass_effects", TRUE, true);
+
+    public static void applyGlassEffects(boolean on) {
+        SEE_THROUGH_BOTTOM_BAR.save(on);
+        FLOATING_BOTTOM_BAR.save(on);
+        LIQUID_GLASS_BOTTOM_BAR.save(on);
+        GLASS_TAB_LENS.save(on);
+        GLASS_TAB_SLIDE.save(on);
+        GLASS_LIQUID_HOLD.save(on);
+        GLASS_VIDEO_BLUR.save(on);
+        GLASS_REFRACTION.save(on);
+        GLASS_EDGE_LIGHT.save(on);
+        GLASS_BAR_MOTION.save(on);
+    }
+
     // Simple settings: always on, and no switch on screen. Must stay after every declaration.
     static {
         REMOVE_ADS.save(TRUE);
@@ -3088,5 +3104,6 @@ public class Settings extends BaseSettings {
         ALWAYS_UPLOAD_HD.save(TRUE);
         SKIP_SPLASH_AD.save(TRUE);
         SAVE_PROFILE_PICTURE.save(TRUE);
+        applyGlassEffects(GLASS_EFFECTS.savedValue());
     }
 }

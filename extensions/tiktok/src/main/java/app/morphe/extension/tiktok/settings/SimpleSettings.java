@@ -25,7 +25,6 @@ public final class SimpleSettings {
             Settings.KEEP_UNSENT_MESSAGES.key,
             Settings.APP_LOCK.key,
             Settings.AMOLED_DARK_MODE.key,
-            Settings.LIQUID_GLASS_BOTTOM_BAR.key,
             Settings.TIKTOK_XOR_LANGUAGE.key
     ));
 
