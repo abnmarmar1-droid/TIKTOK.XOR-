@@ -3077,6 +3077,17 @@ public class Settings extends BaseSettings {
     /** One switch for the glass looks. Off gives TikTok its own bottom bar and voice messages. */
     public static final BooleanSetting GLASS_EFFECTS = new BooleanSetting("glass_effects", TRUE, true);
 
+    public static final BooleanSetting CHAT_LOOK_ALL =
+            new BooleanSetting("chat_look_all", Boolean.FALSE);
+    public static final BooleanSetting CHAT_GLASS_HEADER =
+            new BooleanSetting("chat_glass_header", Boolean.FALSE);
+    public static final BooleanSetting CHAT_GLASS_COMPOSER =
+            new BooleanSetting("chat_glass_composer", Boolean.FALSE);
+    public static final BooleanSetting CHAT_GLASS_SHORTCUTS =
+            new BooleanSetting("chat_glass_shortcuts", Boolean.FALSE);
+    public static final BooleanSetting CHAT_NO_FADE =
+            new BooleanSetting("chat_no_fade", Boolean.FALSE);
+
     public static void applyGlassEffects(boolean on) {
         SEE_THROUGH_BOTTOM_BAR.save(on);
         FLOATING_BOTTOM_BAR.save(on);

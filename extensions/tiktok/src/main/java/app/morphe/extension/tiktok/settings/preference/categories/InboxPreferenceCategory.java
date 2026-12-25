@@ -82,6 +82,25 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
 
     @Override
     public void addPreferences(Context context) {
+        addPreference(new SectionHeadingPreference(context, "مظهر المحادثة"));
+        TogglePreference all = new TogglePreference(context, "تفعيل كل الخيارات",
+                "يشعل ولا يطفي كل خيارات مظهر المحادثة.", Settings.CHAT_LOOK_ALL);
+        TogglePreference[] looks = {
+                new TogglePreference(context, "رأس المحادثة الزجاجي",
+                        "رجوع، اسم وصورة، أزرار: كل واحد وحدو.", Settings.CHAT_GLASS_HEADER),
+                new TogglePreference(context, "شريط الكتابة الزجاجي",
+                        "زجاج في خانة الرسالة.", Settings.CHAT_GLASS_COMPOSER),
+                new TogglePreference(context, "الأزرار السريعة الزجاجية",
+                        "القلب، مشاركة منشور، الردود المحفوظة.", Settings.CHAT_GLASS_SHORTCUTS),
+                new TogglePreference(context, "نحي الضبابية",
+                        "ينحي التدرج لفوق ولتحت في المحادثة.", Settings.CHAT_NO_FADE)
+        };
+        addPreference(all);
+        for (TogglePreference look : looks) addPreference(look);
+        all.setOnPreferenceChangeListener((preference, value) -> {
+            for (TogglePreference look : looks) look.setChecked((Boolean) value);
+            return true;
+        });
         if (SettingsStatus.hideReadReceiptsEnabled) {
             addPreference(new TogglePreference(
                     context,
