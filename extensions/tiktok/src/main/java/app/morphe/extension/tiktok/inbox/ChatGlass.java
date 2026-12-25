@@ -69,7 +69,7 @@ final class ChatGlass {
             return true;
         }
 
-        private void record(View root, View view, float dp) {
+        private void record(View root, View view, List<View> hosts, float dp) {
             RenderNode render = (RenderNode) node;
             int width = box.width(), height = box.height();
             if (width <= 0 || height <= 0) return;
@@ -85,7 +85,7 @@ final class ChatGlass {
             Canvas into = render.beginRecording(width, height);
             try {
                 into.translate(-(at[0] + box.left), -(at[1] + box.top));
-                root.draw(into);
+                picture(into, root, hosts);
             } finally {
                 render.endRecording();
             }
@@ -110,23 +110,61 @@ final class ChatGlass {
         synchronized (PANES) {
             for (Pane pane : PANES.keySet()) {
                 View host = pane.host.get();
-                if (host == null || !host.isShown() || host.getRootView() != root) continue;
-                panes.add(pane);
+                if (host == null || host.getRootView() != root) {
+                    // An old picture must not stay around: it could lead back to a pane.
+                    ((RenderNode) pane.node).discardDisplayList();
+                    continue;
+                }
+                // Hidden hosts are left out of the picture too.
                 if (!hosts.contains(host)) hosts.add(host);
+                if (host.isShown()) panes.add(pane);
+                else ((RenderNode) pane.node).discardDisplayList();
             }
         }
         if (panes.isEmpty()) return;
         float dp = root.getResources().getDisplayMetrics().density;
-        // Changes only the flag, so nothing is invalidated and no new frame is asked for.
-        for (View host : hosts) host.setTransitionVisibility(View.INVISIBLE);
         try {
-            for (Pane pane : panes) pane.record(root, pane.host.get(), dp);
+            for (Pane pane : panes) pane.record(root, pane.host.get(), hosts, dp);
         } catch (RuntimeException failure) {
             broken = true;
             Logger.printException(() -> "Could not capture the chat behind the glass", failure);
-        } finally {
-            for (View host : hosts) host.setTransitionVisibility(View.VISIBLE);
         }
+    }
+
+    /**
+     * Draws {@code view} without any pane's host. Android keeps a drawing of every view, and a
+     * parent's drawing still points at its children's, so hiding a host isn't enough: a parent of
+     * a host has to be taken apart and its children drawn one by one. A glass that reaches its own
+     * picture overflows the render thread's stack and kills the app.
+     */
+    private static void picture(Canvas canvas, View view, List<View> hosts) {
+        if (hosts.contains(view)) return;
+        boolean holdsHost = false;
+        for (View host : hosts) {
+            if (contains(view, host)) {
+                holdsHost = true;
+                break;
+            }
+        }
+        int save = canvas.save();
+        if (!holdsHost) {
+            canvas.translate(-view.getScrollX(), -view.getScrollY());
+            view.draw(canvas);
+        } else {
+            Drawable background = view.getBackground();
+            if (background != null) background.draw(canvas);
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0f) continue;
+                int at = canvas.save();
+                canvas.translate(child.getLeft() - group.getScrollX(), child.getTop() - group.getScrollY());
+                canvas.concat(child.getMatrix());
+                picture(canvas, child, hosts);
+                canvas.restoreToCount(at);
+            }
+        }
+        canvas.restoreToCount(save);
     }
 
     /** Lets the messages run behind the title bar and the composer instead of being cut there. */
