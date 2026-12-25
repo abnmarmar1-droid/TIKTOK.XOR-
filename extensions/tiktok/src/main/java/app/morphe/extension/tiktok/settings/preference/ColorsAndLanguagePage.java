@@ -57,6 +57,18 @@ final class ColorsAndLanguagePage {
             return true;
         });
         group.addPreference(mark(icons, SettingsIcons.FEED));
+
+        // TikTokNext Appearance / UI transferred options
+        TogglePreference hideCreate = new TogglePreference(context, "Hide create button",
+                "Hide the bottom plus / create post button in the navigation bar.",
+                app.morphe.extension.tiktok.settings.Settings.HIDE_CREATE_BUTTON);
+        hideCreate.setOnPreferenceChangeListener((row, value) -> {
+            app.morphe.extension.tiktok.settings.Settings.HIDE_CREATE_BUTTON.save(Boolean.TRUE.equals(value));
+            Activity activity = fragment.getActivity();
+            if (activity != null) activity.getWindow().getDecorView().post(activity::recreate);
+            return true;
+        });
+        group.addPreference(mark(hideCreate, SettingsIcons.FEED));
     }
 
     /**
