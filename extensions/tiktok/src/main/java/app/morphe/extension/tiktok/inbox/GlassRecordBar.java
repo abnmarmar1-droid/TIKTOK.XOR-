@@ -6,13 +6,12 @@ package app.morphe.extension.tiktok.inbox;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.RuntimeShader;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.SystemClock;
@@ -22,7 +21,7 @@ import android.view.ViewParent;
 
 import java.util.List;
 
-/** The reference clip while recording: glass capsule, four bars that follow the voice, waves. */
+/** The reference clip while recording: clear glass capsule, four bars that follow the voice, waves. */
 @SuppressWarnings("unused")
 public final class GlassRecordBar extends Drawable implements Runnable {
     private static final float[] SHAPE = {.8f, 1f, .92f, .85f};
@@ -52,15 +51,6 @@ public final class GlassRecordBar extends Drawable implements Runnable {
             + "\n"
             + "float hash(float2 p) {\n"
             + "    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n"
-            + "}\n"
-            + "\n"
-            + "// Smooth frosted colours: blue at the top, warm in the middle right, deep teal below.\n"
-            + "float3 frost(float2 uv) {\n"
-            + "    float3 c = mix(float3(0.42, 0.68, 0.82), float3(0.17, 0.27, 0.32), smoothstep(0.0, 0.8, uv.y));\n"
-            + "    float2 w = (uv - float2(0.74, 0.34)) * float2(2.6, 2.0);\n"
-            + "    c = mix(c, float3(0.60, 0.52, 0.48), 0.65 * exp(-dot(w, w)));\n"
-            + "    float2 g = (uv - float2(0.95, 0.85)) * float2(3.0, 3.0);\n"
-            + "    return mix(c, float3(0.55, 0.45, 0.36), 0.5 * exp(-dot(g, g)));\n"
             + "}\n"
             + "\n"
             + "float hump(float x, float at, float width) {\n"
@@ -93,12 +83,17 @@ public final class GlassRecordBar extends Drawable implements Runnable {
             + "    float2 uv = q / size;\n"
             + "    float2 spread = n * lift * 0.03;\n"
             + "\n"
-            + "    float3 color = frost(uv);\n"
             + "    float3 light = float3(wave(uv + spread, 0.0), wave(uv, 1.0), wave(uv - spread, 2.0));\n"
             + "    // Magenta, green and blue add up to white, as in the reference.\n"
             + "    float3 glow = 1.0 - (1.0 - light.r * float3(1.0, 0.0, 0.85))\n"
             + "            * (1.0 - light.g * float3(0.2, 1.0, 0.0)) * (1.0 - light.b * float3(0.0, 0.35, 1.0));\n"
-            + "    color = 1.0 - (1.0 - color) * (1.0 - glow * 0.98);\n"
+            + "    // Nothing is painted behind the waves: the glass is fully clear. Premultiplied from here.\n"
+            + "    float amount = max(glow.r, max(glow.g, glow.b));\n"
+            + "    float4 color = float4(glow, amount) * 0.95;\n"
+            + "\n"
+            + "    float rim = smoothstep(-size.y * 0.16, 0.0, sd);\n"
+            + "    float shine = rim * rim * (0.30 + 0.30 * abs(n.y));\n"
+            + "    color = float4(shine) + color * (1.0 - shine);\n"
             + "\n"
             + "    // Four bars.\n"
             + "    float w = size.y * 0.15;\n"
@@ -108,33 +103,25 @@ public final class GlassRecordBar extends Drawable implements Runnable {
             + "        float h = i == 0 ? bars.x : i == 1 ? bars.y : i == 2 ? bars.z : bars.w;\n"
             + "        float d = sdRoundRect(p - float2(x + float(i) * (w + gap), size.y * 0.47),\n"
             + "                float2(w, max(h * size.y, w)) * 0.5, w * 0.5);\n"
-            + "        color = mix(color, float3(0.81, 0.99, 1.0), 1.0 - smoothstep(-0.7, 0.7, d));\n"
+            + "        color = mix(color, float4(0.81, 0.99, 1.0, 1.0), 1.0 - smoothstep(-0.7, 0.7, d));\n"
             + "    }\n"
             + "\n"
-            + "    // Grainy dark rim with a thin light catch on top.\n"
-            + "    float rim = smoothstep(-size.y * 0.09, 0.0, sd);\n"
-            + "    float grain = step(1.0 - rim * rim, hash(floor(coord)));\n"
-            + "    color = mix(color, float3(0.03, 0.05, 0.07), grain * 0.75 * (1.0 - light.g));\n"
-            + "    color += 0.16 * smoothstep(-2.5, -0.5, sd) * max(-n.y, 0.0);\n"
-            + "    color += (hash(coord) - 0.5) * 0.025;\n"
-            + "\n"
-            + "    float alpha = 1.0 - smoothstep(-0.5, 0.5, sd);\n"
-            + "    return half4(half3(clamp(color, 0.0, 1.0)) * alpha, alpha);\n"
+            + "    return half4(color * (1.0 - smoothstep(-0.5, 0.5, sd)));\n"
             + "}\n";
+
+    private final View host;
+    private final int[] location = new int[2];
+
+    private GlassRecordBar(View host) {
+        this.host = host;
+    }
 
     public static void attach(View root) {
         if (root == null || !app.morphe.extension.tiktok.settings.Settings.GLASS_EFFECTS.get()) return;
+        // In front of TikTok's own bar, which keeps its size, buttons and colors.
         root.post(() -> {
-            if (root.getBackground() instanceof GlassRecordBar) return;
-            int left = root.getPaddingLeft(), top = root.getPaddingTop();
-            int right = root.getPaddingRight(), bottom = root.getPaddingBottom();
-            root.setBackground(new GlassRecordBar());
-            root.setPadding(left, top, right, bottom);
-            // TikTok's bar is 44dp high, too thin for the glass.
-            ViewGroup.LayoutParams params = root.getLayoutParams();
-            if (params != null) {
-                params.height = Math.round(72 * root.getResources().getDisplayMetrics().density);
-                root.setLayoutParams(params);
+            if (!(root.getForeground() instanceof GlassRecordBar)) {
+                root.setForeground(new GlassRecordBar(root));
             }
         });
     }
@@ -147,14 +134,13 @@ public final class GlassRecordBar extends Drawable implements Runnable {
         ViewParent parent = liveWave.getParent();
         while (parent instanceof View) {
             View view = (View) parent;
-            if (view.getBackground() instanceof GlassRecordBar) {
-                GlassRecordBar glass = (GlassRecordBar) view.getBackground();
+            if (view.getForeground() instanceof GlassRecordBar) {
+                GlassRecordBar glass = (GlassRecordBar) view.getForeground();
                 glass.target = (float) Math.sqrt(Math.max(0f,
                         Math.min(1f, ((Number) last).floatValue())));
-                // The bars take the place of TikTok's dots, and its panels must not cover the glass.
+                // The bars take the place of TikTok's dots.
                 view.post(() -> {
                     liveWave.setAlpha(0f);
-                    clearPanels((ViewGroup) view, view.getWidth());
                     glass.invalidateSelf();
                 });
                 return;
@@ -163,19 +149,18 @@ public final class GlassRecordBar extends Drawable implements Runnable {
         }
     }
 
-    private static void clearPanels(ViewGroup group, int width) {
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (child instanceof ViewGroup && child.getWidth() >= width * .8f) {
-                child.setBackground(null);
-                clearPanels((ViewGroup) child, width);
-            }
-        }
-    }
-
     @Override public void draw(Canvas canvas) {
-        box.set(getBounds());
-        if (box.isEmpty()) return;
+        Rect bounds = getBounds();
+        int screen = host.getRootView().getWidth();
+        if (bounds.isEmpty() || screen <= 0) return;
+        // A short capsule in the middle of the screen, clear of the timer and both buttons.
+        host.getLocationOnScreen(location);
+        float center = screen / 2f - location[0];
+        float half = screen * .21f;
+        float tall = Math.min(bounds.height(),
+                40 * host.getResources().getDisplayMetrics().density);
+        box.set(center - half, bounds.exactCenterY() - tall / 2,
+                center + half, bounds.exactCenterY() + tall / 2);
         float w = box.width(), h = box.height(), radius = h / 2;
         long now = SystemClock.uptimeMillis();
         float t = now / 1000f;
@@ -203,11 +188,6 @@ public final class GlassRecordBar extends Drawable implements Runnable {
     /** Before Android 13: the same layout without the lens. */
     private void drawSimple(Canvas canvas, float t, float radius) {
         float w = box.height();
-        paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new LinearGradient(0, box.top, 0, box.bottom,
-                0xE66FA9BC, 0xE62A3A44, Shader.TileMode.CLAMP));
-        canvas.drawPath(clip, paint);
-        paint.setShader(null);
         waves.draw(canvas, box, clip, t, level, 1f);
         float barWidth = w * .15f, gap = w * .075f;
         float x = box.centerX() - (barWidth * 4 + gap * 3) / 2;
@@ -218,6 +198,11 @@ public final class GlassRecordBar extends Drawable implements Runnable {
             canvas.drawRoundRect(bar, barWidth / 2, barWidth / 2, paint);
             x += barWidth + gap;
         }
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(2);
+        paint.setColor(0x80FFFFFF);
+        canvas.drawRoundRect(box, radius, radius, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     @Override public void run() {
