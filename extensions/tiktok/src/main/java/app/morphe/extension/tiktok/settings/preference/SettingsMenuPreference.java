@@ -323,12 +323,21 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                 params.height = size;
                 icon.setLayoutParams(params);
             }
-            int inset = SettingsUi.dp(context, CategoryTiles.HERO_INSET_DP);
-            icon.setPadding(inset, inset, inset, inset);
-            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            icon.setImageTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE));
-            icon.setBackground(CategoryTiles.tile(context,
-                    tileColor != 0 ? tileColor : colors.heading, CategoryTiles.HERO_RADIUS_DP));
+            TikTokPreferenceFragment.Section resolved = SettingsRegistry.resolveSection(getKey());
+            if (resolved != null) {
+                icon.setPadding(0, 0, 0, 0);
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                icon.setImageTintList(null);
+                icon.setBackground(null);
+                icon.setImageDrawable(SectionIllustrations.create(context, SectionIllustrations.forSection(resolved)));
+            } else {
+                int inset = SettingsUi.dp(context, CategoryTiles.HERO_INSET_DP);
+                icon.setPadding(inset, inset, inset, inset);
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                icon.setImageTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE));
+                icon.setBackground(CategoryTiles.tile(context,
+                        tileColor != 0 ? tileColor : colors.heading, CategoryTiles.HERO_RADIUS_DP));
+            }
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
         TextView title = view.findViewById(android.R.id.title);

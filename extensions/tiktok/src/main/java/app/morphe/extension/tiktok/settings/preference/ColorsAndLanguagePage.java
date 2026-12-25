@@ -30,11 +30,7 @@ final class ColorsAndLanguagePage {
     /** The rows of Colors and language: the settings' theme, animated text and TikTok XOR's language. */
     void addTo(Context context, PreferenceGroup group) {
         group.addPreference(themeRow(context));
-        group.addPreference(animatedTextRow(context));
-        addAnimatedTikTokTextRows(group, context);
-        group.addPreference(languageRow(context));
-        group.addPreference(descriptionsRow(context));
-
+        addLanguageAndEffectsTo(context, group);
         TogglePreference compact = new TogglePreference(context, "Compact settings rows",
                 "Leave less space above and below each setting. The text stays the same size.",
                 Settings.SETTINGS_COMPACT_ROWS);
@@ -45,6 +41,14 @@ final class ColorsAndLanguagePage {
             return true;
         });
         group.addPreference(mark(compact, SettingsIcons.MENU));
+    }
+
+    /** Language, animated text, descriptions, and Material icons rows (shared with AppearancePage). */
+    void addLanguageAndEffectsTo(Context context, PreferenceGroup group) {
+        group.addPreference(animatedTextRow(context));
+        addAnimatedTikTokTextRows(group, context);
+        group.addPreference(languageRow(context));
+        group.addPreference(descriptionsRow(context));
 
         TogglePreference icons = new TogglePreference(context, "Material icons for categories",
                 "Use Material icons on the settings home page and in the category bar.",

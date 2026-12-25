@@ -175,15 +175,6 @@ final class SettingsPageIndex {
         List<SearchResult> results = new ArrayList<>();
         PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
         for (Section section : Section.VISIBLE) {
-            // Back up, Restore, Reset and Undo are added straight to their page rather than
-            // through a category, so walking categories alone never saw them: searching
-            // "backup" or "restore" answered "No matching settings" for four rows one page away.
-            if (section == Section.BACKUP) {
-                PreferenceScreen backupRows = fragment.getPreferenceManager().createPreferenceScreen(context);
-                BackupAndRestorePage.addActions(fragment, backupRows);
-                indexRows(results, backupRows, section, L10n.t(context, section.title));
-                continue;
-            }
             PreferenceCategory category = createCategory(context, scratch, section);
             if (category == null) {
                 continue;
@@ -191,16 +182,21 @@ final class SettingsPageIndex {
             String categoryTitle = String.valueOf(category.getTitle());
             indexRows(results, category, section, categoryTitle);
             scratch.removePreference(category);
+            if (section == Section.SYSTEM_MAINTENANCE) {
+                PreferenceScreen backupRows = fragment.getPreferenceManager().createPreferenceScreen(context);
+                BackupAndRestorePage.addActions(fragment, backupRows);
+                indexRows(results, backupRows, section, categoryTitle);
+            }
         }
         // These two external actions remain on the home page.
         String homeTitle = "TikTok XOR";
         // Pause TikTok XOR is what a reader asking whether a problem is TikTok XOR's searches for.
         results.add(new SearchResult(
-                Section.DIAGNOSTICS,
+                Section.SYSTEM_MAINTENANCE,
                 BaseSettings.PAUSED.key,
                 L10n.t(context, "Pause TikTok XOR"),
                 L10n.t(context, PauseAndDiagnosticsPage.PAUSE_SUMMARY),
-                L10n.t(context, Section.DIAGNOSTICS.title)
+                L10n.t(context, Section.SYSTEM_MAINTENANCE.title)
         ));
         // Report and Support remain directly accessible and searchable.
         results.add(new SearchResult(
@@ -234,8 +230,6 @@ final class SettingsPageIndex {
         if (context == null) return rows;
         PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
         for (Section section : Section.VISIBLE) {
-            // Backup and restore holds actions, never a setting.
-            if (section == Section.BACKUP) continue;
             String page = L10n.t(context, section.title);
             try {
                 PreferenceCategory category = createCategory(context, scratch, section);
@@ -406,35 +400,34 @@ final class SettingsPageIndex {
 
     /** Whether the bundle carries the patches behind this page. */
     static boolean isAvailable(Section section) {
-        switch (section) {
+        if (section == null) return false;
+        Section canonical = Section.resolve(section.name());
+        if (canonical == null) return false;
+        switch (canonical) {
             case FEED_FILTER: return FeedFilterPreferenceCategory.isAvailable();
             case SEARCH_DISCOVERY: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.SEARCH);
-            case FEED_NAVIGATION: return FeedNavigationPreferenceCategory.isAvailable();
-            case VIEWING_INTERFACE:
-                return InterfacePreferenceCategory.isAvailable()
+            case NAVIGATION_VIEWING:
+                return FeedNavigationPreferenceCategory.isAvailable()
+                        || InterfacePreferenceCategory.isAvailable()
                         || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.LAYOUT);
             case PLAYBACK:
                 return PlaybackPreferenceCategory.isAvailable()
                         || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PLAYBACK);
-            case SCREEN_TIME: return ScreenTimePreferenceCategory.isAvailable();
-            case COMMENTS: return CommentsPreferenceCategory.isAvailable();
             case DOWNLOADS: return DownloadsPreferenceCategory.isAvailable();
-            case SHARE: return SharePreferenceCategory.isAvailable();
-            case INBOX: return InboxPreferenceCategory.isAvailable();
+            case SOCIAL_INTERACTIONS:
+                return CommentsPreferenceCategory.isAvailable()
+                        || InboxPreferenceCategory.isAvailable()
+                        || SharePreferenceCategory.isAvailable();
             case PRIVACY:
                 return PrivacyPreferenceCategory.isAvailable()
                         || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PRIVACY);
             case PROFILE_ACCOUNT: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PROFILE);
             case REGION: return SimSpoofPreferenceCategory.isAvailable();
-            case COLORS_LANGUAGE: return true;
-            case POSTING: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.POSTING);
-            case APP_DEVICE: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.SYSTEM);
-            // Pause TikTok XOR lives here, so the page is there whatever the bundle carries.
-            case DIAGNOSTICS: return true;
-            case BACKUP:
-                return true;
-            case INTERFACE: case LOOK: case BEHAVIOR:
-                return false;
+            case APPEARANCE: return true;
+            case CREATION_FOCUS:
+                return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.POSTING)
+                        || ScreenTimePreferenceCategory.isAvailable();
+            case SYSTEM_MAINTENANCE: return true;
             default: return false;
         }
     }
@@ -446,38 +439,55 @@ final class SettingsPageIndex {
     ) {
         if (section == null) return null;
         section = Section.resolve(section.name());
+        if (section == null) return null;
         switch (section) {
             case FEED_FILTER:
                 return new FeedFilterPreferenceCategory(context, screen);
             case SEARCH_DISCOVERY:
                 return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.SEARCH);
-            case FEED_NAVIGATION:
-                return new FeedNavigationPreferenceCategory(context, screen);
-            case VIEWING_INTERFACE:
+            case NAVIGATION_VIEWING:
                 return composite(context, screen, section,
-                        (ctx, target) -> new InterfacePreferenceCategory(ctx, target),
-                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
-                                ExtensionPreferenceCategory.Scope.LAYOUT));
-            case COMMENTS:
-                return new CommentsPreferenceCategory(context, screen);
-            case DOWNLOADS:
-                return new DownloadsPreferenceCategory(context, screen);
+                        (ctx, target) -> {
+                            if (FeedNavigationPreferenceCategory.isAvailable()) {
+                                target.addPreference(keyedHeading(ctx, "Tabs & Navigation", SettingsRegistry.SUB_TABS_NAVIGATION));
+                                new FeedNavigationPreferenceCategory(ctx, target);
+                            }
+                        },
+                        (ctx, target) -> {
+                            if (InterfacePreferenceCategory.isAvailable()
+                                    || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.LAYOUT)) {
+                                target.addPreference(keyedHeading(ctx, "Viewing Interface", SettingsRegistry.SUB_VIEWING_INTERFACE));
+                            }
+                            new InterfacePreferenceCategory(ctx, target);
+                            new ExtensionPreferenceCategory(ctx, target, ExtensionPreferenceCategory.Scope.LAYOUT);
+                        });
             case PLAYBACK:
                 return composite(context, screen, section,
                         (ctx, target) -> new PlaybackPreferenceCategory(ctx, target),
                         (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
                                 ExtensionPreferenceCategory.Scope.PLAYBACK));
-            case SCREEN_TIME:
-                return new ScreenTimePreferenceCategory(context, screen);
-            case BACKUP:
-                // Its four actions are added by expandSection.
-                return null;
-            case INBOX:
-                return new InboxPreferenceCategory(context, screen);
-            case SHARE:
-                return new SharePreferenceCategory(context, screen);
-            case REGION:
-                return new SimSpoofPreferenceCategory(context, screen);
+            case DOWNLOADS:
+                return new DownloadsPreferenceCategory(context, screen);
+            case SOCIAL_INTERACTIONS:
+                return composite(context, screen, section,
+                        (ctx, target) -> {
+                            if (CommentsPreferenceCategory.isAvailable()) {
+                                target.addPreference(keyedHeading(ctx, "Comments", SettingsRegistry.SUB_COMMENTS));
+                                new CommentsPreferenceCategory(ctx, target);
+                            }
+                        },
+                        (ctx, target) -> {
+                            if (InboxPreferenceCategory.isAvailable()) {
+                                target.addPreference(keyedHeading(ctx, "Inbox", SettingsRegistry.SUB_INBOX));
+                                new InboxPreferenceCategory(ctx, target);
+                            }
+                        },
+                        (ctx, target) -> {
+                            if (SharePreferenceCategory.isAvailable()) {
+                                target.addPreference(keyedHeading(ctx, "Sharing", SettingsRegistry.SUB_SHARING));
+                                new SharePreferenceCategory(ctx, target);
+                            }
+                        });
             case PRIVACY:
                 return composite(context, screen, section,
                         (ctx, target) -> new PrivacyPreferenceCategory(ctx, target),
@@ -485,24 +495,53 @@ final class SettingsPageIndex {
                                 ExtensionPreferenceCategory.Scope.PRIVACY));
             case PROFILE_ACCOUNT:
                 return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.PROFILE);
-            case COLORS_LANGUAGE:
+            case REGION:
+                return new SimSpoofPreferenceCategory(context, screen);
+            case APPEARANCE:
                 return composite(context, screen, section,
+                        (ctx, target) -> new AppearancePage(fragment).addTo(ctx, target),
                         (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
-                                ExtensionPreferenceCategory.Scope.APPEARANCE),
-                        (ctx, target) -> new ColorsAndLanguagePage(fragment).addTo(ctx, target));
-            case POSTING:
-                return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.POSTING);
-            case APP_DEVICE:
-                return new ExtensionPreferenceCategory(context, screen, ExtensionPreferenceCategory.Scope.SYSTEM);
-            case DIAGNOSTICS:
+                                ExtensionPreferenceCategory.Scope.APPEARANCE));
+            case CREATION_FOCUS:
                 return composite(context, screen, section,
-                        (ctx, target) -> new DebugPreferenceCategory(ctx, target),
-                        (ctx, target) -> new ExtensionPreferenceCategory(ctx, target,
-                                ExtensionPreferenceCategory.Scope.PERFORMANCE));
-            case INTERFACE: case LOOK: case BEHAVIOR:
+                        (ctx, target) -> {
+                            if (ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.POSTING)) {
+                                target.addPreference(keyedHeading(ctx, "Creation & Posting", SettingsRegistry.SUB_CREATION_POSTING));
+                                new ExtensionPreferenceCategory(ctx, target, ExtensionPreferenceCategory.Scope.POSTING);
+                            }
+                        },
+                        (ctx, target) -> {
+                            if (ScreenTimePreferenceCategory.isAvailable()) {
+                                target.addPreference(keyedHeading(ctx, "Screen Time & Focus", SettingsRegistry.SUB_SCREEN_TIME));
+                                new ScreenTimePreferenceCategory(ctx, target);
+                            }
+                        });
+            case SYSTEM_MAINTENANCE:
+                return composite(context, screen, section,
+                        (ctx, target) -> {
+                            target.addPreference(keyedHeading(ctx, "App & Device", SettingsRegistry.SUB_APP_DEVICE));
+                            new ExtensionPreferenceCategory(ctx, target, ExtensionPreferenceCategory.Scope.SYSTEM);
+                        },
+                        (ctx, target) -> {
+                            if (ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PERFORMANCE)) {
+                                target.addPreference(keyedHeading(ctx, "Performance", SettingsRegistry.SUB_PERFORMANCE));
+                                new ExtensionPreferenceCategory(ctx, target, ExtensionPreferenceCategory.Scope.PERFORMANCE);
+                            }
+                        },
+                        (ctx, target) -> {
+                            target.addPreference(keyedHeading(ctx, "Diagnostics", SettingsRegistry.SUB_DIAGNOSTICS));
+                            target.addPreference(PauseAndDiagnosticsPage.pauseRow(ctx));
+                            new DebugPreferenceCategory(ctx, target);
+                        });
             default:
                 return null;
         }
+    }
+
+    private static SectionHeadingPreference keyedHeading(Context context, String title, String key) {
+        SectionHeadingPreference heading = new SectionHeadingPreference(context, title);
+        heading.setKey(key);
+        return heading;
     }
 
     private interface CategoryBuilder {

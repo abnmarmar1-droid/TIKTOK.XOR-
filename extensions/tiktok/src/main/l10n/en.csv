@@ -399,6 +399,7 @@ Always show the expand button in comments,Always show the expand button in comme
 Always show the publish date in video author information. Restart TikTok to apply this.,Always show the publish date in video author information. Restart TikTok to apply this.
 Always upload in HD,Always upload in HD
 Amazon Appstore,Amazon Appstore
+Amber,Amber
 An @username in a profile's bio opens that profile when you tap it. A full name typed after an @ opens a search for that name. The rest of the bio still translates on a tap.,An @username in a profile's bio opens that profile when you tap it. A full name typed after an @ opens a search for that name. The rest of the bio still translates on a tap.
 An earlier recording is waiting. Retry or delete it.,An earlier recording is waiting. Retry or delete it.
 "An exception names one creator, so a pattern can't be one: %1$s","An exception names one creator, so a pattern can't be one: %1$s"
@@ -418,6 +419,7 @@ Animated sticker format,Animated sticker format
 "Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.","Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load."
 Animated text,Animated text
 App,App
+App & Device,App & Device
 App AB,App AB
 App and device,App and device
 App customization and control,App customization and control
@@ -434,6 +436,7 @@ Apply enables these overrides. Undo last Lab change puts your previous rules bac
 Apply overrides,Apply overrides
 "Apply saves these overrides. Turn on overrides in the Lab to use them. Turning them on is a Lab change too, so after that Undo turns them off rather than putting your previous rules back.","Apply saves these overrides. Turn on overrides in the Lab to use them. Turning them on is a Lab change too, so after that Undo turns them off rather than putting your previous rules back."
 Archive new posts,Archive new posts
+Arctic Cyan,Arctic Cyan
 Around the video,Around the video
 Arrange feed and bottom navigation tabs,Arrange feed and bottom navigation tabs
 Arrange your feed and bottom tabs,Arrange your feed and bottom tabs
@@ -479,6 +482,7 @@ Backdrop behind video text,Backdrop behind video text
 Background audio,Background audio
 Background play in the long-press menu,Background play in the long-press menu
 "Background play in the long-press menu is on in TikTok XOR's Playback settings, so TikTok gets 1 for this key and an override here has no effect until that switch is off.","Background play in the long-press menu is on in TikTok XOR's Playback settings, so TikTok gets 1 for this key and an override here has no effect until that switch is off."
+Backup & Restore,Backup & Restore
 Backup and restore,Backup and restore
 Badge picture,Badge picture
 Badge picture removed. Your profile shows the blue check again.,Badge picture removed. Your profile shows the blue check again.
@@ -591,7 +595,9 @@ Captions,Captions
 Capture crash reports locally,Capture crash reports locally
 Capture the feed,Capture the feed
 "Capturing. Find the problem, then come back to stop.","Capturing. Find the problem, then come back to stop."
+Card surface style,Card surface style
 Center tall videos,Center tall videos
+Changes discarded,Changes discarded
 Changes in TikTok XOR %1$s,Changes in TikTok XOR %1$s
 Changes to %1$s at %2$s,Changes to %1$s at %2$s
 Chat is off while you watch unseen.,Chat is off while you watch unseen.
@@ -693,6 +699,7 @@ Comments range,Comments range
 Comments removed: %1$d,Comments removed: %1$d
 Comments removed: %1$d of %2$d,Comments removed: %1$d of %2$d
 Comments today: %1$d,Comments today: %1$d
+"Comments, inbox rows and sharing controls","Comments, inbox rows and sharing controls"
 Commercial content library,Commercial content library
 Community in the bottom bar,Community in the bottom bar
 "Community leaves the tabs at the top of the feed and gets a button in the bottom bar, with TikTok's own icon for it. TikTok only lets it sit in the second spot, so it takes the place of Friends or Discover there.","Community leaves the tabs at the top of the feed and gets a button in the bottom bar, with TikTok's own icon for it. TikTok only lets it sit in the second spot, so it takes the place of Friends or Discover there."
@@ -737,6 +744,8 @@ Copy user ID,Copy user ID
 Copy username,Copy username
 Copy video ID,Copy video ID
 Copy-protected videos can't be saved,Copy-protected videos can't be saved
+Coral,Coral
+Corner radius,Corner radius
 Corner size on profile grids,Corner size on profile grids
 Couldn't add the caption. Saving without it.,Couldn't add the caption. Saving without it.
 Couldn't add the older seen videos. Try again.,Couldn't add the older seen videos. Try again.
@@ -847,6 +856,8 @@ Cover saved to %1$s,Cover saved to %1$s
 Cover the whole window without cropping anything. The video gets a little taller or wider to do it. A video far from the screen's shape keeps TikTok's size.,Cover the whole window without cropping anything. The video gets a little taller or wider to do it. A video far from the screen's shape keeps TikTok's size.
 Create,Create
 Create a streak card,Create a streak card
+Creation & Focus,Creation & Focus
+Creation & Posting,Creation & Posting
 Creator,Creator
 Creator commission posts,Creator commission posts
 Creator exceptions,Creator exceptions
@@ -864,7 +875,9 @@ Custom SIM details,Custom SIM details
 Custom hold speed,Custom hold speed
 Custom value,Custom value
 Custom value…,Custom value…
+Customization and control,Customization and control
 Cuts the tracking bits out of links you share.,Cuts the tracking bits out of links you share.
+Cyan,Cyan
 DM translation preview,DM translation preview
 Daily budget,Daily budget
 "Daily budgets, reminders and feed limits","Daily budgets, reminders and feed limits"
@@ -912,6 +925,7 @@ Destination updated,Destination updated
 Details: %1$s,Details: %1$s
 Deutsch,Deutsch
 Device access,Device access
+"Device behavior, performance, diagnostics and backup","Device behavior, performance, diagnostics and backup"
 "Device compatibility, system bars and app behavior","Device compatibility, system bars and app behavior"
 "Device language, then original","Device language, then original"
 Diagnostic data cleared. Tap again to put it back.,Diagnostic data cleared. Tap again to put it back.
@@ -962,6 +976,7 @@ Download speed,Download speed
 Download with watermark,Download with watermark
 Download without watermark,Download without watermark
 Downloads,Downloads
+Downloads & Media,Downloads & Media
 Downloads and media,Downloads and media
 Drag handle and jump buttons on grids,Drag handle and jump buttons on grids
 "Drag to move, release to place","Drag to move, release to place"
@@ -992,6 +1007,8 @@ Edit on this phone,Edit on this phone
 Edit unread count,Edit unread count
 Effects,Effects
 "Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong.","Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong."
+Emerald,Emerald
+Emerald Night,Emerald Night
 Empty,Empty
 "Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it.","Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it."
 Enable,Enable
@@ -1068,6 +1085,7 @@ Feature Gate Lab,Feature Gate Lab
 Feature gate override reset,Feature gate override reset
 Feature gate override saved,Feature gate override saved
 Feature gate report copied,Feature gate report copied
+Feed & Filters,Feed & Filters
 Feed and navigation,Feed and navigation
 Feed button size,Feed button size
 Feed capture not saved. Tap the row to retry.,Feed capture not saved. Tap the row to retry.
@@ -1223,6 +1241,8 @@ Gradient,Gradient
 Gray,Gray
 Grayscale videos,Grayscale videos
 Green,Green
+Grid,Grid
+Grid view,Grid view
 Group chat,Group chat
 Group likes per comment,Group likes per comment
 H.264 only,H.264 only
@@ -1588,6 +1608,7 @@ Hold the emoji button while writing a comment to pick a face. Codes like [proud]
 Hold the feed after the budget,Hold the feed after the budget
 "Hold the music disc at the bottom of the right column still, even where TikTok turns it. This overrides Spin the music disc.","Hold the music disc at the bottom of the right column still, even where TikTok turns it. This overrides Spin the music disc."
 Home,Home
+Home layout,Home layout
 Home screen shortcuts,Home screen shortcuts
 Home tab name,Home tab name
 Hook status,Hook status
@@ -1620,6 +1641,7 @@ Identify the song with Shazam,Identify the song with Shazam
 "If that name is taken, TikTok XOR adds a number to the new file.","If that name is taken, TikTok XOR adds a number to the new file."
 "If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar.","If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar."
 If your account gets suspended,If your account gets suspended
+Illustration size,Illustration size
 Import a font file,Import a font file
 Import a preset,Import a preset
 Import an emoji font file,Import an emoji font file
@@ -1771,6 +1793,7 @@ Lab overrides reset,Lab overrides reset
 Lab settings put back,Lab settings put back
 Landscape,Landscape
 Language,Language
+Language and effects,Language and effects
 Large,Large
 Larger (1.25x),Larger (1.25x)
 Larger limits need more app memory.,Larger limits need more app memory.
@@ -1853,9 +1876,13 @@ Link opened the usual way,Link opened the usual way
 Links,Links
 Links in comments open,Links in comments open
 Links to other apps in bios,Links to other apps in bios
+Liquid Glass,Liquid Glass
+Liquid Glass transparency,Liquid Glass transparency
 Liquid glass look,Liquid glass look
 Liquid glass when held,Liquid glass when held
+List,List
 List export file type,List export file type
+List view,List view
 Listen for your name,Listen for your name
 "Lists people you follow or chat with who blocked or unblocked you, newest first.","Lists people you follow or chat with who blocked or unblocked you, newest first."
 "Lists the people kept and when TikTok showed them as active, newest first.","Lists the people kept and when TikTok showed them as active, newest first."
@@ -1864,6 +1891,7 @@ Lite mode,Lite mode
 Live photo clip,Live photo clip
 Live photo clip saved to %1$s,Live photo clip saved to %1$s
 Live photo clips: %1$s,Live photo clips: %1$s
+Live preview,Live preview
 Load more,Load more
 Loaded current values. Loading all known gates…,Loaded current values. Loading all known gates…
 Loaded-value file export failed,Loaded-value file export failed
@@ -1969,6 +1997,7 @@ Message title,Message title
 Messages,Messages
 "Messages, profiles and search still work.","Messages, profiles and search still work."
 Microphone in use,Microphone in use
+Midnight Violet,Midnight Violet
 Mini dramas,Mini dramas
 Minimum,Minimum
 Minimum account age,Minimum account age
@@ -2008,6 +2037,7 @@ My watch history,My watch history
 Name copied,Name copied
 Names to listen for,Names to listen for
 Native,Native
+Navigation & Viewing,Navigation & Viewing
 Nearby,Nearby
 Needs Android 13 or newer.,Needs Android 13 or newer.
 "Network error. %1$d removed, %2$d skipped.","Network error. %1$d removed, %2$d skipped."
@@ -2152,6 +2182,7 @@ Notifications,Notifications
 Notifications removed: %1$d,Notifications removed: %1$d
 Now,Now
 OK,OK
+Obsidian Glass,Obsidian Glass
 Off,Off
 "Off forces the value to false, on forces it to true. Reset lets TikTok decide again.","Off forces the value to false, on forces it to true. Reset lets TikTok decide again."
 "Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. TikTok XOR's settings stay.","Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. TikTok XOR's settings stay."
@@ -2309,6 +2340,7 @@ Pause the video while comments are open,Pause the video while comments are open
 Paused,Paused
 Paused while TikTok wasn't on screen,Paused while TikTok wasn't on screen
 Pauses the video behind the comment sheet while you read. It plays on from the same spot when the sheet closes.,Pauses the video behind the comment sheet while you read. It plays on from the same spot when the sheet closes.
+Pearl Light,Pearl Light
 People you chat with won't see that you're typing. Needs Ghost mode on.,People you chat with won't see that you're typing. Needs Ghost mode on.
 "People, shortcuts and sending controls","People, shortcuts and sending controls"
 Performance,Performance
@@ -2375,6 +2407,7 @@ Pin more chats,Pin more chats
 Pinch to zoom in LIVEs,Pinch to zoom in LIVEs
 Ping,Ping
 Ping %1$s ms,Ping %1$s ms
+Pink,Pink
 "Pinned videos take their place in the order instead of staying at the top, so Newest first puts them at the date they were posted.","Pinned videos take their place in the order instead of staying at the top, so Newest first puts them at the date they were posted."
 Places,Places
 Plain text,Plain text
@@ -2389,6 +2422,7 @@ Play the audio on videos TikTok silenced because their sound was pulled for copy
 Play videos and mini dramas in their own language instead of TikTok's AI dub in your app language. Captions and translations stay as they are.,Play videos and mini dramas in their own language instead of TikTok's AI dub in your app language. Captions and translations stay as they are.
 Playable games,Playable games
 Playback,Playback
+Playback & LIVE,Playback & LIVE
 Playback and LIVE,Playback and LIVE
 Player,Player
 "Player, speed, quality, auto-advance and LIVE","Player, speed, quality, auto-advance and LIVE"
@@ -2414,6 +2448,7 @@ Posts in a whole profile save,Posts in a whole profile save
 Posts to delete: %1$d. Starting in %2$d,Posts to delete: %1$d. Starting in %2$d
 Prefer H.264 video,Prefer H.264 video
 Preset applied,Preset applied
+Preset default,Preset default
 Preset doesn't match the gates. Nothing changed.,Preset doesn't match the gates. Nothing changed.
 Preset name,Preset name
 Preset saved,Preset saved
@@ -2447,6 +2482,7 @@ Previous LIVE,Previous LIVE
 Previous video,Previous video
 "Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button.","Prints what each setting does right under its name, the way these settings used to look, instead of behind a ? button."
 Privacy,Privacy
+Privacy & Security,Privacy & Security
 Privacy Center,Privacy Center
 Privacy and app,Privacy and app
 Privacy and protection,Privacy and protection
@@ -2457,6 +2493,7 @@ Problem detected.,Problem detected.
 Problem detected. Story views may still be reported. Check Ghost mode diagnostics. The warning stays until TikTok restarts.,Problem detected. Story views may still be reported. Check Ghost mode diagnostics. The warning stays until TikTok restarts.
 Products in the LIVE,Products in the LIVE
 Profile,Profile
+Profile & Account,Profile & Account
 Profile and account,Profile and account
 Profile background,Profile background
 Profile banner,Profile banner
@@ -2560,6 +2597,7 @@ Refresh values,Refresh values
 Refresh your Inbox,Refresh your Inbox
 Refreshing TikTok's current values…,Refreshing TikTok's current values…
 Region,Region
+Region & Connectivity,Region & Connectivity
 Region and connectivity,Region and connectivity
 Region check,Region check
 Remember expanded comments,Remember expanded comments
@@ -2687,6 +2725,7 @@ Room ID %1$s,Room ID %1$s
 Room ID copied,Room ID copied
 "Round the corners of glass sheets, the floating bar and its lens. LIVE panels stay as they are.","Round the corners of glass sheets, the floating bar and its lens. LIVE panels stay as they are."
 Round the corners on profile grids,Round the corners on profile grids
+Rounded,Rounded
 Rounder,Rounder
 Rows,Rows
 "Run the progress bar from one screen edge to the other, without the gap TikTok leaves at each end.","Run the progress bar from one screen edge to the other, without the gap TikTok leaves at each end."
@@ -2842,12 +2881,14 @@ Schedule,Schedule
 Schedule posts,Schedule posts
 Scheduled,Scheduled
 Screen,Screen
+Screen Time & Focus,Screen Time & Focus
 Screen lock didn't open. Tap Unlock to try again.,Screen lock didn't open. Tap Unlock to try again.
 Screen recording wasn't allowed,Screen recording wasn't allowed
 Screen time,Screen time
 Screen time and focus,Screen time and focus
 Scrolling comments on videos,Scrolling comments on videos
 Search,Search
+Search & Discovery,Search & Discovery
 Search Activity notifications already loaded on this screen. Loading more pauses while you search.,Search Activity notifications already loaded on this screen. Loading more pauses while you search.
 Search Liked and Favorites grids,Search Liked and Favorites grids
 Search and discovery,Search and discovery
@@ -3192,8 +3233,10 @@ Slide to change the hold speed,Slide to change the hold speed
 Small,Small
 Smaller text sizes,Smaller text sizes
 Smallest,Smallest
+Social Interactions,Social Interactions
 Soft blur,Soft blur
 Soft tick,Soft tick
+Solid,Solid
 "Some home screens drop the icon when it changes. If yours does, add TikTok back from the app list.","Some home screens drop the icon when it changes. If yours does, add TikTok back from the app list."
 Some of these notes are in English.,Some of these notes are in English.
 Some recording files remain. Try deleting them again.,Some recording files remain. Try deleting them again.
@@ -3357,6 +3400,7 @@ Subtitle language,Subtitle language
 Subtitles,Subtitles
 Subtitles: %1$s,Subtitles: %1$s
 Support,Support
+Surface and layout,Surface and layout
 Swap lists,Swap lists
 Swap the website in shared links,Swap the website in shared links
 Swipe LIVEs in your Following row's order,Swipe LIVEs in your Following row's order
@@ -3372,9 +3416,12 @@ Switched to %1$s,Switched to %1$s
 Switches TikTok can see,Switches TikTok can see
 Switches TikTok can see are off,Switches TikTok can see are off
 System,System
+System & Maintenance,System & Maintenance
 System and maintenance,System and maintenance
 System and other notices,System and other notices
+Tabs & Navigation,Tabs & Navigation
 Tabs and navigation,Tabs and navigation
+"Tabs, bottom bar, video controls, captions and gestures","Tabs, bottom bar, video controls, captions and gestures"
 Tag saved videos with their details,Tag saved videos with their details
 "Take TikTok XOR out of TikTok's Settings and privacy. To open these settings, press and hold For You at the top of the feed, or Home if Long-press Home for TikTok XOR settings is on. If neither press can open them, the row stays.","Take TikTok XOR out of TikTok's Settings and privacy. To open these settings, press and hold For You at the top of the feed, or Home if Long-press Home for TikTok XOR settings is on. If neither press can open them, the row stays."
 "Take the Add comment bar off videos you open from a profile, a hashtag, a sound or search, so the video fills the screen down to the bottom. The comment button on the right still opens comments.","Take the Add comment bar off videos you open from a profile, a hashtag, a sound or search, so the video fills the screen down to the bottom. The comment button on the right still opens comments."
@@ -3598,6 +3645,9 @@ The trays at the top of the Inbox and the Following feed. Your own circle always
 "The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.","The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this."
 "The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays.","The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays."
 "The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did.","The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did."
+Theme and presets,Theme and presets
+Theme preset,Theme preset
+"Theme presets, colors, glass style, layout and language","Theme presets, colors, glass style, layout and language"
 "Theme, animated text and language","Theme, animated text and language"
 "Theme, colors, fonts, emoji and interface size","Theme, colors, fonts, emoji and interface size"
 There is no Lab change to undo.,There is no Lab change to undo.
@@ -3902,6 +3952,7 @@ Update,Update
 Update now,Update now
 Upload new gallery videos saved by TikTok XOR to an HTTPS folder. Temporary failures get two retries.,Upload new gallery videos saved by TikTok XOR to an HTTPS folder. Temporary failures get two retries.
 "Upload quality, frame rate and post scheduling","Upload quality, frame rate and post scheduling"
+"Upload quality, post scheduling, daily budgets and focus","Upload quality, post scheduling, daily budgets and focus"
 Upload to WebDAV,Upload to WebDAV
 "Use 0 for TikTok's size, or %1$d to %2$d. Applies to the next caption.","Use 0 for TikTok's size, or %1$d to %2$d. Applies to the next caption."
 "Use 0 for TikTok's size, or %1$d to %2$d. Sizes the author's name and the post date next to it, and keeps Android's font scaling.","Use 0 for TikTok's size, or %1$d to %2$d. Sizes the author's name and the post date next to it, and keeps Android's font scaling."
@@ -3933,6 +3984,7 @@ Use the video from your gallery to add it to your Story. Only streak days are re
 Use this date format everywhere,Use this date format everywhere
 Use this phone's own IDs,Use this phone's own IDs
 Use translation,Use translation
+Use translucent frosted glass cards and ambient glow. Turn off for a lighter flat look.,Use translucent frosted glass cards and ambient glow. Turn off for a lighter flat look.
 "Use up to 40 letters and numbers. Spaces, dots, dashes and brackets are fine too.","Use up to 40 letters and numbers. Spaces, dots, dashes and brackets are fine too."
 Use value,Use value
 Use your own offline videos limit,Use your own offline videos limit
@@ -3960,6 +4012,7 @@ Video (MP4),Video (MP4)
 Video ID,Video ID
 Video ID copied,Video ID copied
 Video and details saved to %1$s,Video and details saved to %1$s
+Video and interaction,Video and interaction
 Video bitrate limit,Video bitrate limit
 "Video controls, captions, display and gestures","Video controls, captions, display and gestures"
 Video destination,Video destination
@@ -3990,11 +4043,13 @@ Videos you watch show up here,Videos you watch show up here
 Viewer,Viewer
 "Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first.","Viewer, Privacy, Creator, Research or one of yours. Only its own settings change, and you see each change first."
 Viewers,Viewers
+Viewing Interface,Viewing Interface
 Viewing interface,Viewing interface
 Views an hour since posting: %1$s,Views an hour since posting: %1$s
 Views in the last day: %1$s,Views in the last day: %1$s
 Views range,Views range
 "Views: %1$s, likes: %2$s","Views: %1$s, likes: %2$s"
+Violet,Violet
 Visual search,Visual search
 Visual search on paused videos,Visual search on paused videos
 Volume,Volume

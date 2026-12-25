@@ -30,7 +30,6 @@ final class SettingsPageReset {
 
     /** Reset to defaults at the end of a page that has switches and choices of its own. */
     static Preference create(TikTokPreferenceFragment fragment, Section section) {
-        if (section == Section.DIAGNOSTICS || section == Section.BACKUP) return null;
         Context context = fragment.getActivity();
         Preference reset = new Preference(context);
         reset.setKey(RESET_PAGE_KEY);
@@ -52,8 +51,8 @@ final class SettingsPageReset {
      */
     static void reset(Activity activity, SettingsMenuPreference menu, Section section) {
         if (menu == null || activity == null) return;
-        boolean budgetHeld = section == Section.SCREEN_TIME && (SessionBudget.lockedToday()
-                || Settings.SESSION_BUDGET_WAIT_TO_LOOSEN.savedValue());
+        boolean budgetHeld = (section == Section.CREATION_FOCUS || section == Section.SCREEN_TIME)
+                && (SessionBudget.lockedToday() || Settings.SESSION_BUDGET_WAIT_TO_LOOSEN.savedValue());
         if (budgetHeld) {
             SettingsActionBanner.showNotice(activity, L10n.f(activity,
                     "Today's budget is locked. This can be changed again at %1$s.",

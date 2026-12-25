@@ -398,9 +398,25 @@ public class Settings extends BaseSettings {
      * The settings home shows its categories as a grid of tiles rather than rows on cards. Read
      * with savedValue() like the list view, and the list view wins while both are on.
      */
-    public static final BooleanSetting SETTINGS_CATEGORY_GRID = new BooleanSetting("settings_category_grid", FALSE);
+    public static final BooleanSetting SETTINGS_CATEGORY_GRID = new BooleanSetting("settings_category_grid", TRUE);
     public static final BooleanSetting SETTINGS_COMPACT_ROWS = new BooleanSetting("settings_compact_rows", FALSE);
     public static final BooleanSetting SETTINGS_MATERIAL_ICONS = new BooleanSetting("settings_material_icons", FALSE);
+    /**
+     * Dedicated Appearance design system preferences (preset, accent, surface style, glass,
+     * corner radius scale, and illustration size).
+     */
+    public static final StringSetting SETTINGS_APPEARANCE_PRESET =
+            new StringSetting("settings_appearance_preset", "obsidian_glass");
+    public static final StringSetting SETTINGS_ACCENT_COLOR =
+            new StringSetting("settings_accent_color", "preset");
+    public static final StringSetting SETTINGS_SURFACE_STYLE =
+            new StringSetting("settings_surface_style", "glass");
+    public static final BooleanSetting SETTINGS_GLASS_ENABLED =
+            new BooleanSetting("settings_glass_enabled", TRUE);
+    public static final StringSetting SETTINGS_CORNER_RADIUS =
+            new StringSetting("settings_corner_radius", "standard");
+    public static final StringSetting SETTINGS_ILLUSTRATION_SIZE =
+            new StringSetting("settings_illustration_size", "standard");
     /**
      * Every row on a settings page prints its description under its name, the old way, and the
      * "?" badges go (#676). Read as each row binds.
@@ -2961,6 +2977,10 @@ public class Settings extends BaseSettings {
                 // The settings screen still searches while paused. Answering the empty default
                 // hid the recent searches, and the next search saved itself over all of them.
                 RECENT_SETTINGS_SEARCHES,
+                SETTINGS_THEME, SETTINGS_CATEGORY_GRID, SETTINGS_AS_LIST, SETTINGS_COMPACT_ROWS,
+                SETTINGS_MATERIAL_ICONS, SETTINGS_DESCRIPTIONS_UNDER_TITLES,
+                SETTINGS_APPEARANCE_PRESET, SETTINGS_ACCENT_COLOR, SETTINGS_SURFACE_STYLE,
+                SETTINGS_GLASS_ENABLED, SETTINGS_CORNER_RADIUS, SETTINGS_ILLUSTRATION_SIZE,
                 // The budget's day is worked out from this hour. Paused, the budget counts
                 // nothing and holds nothing, but its record still has to name the right day.
                 SESSION_BUDGET_RESET_HOUR);

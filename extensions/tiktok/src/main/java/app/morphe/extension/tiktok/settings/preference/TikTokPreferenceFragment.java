@@ -160,45 +160,45 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
      * Downloads row promised quality and subtitles while its page said path and watermark.
      */
     enum Section {
-        FEED_FILTER("Feed filter", "Filter posts, creators, sounds, words and watched videos", SettingsMenuPreference.Icon.FILTER),
-        SEARCH_DISCOVERY("Search and discovery", "Search settings, Discover and search results", SettingsMenuPreference.Icon.SEARCH_DISCOVERY),
-        FEED_NAVIGATION("Tabs and navigation", "Arrange feed and bottom navigation tabs", SettingsMenuPreference.Icon.TABS),
-        VIEWING_INTERFACE("Viewing interface", "Video controls, captions, display and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
-        PLAYBACK("Playback and LIVE", "Player, speed, quality, auto-advance and LIVE", SettingsMenuPreference.Icon.PLAYBACK),
-        DOWNLOADS("Downloads and media", "Saved videos, photos, subtitles and offline files", SettingsMenuPreference.Icon.DOWNLOADS),
-        COMMENTS("Comments", "Translation, filters and comment controls", SettingsMenuPreference.Icon.COMMENTS),
-        INBOX("Inbox", "Choose which inbox rows and controls appear", SettingsMenuPreference.Icon.INBOX),
-        SHARE("Sharing", "Share sheet, reposts and sending controls", SettingsMenuPreference.Icon.SHARE),
-        PRIVACY("Privacy and protection", "App lock, tracking, access and link safety", SettingsMenuPreference.Icon.PRIVACY),
-        PROFILE_ACCOUNT("Profile and account", "Profile details, lists, history and counters", SettingsMenuPreference.Icon.PROFILE_ACCOUNT),
-        REGION("Region and connectivity", "Country, SIM, timezone and network proxy", SettingsMenuPreference.Icon.REGION),
-        COLORS_LANGUAGE("Colors and language", "Theme, colors, fonts, emoji and interface size", SettingsMenuPreference.Icon.PALETTE),
-        POSTING("Posting and creation", "Upload quality, frame rate and post scheduling", SettingsMenuPreference.Icon.POSTING),
-        SCREEN_TIME("Screen time and focus", "Daily budgets, reminders and feed limits", SettingsMenuPreference.Icon.SCREEN_TIME),
-        APP_DEVICE("App and device", "Device compatibility, system bars and app behavior", SettingsMenuPreference.Icon.APP_DEVICE),
-        DIAGNOSTICS("Performance and diagnostics", "Pause, performance, hook status and reports", SettingsMenuPreference.Icon.DIAGNOSTICS),
-        BACKUP("Backup and restore", "Export, import, reset and undo settings", SettingsMenuPreference.Icon.BACKUP),
+        FEED_FILTER("Feed & Filters", "Filter posts, creators, sounds, words and watched videos", SettingsMenuPreference.Icon.FILTER),
+        SEARCH_DISCOVERY("Search & Discovery", "Search settings, Discover and search results", SettingsMenuPreference.Icon.SEARCH_DISCOVERY),
+        NAVIGATION_VIEWING("Navigation & Viewing", "Tabs, bottom bar, video controls, captions and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
+        PLAYBACK("Playback & LIVE", "Player, speed, quality, auto-advance and LIVE", SettingsMenuPreference.Icon.PLAYBACK),
+        DOWNLOADS("Downloads & Media", "Saved videos, photos, subtitles and offline files", SettingsMenuPreference.Icon.DOWNLOADS),
+        SOCIAL_INTERACTIONS("Social Interactions", "Comments, inbox rows and sharing controls", SettingsMenuPreference.Icon.COMMENTS),
+        PRIVACY("Privacy & Security", "App lock, tracking, access and link safety", SettingsMenuPreference.Icon.PRIVACY),
+        PROFILE_ACCOUNT("Profile & Account", "Profile details, lists, history and counters", SettingsMenuPreference.Icon.PROFILE_ACCOUNT),
+        REGION("Region & Connectivity", "Country, SIM, timezone and network proxy", SettingsMenuPreference.Icon.REGION),
+        APPEARANCE("Appearance", "Theme presets, colors, glass style, layout and language", SettingsMenuPreference.Icon.PALETTE),
+        CREATION_FOCUS("Creation & Focus", "Upload quality, post scheduling, daily budgets and focus", SettingsMenuPreference.Icon.POSTING),
+        SYSTEM_MAINTENANCE("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.DIAGNOSTICS),
 
-        // Hidden route aliases retained for old restart markers and add-on callers.
-        INTERFACE("Viewing interface", "Video controls, captions, display and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
-        BEHAVIOR("App and device", "Device compatibility and app behavior", SettingsMenuPreference.Icon.APP_DEVICE),
-        LOOK("Colors and language", "Theme, colors, fonts and language", SettingsMenuPreference.Icon.PALETTE);
+        // Hidden route aliases retained for old restart markers, deep links, and add-on callers.
+        FEED_NAVIGATION("Navigation & Viewing", "Tabs, bottom bar, video controls, captions and gestures", SettingsMenuPreference.Icon.TABS),
+        VIEWING_INTERFACE("Navigation & Viewing", "Tabs, bottom bar, video controls, captions and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
+        COMMENTS("Social Interactions", "Comments, inbox rows and sharing controls", SettingsMenuPreference.Icon.COMMENTS),
+        INBOX("Social Interactions", "Comments, inbox rows and sharing controls", SettingsMenuPreference.Icon.INBOX),
+        SHARE("Social Interactions", "Comments, inbox rows and sharing controls", SettingsMenuPreference.Icon.SHARE),
+        COLORS_LANGUAGE("Appearance", "Theme presets, colors, glass style, layout and language", SettingsMenuPreference.Icon.PALETTE),
+        POSTING("Creation & Focus", "Upload quality, post scheduling, daily budgets and focus", SettingsMenuPreference.Icon.POSTING),
+        SCREEN_TIME("Creation & Focus", "Upload quality, post scheduling, daily budgets and focus", SettingsMenuPreference.Icon.SCREEN_TIME),
+        APP_DEVICE("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.APP_DEVICE),
+        DIAGNOSTICS("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.DIAGNOSTICS),
+        BACKUP("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.BACKUP),
+        INTERFACE("Navigation & Viewing", "Tabs, bottom bar, video controls, captions and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
+        BEHAVIOR("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.APP_DEVICE),
+        LOOK("Appearance", "Theme presets, colors, glass style, layout and language", SettingsMenuPreference.Icon.PALETTE);
 
         static final Section[] VISIBLE = {
-                FEED_FILTER, SEARCH_DISCOVERY, FEED_NAVIGATION, VIEWING_INTERFACE, PLAYBACK,
-                DOWNLOADS, COMMENTS, INBOX, SHARE, PRIVACY, PROFILE_ACCOUNT, REGION,
-                COLORS_LANGUAGE, POSTING, SCREEN_TIME, APP_DEVICE, DIAGNOSTICS, BACKUP
+                FEED_FILTER, SEARCH_DISCOVERY, NAVIGATION_VIEWING,
+                PLAYBACK, DOWNLOADS, SOCIAL_INTERACTIONS,
+                PRIVACY, PROFILE_ACCOUNT, REGION,
+                APPEARANCE, CREATION_FOCUS,
+                SYSTEM_MAINTENANCE
         };
 
         static Section resolve(String name) {
-            if ("INTERFACE".equals(name)) return VIEWING_INTERFACE;
-            if ("LOOK".equals(name)) return COLORS_LANGUAGE;
-            if ("BEHAVIOR".equals(name)) return APP_DEVICE;
-            try {
-                Section section = valueOf(name);
-                for (Section visible : VISIBLE) if (visible == section) return visible;
-            } catch (IllegalArgumentException | NullPointerException ignored) { }
-            return null;
+            return SettingsRegistry.resolveSection(name);
         }
 
         final String title;
@@ -1270,7 +1270,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
      */
     public static void openFeedScreenRow(String key) {
         TikTokPreferenceFragment open = active();
-        if (open != null) open.openSection(Section.VIEWING_INTERFACE, key, null);
+        if (open != null) open.openSection(Section.NAVIGATION_VIEWING, key, null);
     }
 
     /**
@@ -1345,6 +1345,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
 
     private void openSection(Section section, String targetKey, String targetMember) {
         if (section == null) return;
+        String subsectionTarget = targetKey == null ? SettingsRegistry.legacySubsectionKey(section.name()) : null;
         section = Section.resolve(section.name());
         if (section == null) return;
         closeSearch();
@@ -1352,7 +1353,10 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         updateUIToSettingValues();
         refreshRestartPending();
         SettingsMenuPreference menu = home.sectionMenus.get(section);
-        revealInline(targetKey == null && menu != null ? menu.getKey() : targetKey, targetMember);
+        String resolvedKey = targetKey != null ? targetKey
+                : subsectionTarget != null ? subsectionTarget
+                : menu != null ? menu.getKey() : null;
+        revealInline(resolvedKey, targetMember);
     }
 
     private void revealInline(String key, String member) {

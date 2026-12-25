@@ -916,7 +916,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int backgroundOn(boolean dark) {
-        return dark ? DARK_BACKGROUND : LIGHT_BACKGROUND;
+        return AppearanceConfig.background(dark);
     }
 
     public static @ColorInt int surface() {
@@ -924,7 +924,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int surfaceOn(boolean dark) {
-        return dark ? DARK_SURFACE : LIGHT_SURFACE;
+        return AppearanceConfig.surface(dark);
     }
 
     public static @ColorInt int liftedSurface() {
@@ -932,7 +932,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int liftedSurfaceOn(boolean dark) {
-        return dark ? DARK_SURFACE_LIFTED : LIGHT_SURFACE_LIFTED;
+        return AppearanceConfig.liftedSurface(dark);
     }
 
     public static @ColorInt int border() {
@@ -940,7 +940,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int borderOn(boolean dark) {
-        return dark ? DARK_BORDER : LIGHT_BORDER;
+        return AppearanceConfig.border(dark);
     }
 
     public static @ColorInt int divider() {
@@ -948,7 +948,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int dividerOn(boolean dark) {
-        return dark ? DARK_DIVIDER : LIGHT_DIVIDER;
+        return AppearanceConfig.divider(dark);
     }
 
     public static @ColorInt int textPrimary() {
@@ -956,7 +956,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int textPrimaryOn(boolean dark) {
-        return dark ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY;
+        return AppearanceConfig.textPrimary(dark);
     }
 
     public static @ColorInt int textSecondary() {
@@ -964,7 +964,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int textSecondaryOn(boolean dark) {
-        return dark ? DARK_TEXT_SECONDARY : LIGHT_TEXT_SECONDARY;
+        return AppearanceConfig.textSecondary(dark);
     }
 
     public static @ColorInt int textDisabled() {
@@ -977,7 +977,7 @@ public final class SettingsUi {
 
     /** The accent for a surface that worked out its own theme. */
     public static @ColorInt int accentOn(boolean dark) {
-        return dark ? ACCENT : LIGHT_ACCENT;
+        return AppearanceConfig.accent(dark);
     }
 
     public static @ColorInt int heading() {
@@ -985,7 +985,7 @@ public final class SettingsUi {
     }
 
     public static @ColorInt int headingOn(boolean dark) {
-        return dark ? DARK_HEADING : LIGHT_HEADING;
+        return AppearanceConfig.heading(dark);
     }
 
     public static @ColorInt int hint() {

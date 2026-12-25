@@ -77,24 +77,24 @@ public final class ScreenColors {
     public static final ScreenColors DARK = new ScreenColors(true);
     public static final ScreenColors LIGHT = new ScreenColors(false);
 
-    /** The colours to paint with now, read on each bind so a theme change shows on the next one. */
+    /** The colours to paint with now, read on each bind so a theme or preset change shows on the next one. */
     public static ScreenColors current() {
-        return SettingsUi.isDarkMode() ? DARK : LIGHT;
+        return new ScreenColors(SettingsUi.isDarkMode());
     }
 
     ScreenColors(boolean dark) {
         light = !dark;
         background = SettingsUi.backgroundOn(dark);
-        dialog = dark ? SettingsUi.DARK_DIALOG : SettingsUi.LIGHT_DIALOG;
+        dialog = SettingsUi.surfaceOn(dark);
         title = SettingsUi.textPrimaryOn(dark);
         summary = SettingsUi.textSecondaryOn(dark);
         hint = SettingsUi.hintOn(dark);
         heading = SettingsUi.headingOn(dark);
         accent = SettingsUi.accentOn(dark);
         switchOff = SettingsUi.switchOffOn(dark);
-        card = dark ? SettingsUi.DARK_CARD : SettingsUi.LIGHT_CARD;
+        card = SettingsUi.surfaceOn(dark);
         outline = SettingsUi.borderOn(dark);
-        iconSurface = dark ? SettingsUi.DARK_ICON_SURFACE : SettingsUi.LIGHT_ICON_SURFACE;
+        iconSurface = SettingsUi.liftedSurfaceOn(dark);
         onAccent = SettingsUi.onAccentOn(dark);
         error = dark ? SettingsUi.DARK_ERROR : SettingsUi.LIGHT_ERROR;
     }

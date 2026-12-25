@@ -230,48 +230,63 @@ public final class LiquidGlass {
             super.onBoundsChange(b);
             float w = Math.max(1f, b.width());
             float h = Math.max(1f, b.height());
+            AppearancePresets.Preset preset = AppearanceConfig.preset();
+            @ColorInt int baseBg = AppearanceConfig.background(dark);
+            int c1 = (preset.meshPrimary & 0x00FFFFFF);
+            int c2 = (preset.meshSecondary & 0x00FFFFFF);
+            int c3 = (preset.meshTertiary & 0x00FFFFFF);
+
+            if (!AppearanceConfig.isGlass()) {
+                basePaint.setShader(null);
+                basePaint.setColor(baseBg);
+                orb1.setShader(null); orb1.setColor(Color.TRANSPARENT);
+                orb2.setShader(null); orb2.setColor(Color.TRANSPARENT);
+                orb3.setShader(null); orb3.setColor(Color.TRANSPARENT);
+                orb4.setShader(null); orb4.setColor(Color.TRANSPARENT);
+                return;
+            }
 
             if (dark) {
                 basePaint.setShader(new LinearGradient(
                         0, b.top, w, b.bottom,
-                        new int[]{0xFF0D1120, 0xFF0A0E19, 0xFF0F1322},
+                        new int[]{baseBg, baseBg, baseBg},
                         null, Shader.TileMode.CLAMP));
                 orb1.setShader(new RadialGradient(
                         w * 0.14f, h * 0.16f, Math.max(w, h) * 0.58f,
-                        new int[]{0x664F7CFF, 0x244F7CFF, 0x004F7CFF},
+                        new int[]{0x58000000 | c1, 0x1E000000 | c1, c1},
                         new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                 orb2.setShader(new RadialGradient(
                         w * 0.88f, h * 0.28f, Math.max(w, h) * 0.54f,
-                        new int[]{0x5EFF5E62, 0x20FF5E62, 0x00FF5E62},
+                        new int[]{0x48000000 | c2, 0x18000000 | c2, c2},
                         new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
                 orb3.setShader(new RadialGradient(
                         w * 0.20f, h * 0.72f, Math.max(w, h) * 0.56f,
-                        new int[]{0x547C4DFF, 0x1E7C4DFF, 0x007C4DFF},
+                        new int[]{0x48000000 | c3, 0x18000000 | c3, c3},
                         new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                 orb4.setShader(new RadialGradient(
                         w * 0.84f, h * 0.84f, Math.max(w, h) * 0.50f,
-                        new int[]{0x4C00D2FF, 0x1800D2FF, 0x0000D2FF},
+                        new int[]{0x38000000 | c1, 0x12000000 | c1, c1},
                         new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
             } else {
                 basePaint.setShader(new LinearGradient(
                         0, b.top, w, b.bottom,
-                        new int[]{0xFFE6ECFC, 0xFFF1E9FA, 0xFFFCEDE7},
+                        new int[]{baseBg, baseBg, baseBg},
                         null, Shader.TileMode.CLAMP));
                 orb1.setShader(new RadialGradient(
                         w * 0.14f, h * 0.16f, Math.max(w, h) * 0.60f,
-                        new int[]{0x6E8EB0FF, 0x288EB0FF, 0x008EB0FF},
+                        new int[]{0x44000000 | c1, 0x18000000 | c1, c1},
                         new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
                 orb2.setShader(new RadialGradient(
                         w * 0.88f, h * 0.30f, Math.max(w, h) * 0.54f,
-                        new int[]{0x64FFA0A6, 0x24FFA0A6, 0x00FFA0A6},
+                        new int[]{0x3C000000 | c2, 0x14000000 | c2, c2},
                         new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                 orb3.setShader(new RadialGradient(
                         w * 0.24f, h * 0.74f, Math.max(w, h) * 0.56f,
-                        new int[]{0x5CBCA8FD, 0x20BCA8FD, 0x00BCA8FD},
+                        new int[]{0x38000000 | c3, 0x12000000 | c3, c3},
                         new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
                 orb4.setShader(new RadialGradient(
                         w * 0.84f, h * 0.88f, Math.max(w, h) * 0.50f,
-                        new int[]{0x557CE0FF, 0x1C7CE0FF, 0x007CE0FF},
+                        new int[]{0x30000000 | c1, 0x10000000 | c1, c1},
                         new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
             }
         }
@@ -337,6 +352,18 @@ public final class LiquidGlass {
             super.onBoundsChange(b);
             float w = Math.max(1f, b.width());
             float h = Math.max(1f, b.height());
+
+            if (!AppearanceConfig.isGlass()) {
+                fillPaint.setShader(null);
+                fillPaint.setColor(active
+                        ? AppearanceConfig.liftedSurface(dark)
+                        : elevated ? AppearanceConfig.liftedSurface(dark) : AppearanceConfig.surface(dark));
+                sheenPaint.setShader(null);
+                sheenPaint.setColor(Color.TRANSPARENT);
+                rimPaint.setShader(null);
+                rimPaint.setColor(active ? AppearanceConfig.accent(dark) : AppearanceConfig.border(dark));
+                return;
+            }
 
             if (dark) {
                 int topFill = active ? 0x3EFFFFFF : elevated ? 0x26FFFFFF : 0x1AFFFFFF;

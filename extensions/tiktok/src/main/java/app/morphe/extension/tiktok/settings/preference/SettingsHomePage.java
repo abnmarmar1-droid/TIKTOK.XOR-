@@ -60,15 +60,14 @@ final class SettingsHomePage {
         this.fragment = fragment;
     }
 
-    /** The five main groups, each with its own heading and category cards. */
+    /** The five main groups, each with its own heading and category cards (12 sections total). */
     private enum Group {
         CONTENT("Content and browsing", Section.FEED_FILTER, Section.SEARCH_DISCOVERY,
-                Section.FEED_NAVIGATION, Section.VIEWING_INTERFACE, Section.PLAYBACK),
-        MEDIA("Media and interaction", Section.DOWNLOADS, Section.COMMENTS, Section.INBOX, Section.SHARE),
+                Section.NAVIGATION_VIEWING),
+        MEDIA("Video and interaction", Section.PLAYBACK, Section.DOWNLOADS, Section.SOCIAL_INTERACTIONS),
         ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT, Section.REGION),
-        CUSTOMIZATION("App customization and control", Section.COLORS_LANGUAGE, Section.POSTING,
-                Section.SCREEN_TIME),
-        SYSTEM("System and maintenance", Section.APP_DEVICE, Section.DIAGNOSTICS, Section.BACKUP);
+        CUSTOMIZATION("Customization and control", Section.APPEARANCE, Section.CREATION_FOCUS),
+        SYSTEM("System and maintenance", Section.SYSTEM_MAINTENANCE);
 
         final String title;
         final Section[] sections;
@@ -111,17 +110,6 @@ final class SettingsHomePage {
         // Right under the search, shown only while a page is open: Search, then the chips.
         chipsRow = new CategoryStrip.Row(context, () -> chips(fragment.getActivity(), fragment.currentPage()));
         screen.addPreference(chipsRow);
-        viewToggle = new SettingsViewTogglePreference(context, preference -> {
-            fragment.toggleListView();
-            return true;
-        });
-        screen.addPreference(viewToggle);
-        gridToggle = new SettingsViewTogglePreference(context, SettingsViewTogglePreference.Kind.GRID,
-                preference -> {
-                    toggleGrid();
-                    return true;
-                });
-        if (!settingsAsList()) screen.addPreference(gridToggle);
         groupLabels.clear();
         categoryGrid = new CategoryGrid(context, this::gridGroups);
         // Right before the groups, which it stands in for while the grid is picked.
@@ -144,12 +132,12 @@ final class SettingsHomePage {
         reportRow.setOrder(30_000);
         supportRow = addSupport(screen);
         supportRow.setOrder(30_010);
-        // Pause and the looks are on their pages, built now so the rows are always there to find.
-        SettingsMenuPreference diagnostics = sectionMenus.get(Section.DIAGNOSTICS);
-        if (diagnostics != null) {
+        // Pause and Diagnostics live under System & Maintenance, built now so search and status find them.
+        SettingsMenuPreference systemMenu = sectionMenus.get(Section.SYSTEM_MAINTENANCE);
+        if (systemMenu != null) {
             Preference pause = PauseAndDiagnosticsPage.pauseRow(context);
-            pause.setOrder(-1);
-            diagnostics.addPreference(pause);
+            pause.setOrder(Integer.MAX_VALUE - 10);
+            systemMenu.addPreference(pause);
         }
     }
 
@@ -175,8 +163,7 @@ final class SettingsHomePage {
 
     /** Where a card ends early on the main page: each row of its last part is a card of its own. */
     boolean startsCard(Object item, Preference resetRow) {
-        // The two view switches share a small card: the list switch starts it, the grid one joins.
-        return item != null && (item == reportRow || item == viewToggle
+        return item != null && (item == reportRow
                 || item == supportRow || item == resetRow);
     }
 
@@ -385,27 +372,77 @@ final class SettingsHomePage {
     }
 
     void expandSection(Section section) {
+        section = Section.resolve(section == null ? null : section.name());
+        if (section == null) return;
         SettingsMenuPreference menu = sectionMenus.get(section);
         if (menu == null) return;
         if (builtSections.add(section)) {
-            PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(fragment.getActivity());
-            PreferenceCategory category = fragment.pages.createCategory(fragment.getActivity(), scratch, section);
+            if (section == Section.SYSTEM_MAINTENANCE) {
+                Preference existingPause = menu.findPreference(app.morphe.extension.shared.settings.BaseSettings.PAUSED.key);
+                if (existingPause != null) menu.removePreference(existingPause);
+            }
+            Context context = fragment.getActivity();
+            List<SectionQuickJumpPreference.Target> quickTargets = quickJumpTargets(section);
+            if (!quickTargets.isEmpty()) {
+                SectionQuickJumpPreference jump = new SectionQuickJumpPreference(context, quickTargets,
+                        headingKey -> {
+                            android.view.View view = fragment.getView();
+                            android.widget.ListView list = view == null ? null : view.findViewById(android.R.id.list);
+                            if (list != null) SettingsPageList.scrollToPreference(list, headingKey);
+                        });
+                jump.setOrder(0);
+                menu.addPreference(jump);
+            }
+            PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
+            PreferenceCategory category = fragment.pages.createCategory(context, scratch, section);
             if (category != null) {
                 while (category.getPreferenceCount() > 0) {
                     Preference child = category.getPreference(0);
                     category.removePreference(child);
-                    child.setOrder(menu.getPreferenceCount());
+                    child.setOrder(menu.getPreferenceCount() + 10);
                     menu.addPreference(child);
                 }
                 scratch.removePreference(category);
             }
-            if (section == Section.BACKUP) {
-                BackupAndRestorePage.addTo(fragment, menu);
+            if (section == Section.SYSTEM_MAINTENANCE) {
+                SectionHeadingPreference backupHeading = new SectionHeadingPreference(context, "Backup & Restore");
+                backupHeading.setKey(SettingsRegistry.SUB_BACKUP);
+                backupHeading.setOrder(menu.getPreferenceCount() + 10);
+                menu.addPreference(backupHeading);
+                PreferenceScreen backupScratch = fragment.getPreferenceManager().createPreferenceScreen(context);
+                BackupAndRestorePage.addActions(fragment, backupScratch);
+                while (backupScratch.getPreferenceCount() > 0) {
+                    Preference child = backupScratch.getPreference(0);
+                    backupScratch.removePreference(child);
+                    child.setOrder(menu.getPreferenceCount() + 10);
+                    menu.addPreference(child);
+                }
             }
         }
         // Each time it opens: a row a section adds while it's closed gets its icon too.
         markRows(menu, SettingsIcons.forMenu(section.icon));
         menu.setExpanded(true);
+    }
+
+    private static List<SectionQuickJumpPreference.Target> quickJumpTargets(Section section) {
+        List<SectionQuickJumpPreference.Target> targets = new ArrayList<>();
+        if (section == Section.NAVIGATION_VIEWING) {
+            targets.add(new SectionQuickJumpPreference.Target("Tabs & Navigation", SettingsRegistry.SUB_TABS_NAVIGATION));
+            targets.add(new SectionQuickJumpPreference.Target("Viewing Interface", SettingsRegistry.SUB_VIEWING_INTERFACE));
+        } else if (section == Section.SOCIAL_INTERACTIONS) {
+            targets.add(new SectionQuickJumpPreference.Target("Comments", SettingsRegistry.SUB_COMMENTS));
+            targets.add(new SectionQuickJumpPreference.Target("Inbox", SettingsRegistry.SUB_INBOX));
+            targets.add(new SectionQuickJumpPreference.Target("Sharing", SettingsRegistry.SUB_SHARING));
+        } else if (section == Section.CREATION_FOCUS) {
+            targets.add(new SectionQuickJumpPreference.Target("Creation & Posting", SettingsRegistry.SUB_CREATION_POSTING));
+            targets.add(new SectionQuickJumpPreference.Target("Screen Time & Focus", SettingsRegistry.SUB_SCREEN_TIME));
+        } else if (section == Section.SYSTEM_MAINTENANCE) {
+            targets.add(new SectionQuickJumpPreference.Target("App & Device", SettingsRegistry.SUB_APP_DEVICE));
+            targets.add(new SectionQuickJumpPreference.Target("Performance", SettingsRegistry.SUB_PERFORMANCE));
+            targets.add(new SectionQuickJumpPreference.Target("Diagnostics", SettingsRegistry.SUB_DIAGNOSTICS));
+            targets.add(new SectionQuickJumpPreference.Target("Backup & Restore", SettingsRegistry.SUB_BACKUP));
+        }
+        return targets;
     }
 
     ArrayList<String> expandedGroups() {
@@ -419,58 +456,39 @@ final class SettingsHomePage {
 
     /** Its tile's colour, from the palette every Hush package shares (HushGram's CategoryTiles). */
     private static int tile(Section section) {
-        switch (section) {
+        Section canonical = Section.resolve(section.name());
+        if (canonical == null) return CategoryTiles.INDIGO;
+        switch (canonical) {
             case FEED_FILTER: return CategoryTiles.FILTER;
             case SEARCH_DISCOVERY: return CategoryTiles.DISCOVERY;
-            case FEED_NAVIGATION: return CategoryTiles.NAVIGATION;
-            case VIEWING_INTERFACE: case INTERFACE: return CategoryTiles.VIEWING;
+            case NAVIGATION_VIEWING: return CategoryTiles.VIEWING;
             case PLAYBACK: return CategoryTiles.PLAYER;
             case DOWNLOADS: return CategoryTiles.DOWNLOAD;
-            case COMMENTS: return CategoryTiles.COMMENT;
-            case INBOX: return CategoryTiles.INBOX;
-            case SHARE: return CategoryTiles.SHARING;
+            case SOCIAL_INTERACTIONS: return CategoryTiles.COMMENT;
             case PRIVACY: return CategoryTiles.PRIVACY;
             case PROFILE_ACCOUNT: return CategoryTiles.PROFILE;
             case REGION: return CategoryTiles.CONNECTIVITY;
-            case COLORS_LANGUAGE: case LOOK: return CategoryTiles.COLORS;
-            case POSTING: return CategoryTiles.POSTING;
-            case SCREEN_TIME: return CategoryTiles.SCREEN_TIME;
-            case APP_DEVICE: case BEHAVIOR: return CategoryTiles.DEVICE;
-            case DIAGNOSTICS: return CategoryTiles.DIAGNOSTICS;
-            case BACKUP: return CategoryTiles.ARCHIVE;
+            case APPEARANCE: return CategoryTiles.COLORS;
+            case CREATION_FOCUS: return CategoryTiles.POSTING;
+            case SYSTEM_MAINTENANCE: return CategoryTiles.DIAGNOSTICS;
             default: return CategoryTiles.INDIGO;
         }
     }
 
     static String sectionKey(Section section) {
-        // The three pre-redesign destinations keep their route IDs for add-ons and saved markers.
-        if (section == Section.VIEWING_INTERFACE) return "section_interface";
-        if (section == Section.APP_DEVICE) return "section_behavior";
-        if (section == Section.COLORS_LANGUAGE) return "section_look";
-        return "section_" + section.name().toLowerCase(java.util.Locale.ROOT);
+        return SettingsRegistry.canonicalSectionKey(section);
     }
 
     void hideSearchControls(PreferenceScreen screen) {
         screen.removePreference(searchEntry);
-        // The results come right under the field, and the view a tap gives means nothing there.
-        if (viewToggle != null) screen.removePreference(viewToggle);
-        if (gridToggle != null) screen.removePreference(gridToggle);
     }
 
     void restoreSearchControls(PreferenceScreen screen) {
         screen.addPreference(searchEntry);
-        if (viewToggle != null) screen.addPreference(viewToggle);
-        if (gridToggle != null && !settingsAsList()) screen.addPreference(gridToggle);
     }
 
     void refreshViewToggles(boolean list) {
-        if (viewToggle != null) viewToggle.refresh();
-        PreferenceScreen screen = fragment.getPreferenceScreen();
-        if (gridToggle != null && screen != null) {
-            if (list) screen.removePreference(gridToggle);
-            else if (screen.findPreference(SettingsViewTogglePreference.GRID_KEY) == null) screen.addPreference(gridToggle);
-            gridToggle.refresh();
-        }
+        if (categoryGrid != null) categoryGrid.refresh();
     }
 
     boolean showsRow(Object item, Section page, SettingsListAdapter adapter) {

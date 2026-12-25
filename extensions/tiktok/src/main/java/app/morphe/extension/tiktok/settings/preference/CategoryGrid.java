@@ -160,19 +160,19 @@ final class CategoryGrid extends Preference {
         tile.setMinimumHeight(SettingsUi.dp(context, 64));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setBackground(LiquidGlass.frostedInteractive(context, 24));
+        boolean isAppearance = "section_appearance".equals(category.getKey());
+        float radius = AppearanceConfig.tileRadiusDp();
+        tile.setBackground(isAppearance
+                ? LiquidGlass.lensPill(context, radius, dark)
+                : LiquidGlass.frostedInteractive(context, radius));
 
-        int bubbleColor = category.pageColor() != 0 ? category.pageColor() : LiquidGlass.LENS_BLUE_DARK;
+        TikTokPreferenceFragment.Section resolved = SettingsRegistry.resolveSection(category.getKey());
         ImageView glyph = new ImageView(context);
-        glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(iconColors(dark));
-        int inset = SettingsUi.dp(context, 8);
-        glyph.setPadding(inset, inset, inset, inset);
-        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, bubbleRadius(category.menuIcon())));
+        glyph.setImageDrawable(SectionIllustrations.create(context, SectionIllustrations.forSection(resolved)));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, 36);
+        int size = SettingsUi.dp(context, Math.max(36, AppearanceConfig.illustrationDp() - 4));
         tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
@@ -210,19 +210,19 @@ final class CategoryGrid extends Preference {
         tile.setMinimumHeight(SettingsUi.dp(context, 150));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setBackground(LiquidGlass.frostedInteractive(context, 26));
+        boolean isAppearance = "section_appearance".equals(category.getKey());
+        float radius = AppearanceConfig.tileRadiusDp();
+        tile.setBackground(isAppearance
+                ? LiquidGlass.lensPill(context, radius, dark)
+                : LiquidGlass.frostedInteractive(context, radius));
 
-        int bubbleColor = category.pageColor() != 0 ? category.pageColor() : LiquidGlass.LENS_BLUE_DARK;
+        TikTokPreferenceFragment.Section resolved = SettingsRegistry.resolveSection(category.getKey());
         ImageView glyph = new ImageView(context);
-        glyph.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, category.menuIcon()));
-        glyph.setImageTintList(iconColors(dark));
-        int inset = SettingsUi.dp(context, 9);
-        glyph.setPadding(inset, inset, inset, inset);
-        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, bubbleRadius(category.menuIcon())));
+        glyph.setImageDrawable(SectionIllustrations.create(context, SectionIllustrations.forSection(resolved)));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, 40);
+        int size = SettingsUi.dp(context, AppearanceConfig.illustrationDp());
         tile.addView(glyph, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
@@ -276,7 +276,7 @@ final class CategoryGrid extends Preference {
         summary.setTextColor(dark ? 0xFFB8C0D4 : 0xFF596273);
         summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summary.setGravity(gravity);
-        summary.setMaxLines(3);
+        summary.setMaxLines(1);
         summary.setEllipsize(TextUtils.TruncateAt.END);
         summary.setDuplicateParentStateEnabled(true);
         return summary;

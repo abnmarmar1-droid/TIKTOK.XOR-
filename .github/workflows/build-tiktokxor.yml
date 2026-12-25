@@ -4,9 +4,14 @@ name: Build TikTok XOR
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
+      - feature/**
+      - codex/**
 
 permissions:
   contents: read
@@ -34,13 +39,29 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Check whitespace and diff hygiene
+        run: git diff --check
+
+      - name: Run TikTok extension unit tests
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :extensions:tiktok:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build TikTok XOR
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x ./gradlew
           ./gradlew :patches:buildAndroid --no-daemon --stacktrace
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-extension-test-reports
+          path: extensions/tiktok/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload build files
         uses: actions/upload-artifact@v4

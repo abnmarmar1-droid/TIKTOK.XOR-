@@ -93,11 +93,11 @@ public class SettingsRedesignTest {
                 Preference row = screen.getPreference(index);
                 if (row instanceof SectionHeadingPreference) groups.add(String.valueOf(row.getTitle()));
             }
-            assertEquals(Arrays.asList("Content and browsing", "Media and interaction", "Account and privacy",
-                    "App customization and control", "System and maintenance"), groups);
-            assertEquals("Colors and language", String.valueOf(home.findPreference("section_look").getTitle()));
-            assertEquals("Performance and diagnostics",
-                    String.valueOf(home.findPreference("section_diagnostics").getTitle()));
+            assertEquals(Arrays.asList("Content and browsing", "Video and interaction", "Account and privacy",
+                    "Customization and control", "System and maintenance"), groups);
+            assertEquals("Appearance", String.valueOf(home.findPreference("section_appearance").getTitle()));
+            assertEquals("System & Maintenance",
+                    String.valueOf(home.findPreference("section_system_maintenance").getTitle()));
             ListView list = list(home);
             int report = positionOf(list, "action_report_problem");
             int support = positionOf(list, "action_support_tiktokxor");
@@ -108,7 +108,7 @@ public class SettingsRedesignTest {
             assertNull("the suspended-account shortcut stayed on the main page", home.findPreference("tiktokxor_suspended"));
             assertNull("About TikTok XOR stayed on the main page", home.findPreference("hub_about"));
             assertNull("Feature Gate Lab stayed on the main page", home.findPreference("action_feature_gate_lab"));
-            assertNotNull("backup and restore isn't a real section", home.findPreference("section_backup"));
+            assertNotNull("System & Maintenance isn't a real section", home.findPreference("section_system_maintenance"));
         }
     }
 
