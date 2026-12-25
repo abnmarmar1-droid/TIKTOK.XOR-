@@ -213,8 +213,10 @@ public class SettingsRedesignTest {
             activity.getFragmentManager().executePendingTransactions();
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertFalse("Back on a page left settings", activity.isFinishing());
-            assertTrue("Back didn't bring the categories back", positionOf(list, "section_playback") >= 0
-                    && positionOf(list, "section_downloads") >= 0);
+            assertTrue("Back didn't bring the categories back",
+                    positionOf(list, "tiktokxor_category_grid") >= 0
+                            || (positionOf(list, "section_playback") >= 0
+                                    && positionOf(list, "section_downloads") >= 0));
             assertEquals(-1, positionOf(list, "download_video_quality"));
             assertNull("chips stayed on the main page", home.getView().findViewWithTag("tiktokxor_category_strip"));
         }
@@ -274,7 +276,7 @@ public class SettingsRedesignTest {
             Activity activity = owner.get();
             Utils.setContext(activity);
             Settings.FOLDABLE_SPLIT_VIEW.save(false);
-            TikTokPreferenceFragment page = attach(activity, "BEHAVIOR");
+            TikTokPreferenceFragment page = attach(activity, "NAVIGATION_VIEWING");
             ((TwoStatePreference) page.findPreference(Settings.FOLDABLE_SPLIT_VIEW.key)).setChecked(true);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             ListView list = list(page);
