@@ -167,6 +167,11 @@ public class SettingsRedesignTest {
             assertNotNull("the marked switch has no mark", icon == null ? null : icon.getDrawable());
             assertEquals(View.VISIBLE, icon.getVisibility());
 
+            Preference plainRow = page.findPreference("tier_toggle_advanced");
+            if (plainRow != null && plainRow.getOnPreferenceClickListener() != null) {
+                plainRow.getOnPreferenceClickListener().onPreferenceClick(plainRow);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+            }
             View plain = rendered(list, positionOf(list, Settings.HIDE_VPN.key));
             TextView plainSummary = plain.findViewById(android.R.id.summary);
             assertFalse("Hide a VPN connection got the line TikTok-visible switches carry",
@@ -386,6 +391,11 @@ public class SettingsRedesignTest {
             assertNotNull(pinned);
             assertEquals("a pinned copy shows while the chips are in sight", 0, pinned.getChildCount());
 
+            Preference moreToggle = page.findPreference("tier_toggle_more_options");
+            if (moreToggle != null && moreToggle.getOnPreferenceClickListener() != null) {
+                moreToggle.getOnPreferenceClickListener().onPreferenceClick(moreToggle);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+            }
             rendered(list, list.getAdapter().getCount() - 1);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue("the chips scrolled away and nothing pinned them", pinned.getChildCount() > 0);
