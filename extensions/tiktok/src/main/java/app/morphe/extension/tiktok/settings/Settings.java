@@ -418,6 +418,12 @@ public class Settings extends BaseSettings {
     public static final StringSetting SETTINGS_ILLUSTRATION_SIZE =
             new StringSetting("settings_illustration_size", "standard");
     /**
+     * One-time versioned marker for the safe first-run UI defaults initializer.
+     * Kept when paused and excluded from backups so updates never re-apply defaults.
+     */
+    public static final BooleanSetting SETTINGS_SIMPLIFICATION_DEFAULTS_V1_APPLIED =
+            new BooleanSetting("settings_simplification_defaults_v1_applied", FALSE, false, false);
+    /**
      * Every row on a settings page prints its description under its name, the old way, and the
      * "?" badges go (#676). Read as each row binds.
      */
@@ -2981,6 +2987,7 @@ public class Settings extends BaseSettings {
                 SETTINGS_MATERIAL_ICONS, SETTINGS_DESCRIPTIONS_UNDER_TITLES,
                 SETTINGS_APPEARANCE_PRESET, SETTINGS_ACCENT_COLOR, SETTINGS_SURFACE_STYLE,
                 SETTINGS_GLASS_ENABLED, SETTINGS_CORNER_RADIUS, SETTINGS_ILLUSTRATION_SIZE,
+                SETTINGS_SIMPLIFICATION_DEFAULTS_V1_APPLIED,
                 // The budget's day is worked out from this hour. Paused, the budget counts
                 // nothing and holds nothing, but its record still has to name the right day.
                 SESSION_BUDGET_RESET_HOUR);

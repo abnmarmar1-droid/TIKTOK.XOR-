@@ -159,10 +159,8 @@ public final class SettingsVisibilityPolicy {
         return !Objects.equals(setting.savedValue(), setting.defaultValue);
     }
 
-    /** Human-readable search path combining section name and visibility tier. */
+    /** Human-readable search path: V2 shows all retained settings directly in their section. */
     public static String searchPath(String sectionTitle, @Nullable String key) {
-        Tier tier = tierOf(key);
-        if (tier == Tier.RECOMMENDED) return sectionTitle;
-        return sectionTitle + " → " + tier.label;
+        return sectionTitle;
     }
 }

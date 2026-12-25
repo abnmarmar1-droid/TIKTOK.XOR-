@@ -61,8 +61,6 @@ final class SettingsRegistry {
                 return Section.PRIVACY;
             case "PROFILE_ACCOUNT":
                 return Section.PROFILE_ACCOUNT;
-            case "REGION":
-                return Section.REGION;
             case "APPEARANCE":
             case "COLORS_LANGUAGE":
             case "LOOK":
@@ -71,12 +69,15 @@ final class SettingsRegistry {
             case "POSTING":
             case "SCREEN_TIME":
                 return Section.CREATION_FOCUS;
+            case "BACKUP":
+                return Section.BACKUP;
+            // Technical, maintenance, diagnostics, and region/SIM-spoofing routes are removed
+            // from normal user navigation and fall back safely to the home page (never empty).
+            case "REGION":
             case "SYSTEM_MAINTENANCE":
             case "APP_DEVICE":
             case "BEHAVIOR":
             case "DIAGNOSTICS":
-            case "BACKUP":
-                return Section.SYSTEM_MAINTENANCE;
             default:
                 return null;
         }

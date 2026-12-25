@@ -175,6 +175,12 @@ final class SettingsPageIndex {
         List<SearchResult> results = new ArrayList<>();
         PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(context);
         for (Section section : Section.VISIBLE) {
+            if (section == Section.BACKUP) {
+                PreferenceScreen backupRows = fragment.getPreferenceManager().createPreferenceScreen(context);
+                BackupAndRestorePage.addActions(fragment, backupRows);
+                indexRows(results, backupRows, section, L10n.t(context, section.title));
+                continue;
+            }
             PreferenceCategory category = createCategory(context, scratch, section);
             if (category == null) {
                 continue;
@@ -182,39 +188,7 @@ final class SettingsPageIndex {
             String categoryTitle = String.valueOf(category.getTitle());
             indexRows(results, category, section, categoryTitle);
             scratch.removePreference(category);
-            if (section == Section.SYSTEM_MAINTENANCE) {
-                PreferenceScreen backupRows = fragment.getPreferenceManager().createPreferenceScreen(context);
-                BackupAndRestorePage.addActions(fragment, backupRows);
-                indexRows(results, backupRows, section, categoryTitle);
-            }
         }
-        // These two external actions remain on the home page.
-        String homeTitle = "TikTok XOR";
-        // Pause TikTok XOR is what a reader asking whether a problem is TikTok XOR's searches for.
-        results.add(new SearchResult(
-                Section.SYSTEM_MAINTENANCE,
-                BaseSettings.PAUSED.key,
-                L10n.t(context, "Pause TikTok XOR"),
-                L10n.t(context, PauseAndDiagnosticsPage.PAUSE_SUMMARY),
-                L10n.t(context, Section.SYSTEM_MAINTENANCE.title)
-        ));
-        // Report and Support remain directly accessible and searchable.
-        results.add(new SearchResult(
-                null,
-                TikTokPreferenceFragment.REPORT_PROBLEM_KEY,
-                L10n.t(context, "Report a problem"),
-                L10n.t(context, SettingsHomePage.REPORT_SUMMARY),
-                homeTitle,
-                L10n.t(context, "bug issue broken crash")
-        ));
-        results.add(new SearchResult(
-                null,
-                TikTokPreferenceFragment.SUPPORT_KEY,
-                L10n.t(context, "Support"),
-                "",
-                homeTitle,
-                "Ko-fi " + L10n.t(context, "buy me a coffee donate donation")
-        ));
         return results;
     }
 
@@ -423,12 +397,11 @@ final class SettingsPageIndex {
                 return PrivacyPreferenceCategory.isAvailable()
                         || ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PRIVACY);
             case PROFILE_ACCOUNT: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.PROFILE);
-            case REGION: return SimSpoofPreferenceCategory.isAvailable();
             case APPEARANCE: return true;
             case CREATION_FOCUS:
                 return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.POSTING)
                         || ScreenTimePreferenceCategory.isAvailable();
-            case SYSTEM_MAINTENANCE: return true;
+            case BACKUP: return true;
             default: return false;
         }
     }

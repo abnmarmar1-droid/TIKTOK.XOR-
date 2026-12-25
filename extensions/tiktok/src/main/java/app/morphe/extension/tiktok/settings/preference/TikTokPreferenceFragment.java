@@ -184,7 +184,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         SCREEN_TIME("Creation & Focus", "Upload quality, post scheduling, daily budgets and focus", SettingsMenuPreference.Icon.SCREEN_TIME),
         APP_DEVICE("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.APP_DEVICE),
         DIAGNOSTICS("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.DIAGNOSTICS),
-        BACKUP("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.BACKUP),
+        BACKUP("Backup & Restore", "Export, import, reset and undo settings", SettingsMenuPreference.Icon.BACKUP),
         INTERFACE("Navigation & Viewing", "Tabs, bottom bar, video controls, captions and gestures", SettingsMenuPreference.Icon.VIEWING_INTERFACE),
         BEHAVIOR("System & Maintenance", "Device behavior, performance, diagnostics and backup", SettingsMenuPreference.Icon.APP_DEVICE),
         LOOK("Appearance", "Theme presets, colors, glass style, layout and language", SettingsMenuPreference.Icon.PALETTE);
@@ -192,9 +192,8 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         static final Section[] VISIBLE = {
                 FEED_FILTER, SEARCH_DISCOVERY, NAVIGATION_VIEWING,
                 PLAYBACK, DOWNLOADS, SOCIAL_INTERACTIONS,
-                PRIVACY, PROFILE_ACCOUNT, REGION,
-                APPEARANCE, CREATION_FOCUS,
-                SYSTEM_MAINTENANCE
+                PRIVACY, PROFILE_ACCOUNT,
+                APPEARANCE, CREATION_FOCUS, BACKUP
         };
 
         static Section resolve(String name) {
@@ -1350,7 +1349,6 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         if (section == null) return;
         closeSearch();
         openPage(section);
-        if (targetKey != null) home.expandTierFor(section, targetKey);
         updateUIToSettingValues();
         refreshRestartPending();
         SettingsMenuPreference menu = home.sectionMenus.get(section);

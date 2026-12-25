@@ -48,14 +48,8 @@ final class SettingsHomePage {
     private final List<Preference> groupLabels = new ArrayList<>();
     final java.util.Map<Section, SettingsMenuPreference> sectionMenus =
             new java.util.EnumMap<>(Section.class);
-    /** Sections whose rows are built: each the first time it opens, Pause and the looks with the main page. */
+    /** Sections whose rows are built: each the first time it opens. */
     private final java.util.Set<Section> builtSections = java.util.EnumSet.noneOf(Section.class);
-    /** Tracks which visibility tiers are expanded inside each section (e.g. "FEED_FILTER:ADVANCED"). */
-    private final java.util.Set<String> expandedTiers = new java.util.HashSet<>();
-    /** Maps a preference instance inside a section to its tier so showsRow() is O(1). */
-    private final java.util.Map<Preference, SettingsVisibilityPolicy.Tier> rowTiers = new java.util.IdentityHashMap<>();
-    /** The tier toggle rows added to each section so search/deep-link auto-expansion can flip them. */
-    private final java.util.Map<String, SectionTierTogglePreference> tierToggles = new java.util.HashMap<>();
     /** The page's chips as a row of the list, under Search. */
     CategoryStrip.Row chipsRow;
     private RiskNoticePreference riskNotice;
@@ -66,14 +60,14 @@ final class SettingsHomePage {
         this.fragment = fragment;
     }
 
-    /** The five main groups, each with its own heading and category cards (12 sections total). */
+    /** Four clean groups containing only real, everyday user-facing categories. */
     private enum Group {
         CONTENT("Content and browsing", Section.FEED_FILTER, Section.SEARCH_DISCOVERY,
                 Section.NAVIGATION_VIEWING),
         MEDIA("Video and interaction", Section.PLAYBACK, Section.DOWNLOADS, Section.SOCIAL_INTERACTIONS),
-        ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT, Section.REGION),
-        CUSTOMIZATION("Customization and control", Section.APPEARANCE, Section.CREATION_FOCUS),
-        SYSTEM("System and maintenance", Section.SYSTEM_MAINTENANCE);
+        ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT),
+        CUSTOMIZATION("Customization and control", Section.APPEARANCE, Section.CREATION_FOCUS,
+                Section.BACKUP);
 
         final String title;
         final Section[] sections;
@@ -85,25 +79,19 @@ final class SettingsHomePage {
     }
 
     /**
-     * The main page, in the order every Hush package's settings share (HushGram's SettingsDialog):
-     * the header, the risk notice until Got it, Search, the state card, five groups of categories,
-     * then Report a problem and Support. Backup actions live only on Backup and restore.
+     * Simplified home page: header, search, and the retained user-facing categories only.
+     * No status card, no risk notice, no Report/Support clutter, no diagnostics/maintenance dashboard.
      */
     void build(Context context, PreferenceScreen screen) {
+        FirstRunSafeDefaults.applyIfNeeded();
         sectionMenus.clear();
         builtSections.clear();
-        expandedTiers.clear();
-        rowTiers.clear();
-        tierToggles.clear();
+        riskNotice = null;
+        reportRow = null;
+        supportRow = null;
         pageHeader = new SettingsHeader(context);
         pageHeader.setOrder(-1000);
         screen.addPreference(pageHeader);
-        riskNotice = null;
-        if (!Settings.RISK_NOTICE_DISMISSED.savedValue()) {
-            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice, this::showTikTokSees,
-                    this::turnOffTikTokSees);
-            screen.addPreference(riskNotice);
-        }
         searchEntry = new SettingsSearchEntryPreference(context, preference -> {
             fragment.openSearch();
             return true;
@@ -111,11 +99,6 @@ final class SettingsHomePage {
         searchEntry.setKey("action_search_settings");
         searchEntry.setOrder(-900);
         screen.addPreference(searchEntry);
-        SettingsStatusPreference status = new SettingsStatusPreference(context,
-                () -> fragment.openSection(Section.DIAGNOSTICS));
-        status.setTurnBackOnAction(fragment::turnTikTokXorBackOn);
-        status.setOrder(-850);
-        screen.addPreference(status);
         // Right under the search, shown only while a page is open: Search, then the chips.
         chipsRow = new CategoryStrip.Row(context, () -> chips(fragment.getActivity(), fragment.currentPage()));
         screen.addPreference(chipsRow);
@@ -136,17 +119,6 @@ final class SettingsHomePage {
             screen.addPreference(label);
             groupLabels.add(label);
             for (Section section : sections) addMenu(screen, section).setOrder(order++);
-        }
-        reportRow = addReportProblem(screen);
-        reportRow.setOrder(30_000);
-        supportRow = addSupport(screen);
-        supportRow.setOrder(30_010);
-        // Pause and Diagnostics live under System & Maintenance, built now so search and status find them.
-        SettingsMenuPreference systemMenu = sectionMenus.get(Section.SYSTEM_MAINTENANCE);
-        if (systemMenu != null) {
-            Preference pause = PauseAndDiagnosticsPage.pauseRow(context);
-            pause.setOrder(Integer.MAX_VALUE - 10);
-            systemMenu.addPreference(pause);
         }
     }
 
@@ -413,109 +385,13 @@ final class SettingsHomePage {
                 }
                 scratch.removePreference(category);
             }
-            if (section == Section.SYSTEM_MAINTENANCE) {
-                SectionHeadingPreference backupHeading = new SectionHeadingPreference(context, "Backup & Restore");
-                backupHeading.setKey(SettingsRegistry.SUB_BACKUP);
-                backupHeading.setOrder(menu.getPreferenceCount() + 10);
-                menu.addPreference(backupHeading);
-                PreferenceScreen backupScratch = fragment.getPreferenceManager().createPreferenceScreen(context);
-                BackupAndRestorePage.addActions(fragment, backupScratch);
-                while (backupScratch.getPreferenceCount() > 0) {
-                    Preference child = backupScratch.getPreference(0);
-                    backupScratch.removePreference(child);
-                    child.setOrder(menu.getPreferenceCount() + 10);
-                    menu.addPreference(child);
-                }
+            if (section == Section.BACKUP) {
+                BackupAndRestorePage.addTo(fragment, menu);
             }
         }
         // Each time it opens: a row a section adds while it's closed gets its icon too.
-        attachTierToggles(section, menu);
         markRows(menu, SettingsIcons.forMenu(section.icon));
         menu.setExpanded(true);
-    }
-
-    private void attachTierToggles(Section section, SettingsMenuPreference menu) {
-        if (section == Section.APPEARANCE || section == Section.SYSTEM_MAINTENANCE) return;
-        String moreKey = tierKey(section, SettingsVisibilityPolicy.Tier.MORE_OPTIONS);
-        if (tierToggles.containsKey(moreKey)) return;
-
-        int moreTotal = 0, moreActive = 0;
-        int advTotal = 0, advActive = 0;
-        int recTotal = 0;
-        for (int i = 0; i < menu.getPreferenceCount(); i++) {
-            Preference child = menu.getPreference(i);
-            String key = child.getKey();
-            if (child instanceof SectionHeadingPreference
-                    || child instanceof SectionQuickJumpPreference
-                    || child instanceof SectionTierTogglePreference
-                    || TikTokPreferenceFragment.RESET_PAGE_KEY.equals(key)) {
-                continue;
-            }
-            SettingsVisibilityPolicy.Tier tier = SettingsVisibilityPolicy.tierOf(key);
-            rowTiers.put(child, tier);
-            boolean active = SettingsVisibilityPolicy.isNonDefault(key);
-            if (tier == SettingsVisibilityPolicy.Tier.RECOMMENDED) {
-                recTotal++;
-            } else if (tier == SettingsVisibilityPolicy.Tier.MORE_OPTIONS) {
-                moreTotal++;
-                if (active) moreActive++;
-            } else if (tier == SettingsVisibilityPolicy.Tier.ADVANCED) {
-                advTotal++;
-                if (active) advActive++;
-            }
-        }
-        // Only collapse large sections where Recommended already has entries to keep the first screen focused.
-        if (recTotal == 0 && (moreTotal + advTotal) <= 10) {
-            expandedTiers.add(moreKey);
-            expandedTiers.add(tierKey(section, SettingsVisibilityPolicy.Tier.ADVANCED));
-            return;
-        }
-        Context context = fragment.getActivity();
-        if (context == null) return;
-        if (moreTotal > 0) {
-            boolean startExpanded = moreTotal <= 3;
-            if (startExpanded) expandedTiers.add(moreKey);
-            SectionTierTogglePreference toggle = new SectionTierTogglePreference(
-                    context, SettingsVisibilityPolicy.Tier.MORE_OPTIONS, moreTotal, moreActive, startExpanded,
-                    () -> {
-                        if (!expandedTiers.remove(moreKey)) expandedTiers.add(moreKey);
-                        fragment.refreshShownRows();
-                    });
-            toggle.setOrder(Integer.MAX_VALUE - 30);
-            tierToggles.put(moreKey, toggle);
-            menu.addPreference(toggle);
-        }
-        if (advTotal > 0) {
-            String advKey = tierKey(section, SettingsVisibilityPolicy.Tier.ADVANCED);
-            SectionTierTogglePreference toggle = new SectionTierTogglePreference(
-                    context, SettingsVisibilityPolicy.Tier.ADVANCED, advTotal, advActive, false,
-                    () -> {
-                        if (!expandedTiers.remove(advKey)) expandedTiers.add(advKey);
-                        fragment.refreshShownRows();
-                    });
-            toggle.setOrder(Integer.MAX_VALUE - 20);
-            tierToggles.put(advKey, toggle);
-            menu.addPreference(toggle);
-        }
-    }
-
-    void expandTierFor(Section section, String key) {
-        if (section == null || key == null) return;
-        Section canonical = Section.resolve(section.name());
-        if (canonical == null) return;
-        SettingsVisibilityPolicy.Tier tier = SettingsVisibilityPolicy.tierOf(key);
-        if (tier == SettingsVisibilityPolicy.Tier.MORE_OPTIONS
-                || tier == SettingsVisibilityPolicy.Tier.ADVANCED) {
-            String tk = tierKey(canonical, tier);
-            expandedTiers.add(tk);
-            SectionTierTogglePreference toggle = tierToggles.get(tk);
-            if (toggle != null) toggle.setExpanded(true);
-            fragment.refreshShownRows();
-        }
-    }
-
-    private static String tierKey(Section section, SettingsVisibilityPolicy.Tier tier) {
-        return section.name() + ":" + tier.name();
     }
 
     private static List<SectionQuickJumpPreference.Target> quickJumpTargets(Section section) {
@@ -599,14 +475,6 @@ final class SettingsHomePage {
         }
         SettingsMenuPreference menu = sectionMenus.get(page);
         if (item == menu || item == searchEntry) return true;
-        if (adapter == null || adapter.menuOf(item) != menu) return false;
-        if (item instanceof Preference) {
-            SettingsVisibilityPolicy.Tier tier = rowTiers.get(item);
-            if (tier == SettingsVisibilityPolicy.Tier.MORE_OPTIONS
-                    || tier == SettingsVisibilityPolicy.Tier.ADVANCED) {
-                return expandedTiers.contains(tierKey(page, tier));
-            }
-        }
-        return true;
+        return adapter != null && adapter.menuOf(item) == menu;
     }
 }

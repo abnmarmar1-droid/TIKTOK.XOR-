@@ -54,14 +54,12 @@ public class SettingsSimplificationPolicyTest {
         assertFalse(SettingsVisibilityPolicy.isNeverAutoEnable("settings_theme"));
     }
 
-    @Test public void searchPathIncludesTierForNonRecommendedSettings() {
+    @Test public void searchPathReturnsDirectSectionInV2() {
         assertEquals("Feed & Filters",
                 SettingsVisibilityPolicy.searchPath("Feed & Filters", "hide_live"));
-        assertEquals("Downloads & Media → Advanced",
+        assertEquals("Downloads & Media",
                 SettingsVisibilityPolicy.searchPath("Downloads & Media", "download_video_filename_template"));
-        assertEquals("Navigation & Viewing → More options",
+        assertEquals("Navigation & Viewing",
                 SettingsVisibilityPolicy.searchPath("Navigation & Viewing", "hide_playlist_bar"));
-        assertEquals("System & Maintenance → Diagnostics",
-                SettingsVisibilityPolicy.searchPath("System & Maintenance", "debug_log_filters"));
     }
 }
