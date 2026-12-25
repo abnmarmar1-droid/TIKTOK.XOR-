@@ -542,6 +542,7 @@ final class SettingsPageIndex {
         PreferenceCategory result = new PreferenceCategory(context);
         result.setTitle(L10n.t(context, section.title));
         screen.addPreference(result);
+        int order = 0;
         while (children.getPreferenceCount() > 0) {
             Preference item = children.getPreference(0);
             children.removePreference(item);
@@ -550,9 +551,11 @@ final class SettingsPageIndex {
                 while (group.getPreferenceCount() > 0) {
                     Preference child = group.getPreference(0);
                     group.removePreference(child);
+                    child.setOrder(order++);
                     result.addPreference(child);
                 }
             } else {
+                item.setOrder(order++);
                 result.addPreference(item);
             }
         }

@@ -94,7 +94,7 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                         "زجاج في خانة الرسالة.", Settings.CHAT_GLASS_COMPOSER),
                 new TogglePreference(context, "الأزرار السريعة الزجاجية",
                         "القلب، مشاركة منشور، الردود المحفوظة.", Settings.CHAT_GLASS_SHORTCUTS),
-                new TogglePreference(context, "نحي الضبابية",
+                new TogglePreference(context, "إزالة الضبابية",
                         "ينحي التدرج لفوق ولتحت في المحادثة.", Settings.CHAT_NO_FADE)
         };
         addPreference(all);
