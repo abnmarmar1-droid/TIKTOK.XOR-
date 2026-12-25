@@ -23,6 +23,12 @@ public final class SimpleSettings {
             Settings.GHOST_HIDE_ONLINE_STATUS.key,
             Settings.HIDE_READ_RECEIPTS.key,
             Settings.KEEP_UNSENT_MESSAGES.key,
+            "chat_look_heading",
+            Settings.CHAT_LOOK_ALL.key,
+            Settings.CHAT_GLASS_HEADER.key,
+            Settings.CHAT_GLASS_COMPOSER.key,
+            Settings.CHAT_GLASS_SHORTCUTS.key,
+            Settings.CHAT_NO_FADE.key,
             Settings.APP_LOCK.key,
             Settings.AMOLED_DARK_MODE.key,
             Settings.TIKTOK_XOR_LANGUAGE.key

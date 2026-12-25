@@ -82,7 +82,9 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
 
     @Override
     public void addPreferences(Context context) {
-        addPreference(new SectionHeadingPreference(context, "مظهر المحادثة"));
+        SectionHeadingPreference chatLookHeading = new SectionHeadingPreference(context, "مظهر المحادثة");
+        chatLookHeading.setKey("chat_look_heading");
+        addPreference(chatLookHeading);
         TogglePreference all = new TogglePreference(context, "تفعيل كل الخيارات",
                 "يشعل ولا يطفي كل خيارات مظهر المحادثة.", Settings.CHAT_LOOK_ALL);
         TogglePreference[] looks = {
