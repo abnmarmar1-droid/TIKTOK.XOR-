@@ -25,6 +25,8 @@ source,target
 %1$d of %2$d likes today,%1$d of %2$d likes today
 %1$d of %2$d likes today. Close to your limit.,%1$d of %2$d likes today. Close to your limit.
 %1$d of %2$d likes today. Limit reached.,%1$d of %2$d likes today. Limit reached.
+%1$d options,%1$d options
+%1$d options · %2$d active,%1$d options · %2$d active
 %1$d rejected,%1$d rejected
 %1$d results,%1$d results
 %1$d results so far,%1$d results so far
@@ -2571,6 +2573,7 @@ Received message translation,Received message translation
 Recent searches,Recent searches
 "Recent videos show the date they were posted by the creator's name, like 10-12, in place of an age like 2d ago. Day before month and Write the month as a word change it the same way.","Recent videos show the date they were posted by the creator's name, like 10-12, in place of an age like 2d ago. Day before month and Write the month as a word change it the same way."
 Recently used,Recently used
+Recommended,Recommended
 Record,Record
 Record @%s,Record @%s
 Record LIVEs you watch,Record LIVEs you watch

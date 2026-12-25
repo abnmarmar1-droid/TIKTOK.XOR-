@@ -303,12 +303,13 @@ final class SettingsPageIndex {
                 for (CharSequence choice : ((android.preference.ListPreference) preference).getEntries())
                     choices.append(choice).append(' ');
             }
+            String tierCategory = SettingsVisibilityPolicy.searchPath(categoryTitle, preference.getKey());
             SearchResult result = new SearchResult(
                     section,
                     preference.getKey(),
                     title.toString(),
                     summary == null ? "" : summary.toString(),
-                    categoryTitle,
+                    tierCategory,
                     searchKeywords(preference.getContext(), preference.getKey()),
                     choices.toString().trim()
             );

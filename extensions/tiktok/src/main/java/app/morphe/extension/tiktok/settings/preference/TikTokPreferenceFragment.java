@@ -1350,6 +1350,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
         if (section == null) return;
         closeSearch();
         openPage(section);
+        if (targetKey != null) home.expandTierFor(section, targetKey);
         updateUIToSettingValues();
         refreshRestartPending();
         SettingsMenuPreference menu = home.sectionMenus.get(section);
