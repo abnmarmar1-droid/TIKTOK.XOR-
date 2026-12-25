@@ -48,7 +48,7 @@ public class OtherBundlesTest {
     private static final String[] TIKTOK = {
             "LX/0WWA;", "Lcom/ss/android/ugc/aweme/main/MainActivity;", "Ljava/lang/String;", "run",
     };
-    private static final String[] TikTok XOR = {
+    private static final String[] TIKTOK_XOR = {
             "Lapp/morphe/extension/R;", "Lapp/morphe/extension/shared/Utils;",
             "Lapp/morphe/extension/tiktok/feedfilter/FeedFilter;",
     };
@@ -61,14 +61,14 @@ public class OtherBundlesTest {
 
     @Test
     public void aTikTokXorOnlyApkSaysNone() throws Exception {
-        File apk = apk(dex(concat(TIKTOK, TikTok XOR)));
+        File apk = apk(dex(concat(TIKTOK, TIKTOK_XOR)));
         assertEquals(Collections.emptyMap(), OtherBundles.scan(Collections.singletonList(apk)));
     }
 
     @Test
     public void aClassUnderTikTokXorsPackagesThatIsNotOnItsListIsAnotherBundles() throws Exception {
         // Another TikTok bundle built from the same template keeps TikTok XOR's package names.
-        File apk = apk(dex(concat(TIKTOK, TikTok XOR, new String[]{
+        File apk = apk(dex(concat(TIKTOK, TIKTOK_XOR, new String[]{
                 "Lapp/morphe/extension/shared/Extra;", "Lapp/morphe/extension/tiktok/other/Foreign;",
         })));
         String crash = "[STACK TRACE]\njava.lang.IllegalStateException\n"
@@ -76,7 +76,7 @@ public class OtherBundlesTest {
                 + "Caused by: java.lang.NullPointerException\n"
                 + "\tat app.morphe.extension.tiktok.feedfilter.FeedFilter.filter(FeedFilter.java:9)\n";
 
-        OtherBundles.useOwnClassesForTests(new HashSet<>(Arrays.asList(TikTok XOR)));
+        OtherBundles.useOwnClassesForTests(new HashSet<>(Arrays.asList(TIKTOK_XOR)));
         assertEquals("{app.morphe.extension.shared=1, app.morphe.extension.tiktok=1}",
                 OtherBundles.scan(Collections.singletonList(apk)).toString());
         assertEquals(Arrays.asList(
@@ -98,15 +98,15 @@ public class OtherBundlesTest {
         // Saved before an update that renamed the class, so the new list doesn't hold it.
         String crash = "[STACK TRACE]\njava.lang.IllegalStateException\n"
                 + "\tat app.morphe.extension.tiktok.renamed.Gone.run(Gone.java:3)\n";
-        OtherBundles.useOwnClassesForTests(new HashSet<>(Arrays.asList(TikTok XOR)));
-        File alone = apk(dex(concat(TIKTOK, TikTok XOR)));
+        OtherBundles.useOwnClassesForTests(new HashSet<>(Arrays.asList(TIKTOK_XOR)));
+        File alone = apk(dex(concat(TIKTOK, TIKTOK_XOR)));
         List<String> lines = OtherBundles.crashLines(crash,
                 new OtherBundles.Scan(OtherBundles.scan(Collections.singletonList(alone)), null));
         assertEquals("latest_crash_top_app_frame_from: TikTok XOR (an earlier build)", lines.get(1));
         assertEquals("latest_crash_frames_from_other_bundles: 0", lines.get(2));
 
         // Another bundle under the same names in this APK could own it, so it isn't told apart.
-        File shared = apk(dex(concat(TIKTOK, TikTok XOR, new String[]{"Lapp/morphe/extension/tiktok/other/Foreign;"})));
+        File shared = apk(dex(concat(TIKTOK, TIKTOK_XOR, new String[]{"Lapp/morphe/extension/tiktok/other/Foreign;"})));
         lines = OtherBundles.crashLines(crash,
                 new OtherBundles.Scan(OtherBundles.scan(Collections.singletonList(shared)), null));
         assertEquals("latest_crash_top_app_frame_from: another patch bundle (app.morphe.extension.tiktok)", lines.get(1));
@@ -132,7 +132,7 @@ public class OtherBundlesTest {
         // The bundle's classes sit in one dex file and the hooks that call them in another, so
         // the same name turns up twice and must be counted once.
         File apk = apk(
-                dex(concat(TIKTOK, TikTok XOR, new String[]{
+                dex(concat(TIKTOK, TIKTOK_XOR, new String[]{
                         "Lapp/ftl/extension/dpi/DensityPatch$1;", "Lapp/ftl/extension/dpi/DensityPatch;",
                         "Lapp/ftl/extension/addsave/SaveDataPatch;",
                 })),
@@ -339,7 +339,7 @@ public class OtherBundlesTest {
         BaseSettings.DEBUG_LOG_FILTERS.save("all");
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
-        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TikTok XOR,
+        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TIKTOK_XOR,
                 new String[]{"Lapp/ftl/extension/dpi/DensityPatch;"})))));
         LogBufferManager.persistCrashReport(context, "schema: 1\ncomplete: true\n\n[STACK TRACE]\n"
                 + "java.lang.IllegalStateException: boom\n"
@@ -366,7 +366,7 @@ public class OtherBundlesTest {
         LogBufferManager.clearLogBuffer();
         HookStatus.missingViewId("comments", "jlk");
 
-        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TikTok XOR)))));
+        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TIKTOK_XOR)))));
         OtherBundles.scanForTests();
         assertTrue(LogBufferManager.buildExportText(),
                 LogBufferManager.buildExportText().contains("[OTHER PATCH BUNDLES]\nextension_packages: none\n"));
@@ -377,7 +377,7 @@ public class OtherBundlesTest {
         assertTrue(report, report.contains("extension_packages: could not be read ("));
 
         // Left out with the hook table when the reader chose other categories.
-        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TikTok XOR)))));
+        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TIKTOK_XOR)))));
         OtherBundles.scanForTests();
         BaseSettings.DEBUG_LOG_FILTERS.save(DiagnosticCategory.FEED_AND_NAVIGATION.value);
         LogBufferManager.appendEvent(DiagnosticCategory.FEED_AND_NAVIGATION, "Test", "INFO", "feed moved");
@@ -387,7 +387,7 @@ public class OtherBundlesTest {
 
     @Test
     public void theExportChoiceReadsTheApkOnlyForAReportThatShowsTheSection() throws Exception {
-        File apk = apk(dex(concat(TIKTOK, TikTok XOR)));
+        File apk = apk(dex(concat(TIKTOK, TIKTOK_XOR)));
         OtherBundles.useApksForTests(Collections.singletonList(apk));
         try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
@@ -427,7 +427,7 @@ public class OtherBundlesTest {
         BaseSettings.DEBUG_LOG_FILTERS.save("all");
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
-        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TikTok XOR,
+        OtherBundles.useApksForTests(Collections.singletonList(apk(dex(concat(TIKTOK, TIKTOK_XOR,
                 new String[]{"Lapp/ftl/extension/dpi/DensityPatch;"})))));
         OtherBundles.scanForTests();
         try {
