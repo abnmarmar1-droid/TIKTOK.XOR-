@@ -1850,7 +1850,6 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_VIDEO_PROGRESS_BAR = new BooleanSetting("hide_video_progress_bar", FALSE);
     /** The thin line that moves along a video's bottom while it loads, on its own (#770). */
     /** What the loading spinner draws: logo, shapes, or tiktok for TikTok's own two dots. */
-    public static final BooleanSetting LOGO_LOADING = new BooleanSetting("logo_loading", TRUE);
     public static final StringSetting LOADING_STYLE = new StringSetting("loading_style", "logo");
     public static final BooleanSetting HIDE_LOADING_LINE = new BooleanSetting("hide_loading_line", FALSE);
     public static final BooleanSetting HIDE_STATUS_BAR_IN_CLEAR_DISPLAY = new BooleanSetting("hide_status_bar_in_clear_display", FALSE);
