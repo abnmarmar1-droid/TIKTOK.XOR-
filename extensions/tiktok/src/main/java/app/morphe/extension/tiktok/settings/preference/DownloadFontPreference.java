@@ -3,7 +3,6 @@ package app.morphe.extension.tiktok.settings.preference;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -16,7 +15,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -45,8 +43,7 @@ public final class DownloadFontPreference extends Preference {
             {"Google Noto", "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf"},
             {"Twitter Twemoji", "https://github.com/MawCeron/twemoji-cbdt/releases/download/v17.0.3.1/TwemojiCBDT.ttf"},
             {"OpenMoji", "https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf"},
-            {"Blobmoji", "https://raw.githubusercontent.com/C1710/blobmoji/main/fonts/Blobmoji.ttf"},
-            {"Microsoft Fluent", "https://github.com/iebb/emojifonts/releases/download/latest/fluent-flat-colrv0.ttf"}
+            {"Blobmoji", "https://raw.githubusercontent.com/C1710/blobmoji/main/fonts/Blobmoji.ttf"}
     };
     private static final String STORE = "tiktokxor_font_choice";
     private static volatile boolean busy;
@@ -168,8 +165,9 @@ public final class DownloadFontPreference extends Preference {
             byte[] bytes = Base64.decode(picture, Base64.DEFAULT);
             ImageView image = new ImageView(context);
             image.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
-            image.setAdjustViewBounds(true);
-            info.addView(image, new LinearLayout.LayoutParams(px(dp, 128), px(dp, 32)));
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setAdjustViewBounds(false);
+            info.addView(image, new LinearLayout.LayoutParams(px(dp, 220), px(dp, 220)));
         } else if (assetPath != null) {
             try (InputStream input = context.getAssets().open(assetPath)) {
                 android.graphics.Bitmap bitmap = BitmapFactory.decodeStream(input);
@@ -178,7 +176,7 @@ public final class DownloadFontPreference extends Preference {
                     image.setImageBitmap(bitmap);
                     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     image.setAdjustViewBounds(true);
-                    info.addView(image, new LinearLayout.LayoutParams(px(dp, 180), px(dp, 180)));
+                    info.addView(image, new LinearLayout.LayoutParams(px(dp, 220), px(dp, 220)));
                 }
             } catch (IOException | RuntimeException unreadable) {
                 Logger.printInfo(() -> "No bundled emoji preview: " + assetPath, unreadable);
@@ -188,18 +186,9 @@ public final class DownloadFontPreference extends Preference {
             sample.setTypeface(font);
             info.addView(sample);
         }
-        // Keep the preview and download status together inside each rounded card.
-        ProgressBar bar = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        bar.setProgressTintList(ColorStateList.valueOf(0xFF8F6BFF));
-        bar.setIndeterminateTintList(ColorStateList.valueOf(0xFF8F6BFF));
-        bar.setVisibility(View.GONE);
-        info.addView(bar, new LinearLayout.LayoutParams(-1, px(dp, 8)));
         row.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView action = text(context, "", 14, 0xFFB79CFF);
-        action.setPadding(px(dp, 12), 0, px(dp, 12), 0);
-        action.setTag(bar);
         row.addView(action);
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
         space.bottomMargin = px(dp, 10);
@@ -237,9 +226,6 @@ public final class DownloadFontPreference extends Preference {
         Context app = context.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         action.setText("...");
-        ProgressBar bar = (ProgressBar) action.getTag();
-        bar.setIndeterminate(true);
-        bar.setVisibility(View.VISIBLE);
         new Thread(() -> {
             File file = cached(app, cacheName);
             File part = new File(file.getPath() + ".part");
@@ -251,8 +237,6 @@ public final class DownloadFontPreference extends Preference {
                     connection.setConnectTimeout(20_000);
                     connection.setReadTimeout(60_000);
                     connection.setInstanceFollowRedirects(true);
-                    // Ask for the raw stream so Content-Length matches the downloaded bytes.
-                    connection.setRequestProperty("Accept-Encoding", "identity");
                     if (connection.getResponseCode() != 200) {
                         throw new IOException("HTTP " + connection.getResponseCode());
                     }
@@ -268,13 +252,7 @@ public final class DownloadFontPreference extends Preference {
                             int percent = total > 0 ? (int) (got * 100 / total) : 0;
                             if (percent != shown) {
                                 shown = percent;
-                                main.post(() -> {
-                                    action.setText(percent + "%");
-                                    if (total > 0) {
-                                        bar.setIndeterminate(false);
-                                        bar.setProgress(percent);
-                                    }
-                                });
+                                main.post(() -> action.setText(percent + "%"));
                             }
                         }
                     }
@@ -296,10 +274,7 @@ public final class DownloadFontPreference extends Preference {
                 Logger.printInfo(() -> "Could not get " + address + " for " + name, failure);
                 part.delete();
                 file.delete();
-                main.post(() -> {
-                    bar.setVisibility(View.GONE);
-                    action.setText("فشل، عاود");
-                });
+                main.post(() -> action.setText("فشل، عاود"));
             } finally {
                 if (connection != null) connection.disconnect();
                 busy = false;
