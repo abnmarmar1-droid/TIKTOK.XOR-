@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "fontRevision": "9710da1eacb3be272583c3224dcb70f9da6eadbb",
+  "emojiRevision": "2d2b111b43a1468a45efe4339b597b810e123ffd",
+  "fonts": [
+    {
+      "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+      "asset": "inter.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+      "name": "Inter",
+      "size": 876576,
+      "id": "builtin_inter"
+    },
+    {
+      "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
+      "asset": "roboto.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf",
+      "name": "Roboto",
+      "size": 488584,
+      "id": "builtin_roboto"
+    },
+    {
+      "sha256": "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207",
+      "asset": "nunito.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/nunito/Nunito%5Bwght%5D.ttf",
+      "name": "Nunito",
+      "size": 276932,
+      "id": "builtin_nunito"
+    },
+    {
+      "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7",
+      "asset": "lora.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/lora/Lora%5Bwght%5D.ttf",
+      "name": "Lora",
+      "size": 212196,
+      "id": "builtin_lora"
+    },
+    {
+      "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+      "asset": "caveat.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "name": "Caveat",
+      "size": 403648,
+      "id": "builtin_caveat"
+    },
+    {
+      "sha256": "b61ee3256f449e96140f54515819540840ef0cade82711eba359a5864c779076",
+      "asset": "minecraft.ttf",
+      "source": "https://github.com/IdreesInc/Monocraft",
+      "name": "Minecraft",
+      "size": 202764,
+      "id": "builtin_minecraft"
+    },
+    {
+      "sha256": "f2562cbd794f59e62d3890a189a272f01ca178d50bd3d84dff05ed9f85a2feb7",
+      "asset": "instagram.ttf",
+      "source": "bundled",
+      "name": "Instagram Sans",
+      "size": 86864,
+      "id": "builtin_instagram"
+    },
+    {
+      "sha256": "c6e778dfc5986ab76480f0eb0b5ac43c683c76bf2db5d3b87c271cd2dec9aa13",
+      "asset": "instagram_bold.ttf",
+      "source": "bundled",
+      "name": "Instagram Bold",
+      "size": 88524,
+      "id": "builtin_instagrambold"
+    },
+    {
+      "sha256": "93f70353abad30dbda61d30e1cadae9d739263ec47920edd15cf1a11492ce291",
+      "asset": "optimistic.ttf",
+      "source": "bundled",
+      "name": "Optimistic",
+      "size": 58836,
+      "id": "builtin_optimistic"
+    },
+    {
+      "sha256": "451acfe5db3598821664bb4cbe71d2f88dc8388b167d2a772ab060bf1d866040",
+      "asset": "narrow.ttf",
+      "source": "bundled",
+      "name": "Facebook Narrow",
+      "size": 78288,
+      "id": "builtin_narrow"
+    }
+  ],
+  "emoji": [
+    {
+      "id": "emoji_ios",
+      "name": "iOS",
+      "version": "26",
+      "group": "platform",
+      "url": "https://raw.githubusercontent.com/RipperHybrid/FontLib/2d2b111b43a1468a45efe4339b597b810e123ffd/Emoji/Ios/iOS26_v14.ttf",
+      "sha256": "f06ab19cd58f6c42ee7e367205e54dd7931c1344b641b977a415a279cf11319f",
+      "size": 35321980,
+      "preview": "previews/emoji_ios.png"
+    },
+    {
+      "id": "emoji_samsung",
+      "name": "Samsung",
+      "version": "One UI 8.5",
+      "group": "platform",
+      "url": "https://raw.githubusercontent.com/RipperHybrid/FontLib/2d2b111b43a1468a45efe4339b597b810e123ffd/Emoji/SamsungOneUi8/OneUI8.5_v15.ttf",
+      "sha256": "650e1d7cfa34c6bb42283625b8da4cc4e87227dc9bc441bee66479062ad90d5c",
+      "size": 20524944,
+      "preview": "previews/emoji_samsung.png"
+    },
+    {
+      "id": "emoji_facebook",
+      "name": "Facebook",
+      "version": "16.0",
+      "group": "platform",
+      "url": "https://raw.githubusercontent.com/RipperHybrid/FontLib/2d2b111b43a1468a45efe4339b597b810e123ffd/Emoji/Facebook/Facebook_16.0.ttf",
+      "sha256": "cbc3cd1cf0a45518645edb8c36424253f48b1e9f7a4566564c01af32f9bbc2bb",
+      "size": 39385824,
+      "preview": "previews/emoji_facebook.png"
+    },
+    {
+      "id": "emoji_joypixels",
+      "name": "JoyPixels",
+      "version": "10",
+      "group": "platform",
+      "url": "https://raw.githubusercontent.com/RipperHybrid/FontLib/2d2b111b43a1468a45efe4339b597b810e123ffd/Emoji/JoyPixel/JoyPixel_10.ttf",
+      "sha256": "f4fca7e5579b86cf721d30918f0d315906a2dc24dd5006121eca2f30924a3c9c",
+      "size": 27536976,
+      "preview": "previews/emoji_joypixels.png"
+    },
+    {
+      "id": "emoji_noto",
+      "name": "Noto Color Emoji",
+      "version": "2.057",
+      "group": "open",
+      "author": "Google",
+      "license": "SIL Open Font License 1.1",
+      "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/99701e07d3d1fe1bdbcdb14964547f0fd592966f/2D/fonts/NotoColorEmoji.ttf",
+      "sha256": "15671215ab769fdc7162a045d56fd7d7e477c51b04e6b3c761d914d8fdd6cc44",
+      "size": 10730124,
+      "preview": "previews/emoji_noto.png"
+    },
+    {
+      "id": "emoji_blobmoji",
+      "name": "Blobmoji",
+      "version": "14.0.1",
+      "group": "open",
+      "author": "C1710",
+      "license": "SIL Open Font License 1.1",
+      "url": "https://raw.githubusercontent.com/C1710/blobmoji/7dd14d2b0141693485fd26bc35817bd290352a79/fonts/Blobmoji.ttf",
+      "sha256": "412a9d8fe2893fe4ca5eb2e03622188ad01edf120a4918a13178a528cccc2b71",
+      "size": 12877044,
+      "preview": "previews/emoji_blobmoji.png"
+    },
+    {
+      "id": "emoji_openmoji",
+      "name": "OpenMoji",
+      "version": "18.0",
+      "group": "open",
+      "author": "OpenMoji",
+      "license": "CC BY-SA 4.0",
+      "url": "https://raw.githubusercontent.com/hfg-gmuend/openmoji/aeb8bb3a59e2de39c754ac79180c8131c906acea/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf",
+      "sha256": "c1bb01e2802eed4e7aab21f76af7e508b2da3e7c6a6acd222f16ad2cb9614788",
+      "size": 6792688,
+      "preview": "previews/emoji_openmoji.png"
+    }
+  ]
+}
