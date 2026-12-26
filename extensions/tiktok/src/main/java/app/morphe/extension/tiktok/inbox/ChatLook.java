@@ -409,36 +409,43 @@ public final class ChatLook {
             drawn = 31 * texts.hashCode() + icons.hashCode();
             if (title == null) return;
 
-            Rect name = new Rect(0, 0, title.getWidth(), title.getHeight());
-            bar.offsetDescendantRectToMyCoords(title, name);
-            Rect middle = new Rect(name);
-            for (Rect text : texts) {
-                // The "last active" line sits under or over the name.
-                if (text.left < name.right && text.right > name.left) middle.union(text);
-            }
-
             int width = bar.getWidth();
-            Rect left = new Rect();
-            Rect right = new Rect();
-            List<Rect> sides = new ArrayList<>();
+            View avatar = findAvatar(bar);
+            boolean backOnRight = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (avatar != null) {
+                Rect r = new Rect(0, 0, avatar.getWidth(), avatar.getHeight());
+                bar.offsetDescendantRectToMyCoords(avatar, r);
+                backOnRight = r.centerX() > width / 2;
+            }
+            // Back is the small icon against one edge. The actions are the run of small icons
+            // from the other edge; a name, a streak count or a flame ends the run.
+            Rect back = new Rect();
+            Rect actions = new Rect();
+            List<Rect> small = new ArrayList<>(icons);
+            final boolean fromLeft = backOnRight;
+            small.sort((x, y) -> fromLeft ? x.left - y.left : y.right - x.right);
+            float reach = 56 * dp;
+            for (Rect icon : small) {
+                if (icon.width() > 48 * dp) continue;
+                int distance = fromLeft ? icon.left : width - icon.right;
+                if (distance > reach) break;
+                actions.union(icon);
+                reach = (fromLeft ? actions.right : width - actions.left) + 24 * dp;
+            }
             for (Rect icon : icons) {
-                boolean atEdge = icon.centerX() < 36 * dp || icon.centerX() > width - 36 * dp;
-                // Only the avatar is this big. The call buttons sit right against the name.
-                boolean avatar = icon.width() >= 32 * dp && icon.height() >= 32 * dp;
-                int gap = Math.max(icon.left - middle.right, middle.left - icon.right);
-                if (!atEdge && avatar && gap <= 20 * dp) middle.union(icon);
-                else sides.add(icon);
+                boolean atEdge = backOnRight ? icon.centerX() > width - 36 * dp : icon.centerX() < 36 * dp;
+                if (atEdge && icon.width() <= 48 * dp) back.union(icon);
             }
-            for (Rect side : sides) {
-                (side.centerX() < middle.centerX() ? left : right).union(side);
-            }
+            Rect left = backOnRight ? actions : back;
+            Rect right = backOnRight ? back : actions;
 
             // A dark title means a light theme: use a light pane so it stays readable.
             int color = title.getCurrentTextColor();
             boolean darkText = Color.red(color) + Color.green(color) + Color.blue(color) < 384;
             int tint = darkText ? 0x99FFFFFF : 0x7812161E;
 
-            float half = 22 * dp, y = middle.exactCenterY();
+            float half = 22 * dp, y = bar.getHeight() - 28 * dp;
+            if (!back.isEmpty()) y = back.exactCenterY();
             float start = 8 * dp, end = width - 8 * dp;
             if (!left.isEmpty()) {
                 RectF box = side(left, y, half, width);

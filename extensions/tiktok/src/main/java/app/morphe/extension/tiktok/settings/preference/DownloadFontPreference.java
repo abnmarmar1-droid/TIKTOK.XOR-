@@ -305,7 +305,11 @@ public final class DownloadFontPreference extends Preference {
 
     private static void done(Context context, Dialog page) {
         page.dismiss();
-        Toast.makeText(context, "تم. أعد تشغيل TikTok.", Toast.LENGTH_LONG).show();
+        Toast.makeText(context, "تم. TikTok يعاود يشتغل...", Toast.LENGTH_SHORT).show();
+        Context app = context.getApplicationContext();
+        // A moment for the choice to reach the disk before the process ends.
+        new Handler(Looper.getMainLooper()).postDelayed(
+                () -> app.morphe.extension.shared.Utils.restartApp(app), 1200);
     }
 
     private String key() {

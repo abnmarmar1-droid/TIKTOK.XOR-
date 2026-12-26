@@ -27,7 +27,8 @@ public final class GlassVoiceBubble extends Drawable implements Runnable {
     }
 
     public static void attach(View view) {
-        if (view == null || !app.morphe.extension.tiktok.settings.Settings.GLASS_EFFECTS.get()) return;
+        // Voice messages keep TikTok's own look, with no waves drawn while they play.
+        if (view != null) return;
         // After TikTok's own setup, and without losing the padding it chose.
         view.post(() -> {
             if (view.getBackground() instanceof GlassVoiceBubble) return;

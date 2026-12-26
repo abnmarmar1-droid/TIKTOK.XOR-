@@ -53,6 +53,9 @@ final class SettingsPageList {
         // which TikTok is well past, so the bars are painted by the root view's own background
         // reaching behind them instead. The icon flags below still work.
         view.setBackgroundColor(SettingsUi.background());
+        // Below Android 15 the page doesn't reach behind the bars, so colour them too.
+        window.setStatusBarColor(SettingsUi.background());
+        window.setNavigationBarColor(SettingsUi.background());
 
         View decor = window.getDecorView();
         int visibility = decor.getSystemUiVisibility();
