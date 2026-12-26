@@ -23,7 +23,53 @@ public final class LogoLoader {
 
     /** Called at the top of the spinner's onDraw. True when it has been drawn here. */
     public static boolean draw(View view, Canvas canvas) {
-        if (!Settings.LOGO_LOADING.get()) return false;
+        String style = Settings.LOADING_STYLE.get();
+        if ("tiktok".equals(style)) return false;
+        try {
+            if ("shapes".equals(style)) return shapes(view, canvas);
+            return logo(view, canvas);
+        } catch (RuntimeException failure) {
+            // A spinner is never worth closing the app over.
+            return false;
+        }
+    }
+
+    /** One filled shape that turns while it flows from a circle to 3, 4, 5 and 9 lobes. */
+    private static boolean shapes(View view, Canvas canvas) {
+        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).setClipChildren(false);
+        float dp = view.getResources().getDisplayMetrics().density;
+        float time = SystemClock.uptimeMillis() / 1000f;
+        int[] lobes = {0, 4, 9, 3, 5};
+        float step = time / 0.65f;
+        int from = (int) step % lobes.length;
+        float mix = step - (int) step;
+        mix = mix * mix * (3 - 2 * mix);
+        float cx = view.getWidth() / 2f, cy = view.getHeight() / 2f;
+        Path path = new Path();
+        for (int i = 0; i <= 120; i++) {
+            double a = i * Math.PI * 2 / 120;
+            float one = bump(lobes[from], a);
+            float two = bump(lobes[(from + 1) % lobes.length], a);
+            float radius = 20 * dp * (one + (two - one) * mix);
+            double turn = a + time * 2.6;
+            float x = cx + (float) Math.cos(turn) * radius;
+            float y = cy + (float) Math.sin(turn) * radius;
+            if (i == 0) path.moveTo(x, y);
+            else path.lineTo(x, y);
+        }
+        path.close();
+        PAINT.setColor(0xFF8764D8);
+        PAINT.setAlpha(255);
+        canvas.drawPath(path, PAINT);
+        view.postInvalidateOnAnimation();
+        return true;
+    }
+
+    private static float bump(int lobes, double angle) {
+        return lobes == 0 ? 0.9f : 0.9f + 0.14f * (float) Math.cos(lobes * angle);
+    }
+
+    private static boolean logo(View view, Canvas canvas) {
         if (logo == null) {
             byte[] bytes = Base64.decode(data(), Base64.DEFAULT);
             logo = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
@@ -46,6 +92,15 @@ public final class LogoLoader {
             star(canvas, cx + (float) Math.cos(angle) * 38 * dp, cy + (float) Math.sin(angle) * 34 * dp,
                     (2 + 4 * pulse) * dp, (int) (90 + 165 * pulse));
         }
+        PAINT.setStyle(Paint.Style.STROKE);
+        PAINT.setStrokeWidth(2 * dp);
+        PAINT.setColor(0xFF6240AE);
+        for (int i = 0; i < 3; i++) {
+            double angle = -time * 1.3 + i * Math.PI * 2 / 3;
+            canvas.drawCircle(cx + (float) Math.cos(angle) * 44 * dp,
+                    cy + (float) Math.sin(angle) * 40 * dp, (3 + i) * dp, PAINT);
+        }
+        PAINT.setStyle(Paint.Style.FILL);
         view.postInvalidateOnAnimation();
         return true;
     }

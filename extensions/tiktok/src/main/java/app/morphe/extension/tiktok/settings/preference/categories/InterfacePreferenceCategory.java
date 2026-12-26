@@ -98,8 +98,6 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
 
     @Override
     public void addPreferences(Context context) {
-        addPreference(new TogglePreference(context, "لوقو التحميل المتحرك",
-                "يبدّل نقطتي التحميل بلوقو ونجوم تتحرك.", Settings.LOGO_LOADING));
         addRightColumn(context);
         addButtonsOnVideos(context);
         addVideoInfo(context);

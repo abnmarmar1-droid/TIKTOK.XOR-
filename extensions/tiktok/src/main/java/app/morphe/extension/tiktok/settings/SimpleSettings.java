@@ -24,7 +24,7 @@ public final class SimpleSettings {
             Settings.HIDE_READ_RECEIPTS.key,
             Settings.KEEP_UNSENT_MESSAGES.key,
             "chat_look_heading",
-            Settings.LOGO_LOADING.key,
+            Settings.LOADING_STYLE.key,
             Settings.CHAT_LOOK_ALL.key,
             Settings.CHAT_GLASS_HEADER.key,
             Settings.CHAT_GLASS_COMPOSER.key,
