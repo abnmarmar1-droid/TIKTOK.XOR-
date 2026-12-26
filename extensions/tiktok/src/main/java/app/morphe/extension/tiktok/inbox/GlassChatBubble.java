@@ -1,6 +1,5 @@
 package app.morphe.extension.tiktok.inbox;
 
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -69,10 +68,6 @@ public final class GlassChatBubble {
             if (glass != null && current == glass) return true;
             if (bubble.getWidth() <= 0 || bubble.getHeight() <= 0) return true;
             if (glass == null) glass = new Glass(bubble.getResources().getDisplayMetrics().density);
-            if (current != null) {
-                glass.light = pale(current, bubble.getWidth(), bubble.getHeight(), glass.light);
-                glass.invalidateSelf();
-            }
             int l = bubble.getPaddingLeft(), t = bubble.getPaddingTop();
             int r = bubble.getPaddingRight(), b = bubble.getPaddingBottom();
             bubble.setBackgroundTintList(null);
@@ -82,34 +77,11 @@ public final class GlassChatBubble {
         }
     }
 
-    /**
-     * TikTok picks the text color to suit its own bubble, so a pale bubble has dark text and
-     * needs a pale pane. Read from the middle of the bubble being replaced.
-     */
-    private static boolean pale(Drawable style, int width, int height, boolean otherwise) {
-        try {
-            Bitmap sample = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(sample);
-            canvas.scale(32f / width, 32f / height);
-            style.setBounds(0, 0, width, height);
-            style.draw(canvas);
-            int color = sample.getPixel(16, 16);
-            sample.recycle();
-            if (Color.alpha(color) < 40) return otherwise;
-            return Color.red(color) + Color.green(color) + Color.blue(color) > 450;
-        } catch (RuntimeException cannotSample) {
-            // A picture held only by the graphics chip can't be read back.
-            return otherwise;
-        }
-    }
-
-    /** The same body and lit rim as the chat's header panes, with a soft shine on top. */
+    /** The same body and lit rim as the chat's header panes, */
     private static final class Glass extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
         private final float dp;
-        boolean light;
-
         Glass(float dp) {
             this.dp = dp;
         }
@@ -119,21 +91,17 @@ public final class GlassChatBubble {
             float stroke = Math.max(2f, 1.2f * dp);
             box.inset(stroke / 2f, stroke / 2f);
             if (box.width() <= 0 || box.height() <= 0) return;
-            float radius = Math.min(box.height() / 2f, 20 * dp);
+            float radius = Math.min(box.height() / 2f, 22 * dp);
 
+            // The header's tint over its live backdrop: thin, so the wallpaper shows through.
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(null);
-            paint.setColor(light ? 0xB3FFFFFF : 0x7812161E);
-            canvas.drawRoundRect(box, radius, radius, paint);
-
-            paint.setColor(Color.WHITE);
-            paint.setShader(new LinearGradient(0, box.top, 0, box.bottom,
-                    new int[]{0x33FFFFFF, 0x05FFFFFF, 0x14FFFFFF},
-                    new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP));
+            paint.setColor(0x3D12161E);
             canvas.drawRoundRect(box, radius, radius, paint);
 
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
+            paint.setColor(Color.WHITE);
             paint.setShader(new LinearGradient(0, box.top, 0, box.bottom,
                     new int[]{0xB3FFFFFF, 0x24FFFFFF, 0x66FFFFFF}, null, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(box, radius, radius, paint);
