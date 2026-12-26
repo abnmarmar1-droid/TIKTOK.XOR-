@@ -31,6 +31,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.font.BuiltInFonts;
 import app.morphe.extension.tiktok.font.EmojiCatalog;
 import app.morphe.extension.tiktok.font.ImportedFont;
@@ -309,7 +310,7 @@ public final class DownloadFontPreference extends Preference {
         Context app = context.getApplicationContext();
         // A moment for the choice to reach the disk before the process ends.
         new Handler(Looper.getMainLooper()).postDelayed(
-                () -> app.morphe.extension.shared.Utils.restartApp(app), 1200);
+                () -> Utils.restartApp(app), 1200);
     }
 
     private String key() {
