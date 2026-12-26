@@ -397,6 +397,8 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         }
         if (SettingsStatus.uiScaleEnabled) {
             addPreference(new app.morphe.extension.tiktok.settings.preference.LoadingStylePreference(context));
+            addPreference(new app.morphe.extension.tiktok.settings.preference.DownloadFontPreference(context, false));
+            addPreference(new app.morphe.extension.tiktok.settings.preference.DownloadFontPreference(context, true));
             addPreference(new app.morphe.extension.tiktok.settings.preference.NumberInputPreference(context,
                     "UI size",
                     "Makes TikTok's whole interface smaller, text and buttons alike, so more fits "

@@ -30,12 +30,25 @@ public final class LogoLoader {
 
     /** Draws one named style, which is also how the picker previews them. */
     public static boolean draw(View view, Canvas canvas, String style) {
+        // The spinner's box is small: let the art spill over a little and shrink it to suit.
+        android.view.ViewParent parent = view.getParent();
+        for (int i = 0; i < 4 && parent instanceof ViewGroup; i++, parent = parent.getParent()) {
+            ((ViewGroup) parent).setClipChildren(false);
+            ((ViewGroup) parent).setClipToPadding(false);
+        }
+        float dp = view.getResources().getDisplayMetrics().density;
+        float box = Math.max(Math.min(view.getWidth(), view.getHeight()), 56 * dp);
+        float scale = Math.min(1f, box / (104 * dp));
+        int save = canvas.save();
+        canvas.scale(scale, scale, view.getWidth() / 2f, view.getHeight() / 2f);
         try {
             if ("shapes".equals(style)) return shapes(view, canvas);
             return logo(view, canvas);
         } catch (RuntimeException failure) {
             // A spinner is never worth closing the app over.
             return false;
+        } finally {
+            canvas.restoreToCount(save);
         }
     }
 

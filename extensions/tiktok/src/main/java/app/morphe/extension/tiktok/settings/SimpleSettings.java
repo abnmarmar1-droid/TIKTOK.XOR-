@@ -25,6 +25,8 @@ public final class SimpleSettings {
             Settings.KEEP_UNSENT_MESSAGES.key,
             "chat_look_heading",
             Settings.LOADING_STYLE.key,
+            "tiktokxor_download_font",
+            "tiktokxor_download_emoji",
             Settings.CHAT_LOOK_ALL.key,
             Settings.CHAT_GLASS_HEADER.key,
             Settings.CHAT_GLASS_COMPOSER.key,
