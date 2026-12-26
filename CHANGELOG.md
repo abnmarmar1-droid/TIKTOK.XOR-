@@ -6,6 +6,7 @@ Every TikTok XOR release, newest first.
 
 ### Features
 
+* With the `Glass voice messages` patch, text and voice message bubbles are now glass, sent and received, in place of TikTok's bubble style. Only your phone shows it.
 * `Keep your LIVE's quality up` is a new switch in TikTok XOR settings > App. TikTok lowers the picture size, frame rate and bitrate of a LIVE you broadcast when your upload slows down or your phone gets busy. This holds them where they started. With guests on, TikTok picks new sizes for the layout, and it holds those. It needs a fast, steady upload, and your phone may run warmer. Starts off (#778).
 * The menu on a held Home tab can have a `Create` row that opens TikTok's camera, for when you've taken Create off the bottom bar. Pick it in `In the Home menu` (#784).
 * The menu on a held Home tab can have a `Refresh For You` row too. It loads a new feed from the top, even with `Keep For You on a Home tap` and `Keep For You on a pull down` on. Pick it in `In the Home menu` (#790).

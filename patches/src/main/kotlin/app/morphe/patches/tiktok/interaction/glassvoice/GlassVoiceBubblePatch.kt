@@ -25,12 +25,17 @@ private const val TITLE_BAR =
 private const val SHORTCUTS = "Lcom/ss/android/ugc/aweme/im/actionbar/serviceimpl/ActionBarUIAssem;"
 private const val LOOK = "Lapp/morphe/extension/tiktok/inbox/ChatLook;"
 private const val BUBBLE = "Lapp/morphe/extension/tiktok/inbox/GlassVoiceBubble;"
+private const val TEXT =
+    "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/text/content/TextTranslate"
+private const val CONTENT =
+    "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/skeleton/content/"
+private const val CHAT_BUBBLE = "Lapp/morphe/extension/tiktok/inbox/GlassChatBubble;"
 private const val RECORD_BAR = "Lapp/morphe/extension/tiktok/inbox/GlassRecordBar;"
 
 @Suppress("unused")
 val glassVoiceBubblePatch = bytecodePatch(
     name = "Glass voice messages",
-    description = "Show waves while a voice message plays, and a glass bar while recording.",
+    description = "Glass bubbles for text and voice messages, and a glass bar while recording.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, sharedExtensionPatch)
@@ -92,6 +97,41 @@ val glassVoiceBubblePatch = bytecodePatch(
             WAVEFORM, "setProgress", "F",
             "invoke-static/range {p0 .. p1}, $BUBBLE->progress(Landroid/view/View;F)V",
         )
+        // Glass bubble for text and voice, sent and received. These are the methods that
+        // hand the bubble's view to TikTok's style painter; 12uc.LL is that view.
+        fun glassBubble(owner: String, name: String, holder: String) {
+            val method = mutableClassDefBy(owner).methods.singleOrNull {
+                it.name == name && it.returnType == "V" &&
+                    it.parameterTypes.joinToString("") == "LX/12y5;Z"
+            } ?: throw PatchException("Glass voice messages: $owner->$name not found")
+            method.addInstructions(
+                0,
+                """
+                    $holder
+                    check-cast v0, LX/12uc;
+                    iget-object v0, v0, LX/12uc;->LL:Landroid/view/View;
+                    invoke-static { v0 }, $CHAT_BUBBLE->attach(Landroid/view/View;)V
+                """,
+            )
+        }
+        for (side in listOf("Send", "Receive")) {
+            glassBubble(
+                "$TEXT${side}Assem;", "hu",
+                """
+                    invoke-virtual/range { p0 .. p0 }, ${TEXT}Assem;->Au()LX/12uc;
+                    move-result-object v0
+                """,
+            )
+            glassBubble(
+                "${CONTENT}Voice${side}Assem;", "eu",
+                """
+                    move-object/from16 v0, p0
+                    iget-object v0, v0, ${CONTENT}VoiceAssem;->LLJL:LX/04fA;
+                    invoke-virtual { v0 }, LX/04fA;->getValue()Ljava/lang/Object;
+                    move-result-object v0
+                """,
+            )
+        }
         // Recording bar: glass, voice bars and waves.
         hook(
             RECORD_FIELD, "onViewCreated", "Landroid/view/View;",
