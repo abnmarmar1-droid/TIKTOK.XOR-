@@ -30,6 +30,8 @@ private const val TEXT =
 private const val CONTENT =
     "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/skeleton/content/"
 private const val CHAT_BUBBLE = "Lapp/morphe/extension/tiktok/inbox/GlassChatBubble;"
+private const val BUBBLE_SERVICE =
+    "Lcom/ss/android/ugc/aweme/im/messagelist/api/ui/IIMMessageBubbleService;"
 private const val RECORD_BAR = "Lapp/morphe/extension/tiktok/inbox/GlassRecordBar;"
 
 @Suppress("unused")
@@ -98,7 +100,8 @@ val glassVoiceBubblePatch = bytecodePatch(
             "invoke-static/range {p0 .. p1}, $BUBBLE->progress(Landroid/view/View;F)V",
         )
         // Glass bubble for text and voice, sent and received. These are the methods that
-        // hand the bubble's view to TikTok's style painter; 12uc.LL is that view.
+        // hand the message row (12uc.LL) to TikTok's style painter. The style itself is painted on
+        // the view LJIIIZ returns, so the glass goes there.
         fun glassBubble(owner: String, name: String, holder: String) {
             val method = mutableClassDefBy(owner).methods.singleOrNull {
                 it.name == name && it.returnType == "V" &&
@@ -110,6 +113,11 @@ val glassVoiceBubblePatch = bytecodePatch(
                     $holder
                     check-cast v0, LX/12uc;
                     iget-object v0, v0, LX/12uc;->LL:Landroid/view/View;
+                    invoke-static {}, LX/13Yp;->LIZ()$BUBBLE_SERVICE
+                    move-result-object v1
+                    const/4 v2, 0x0
+                    invoke-interface { v1, v0, v2 }, $BUBBLE_SERVICE->LJIIIZ(Landroid/view/View;Z)Landroid/view/View;
+                    move-result-object v0
                     invoke-static { v0 }, $CHAT_BUBBLE->attach(Landroid/view/View;)V
                 """,
             )
