@@ -396,10 +396,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
             ));
         }
         if (SettingsStatus.uiScaleEnabled) {
-            addPreference(new app.morphe.extension.tiktok.settings.preference.ChoicePreference(context,
-                    "أنيميشن التحميل", Settings.LOADING_STYLE,
-                    new String[]{"لوقو ونجوم", "أشكال متحولة", "تيك توك العادي"},
-                    new String[]{"logo", "shapes", "tiktok"}));
+            addPreference(new app.morphe.extension.tiktok.settings.preference.LoadingStylePreference(context));
             addPreference(new app.morphe.extension.tiktok.settings.preference.NumberInputPreference(context,
                     "UI size",
                     "Makes TikTok's whole interface smaller, text and buttons alike, so more fits "

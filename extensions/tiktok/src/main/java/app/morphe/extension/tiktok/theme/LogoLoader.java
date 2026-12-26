@@ -25,6 +25,11 @@ public final class LogoLoader {
     public static boolean draw(View view, Canvas canvas) {
         String style = Settings.LOADING_STYLE.get();
         if ("tiktok".equals(style)) return false;
+        return draw(view, canvas, style);
+    }
+
+    /** Draws one named style, which is also how the picker previews them. */
+    public static boolean draw(View view, Canvas canvas, String style) {
         try {
             if ("shapes".equals(style)) return shapes(view, canvas);
             return logo(view, canvas);
