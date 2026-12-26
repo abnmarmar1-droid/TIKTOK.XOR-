@@ -3,6 +3,7 @@ package app.morphe.extension.tiktok.settings.preference;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -15,6 +16,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -25,11 +27,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.font.BuiltInFonts;
+import app.morphe.extension.tiktok.font.EmojiCatalog;
 import app.morphe.extension.tiktok.font.ImportedFont;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -72,12 +77,21 @@ public final class DownloadFontPreference extends Preference {
         list.addView(title);
         String chosen = prefs(context).getString(key(), "");
         boolean on = emoji ? Settings.IMPORTED_EMOJI_FONT.get() : Settings.IMPORTED_FONT.get();
+        boolean defaultInUse = emoji
+                ? !Settings.IMPORTED_EMOJI_FONT.get() && !Settings.SYSTEM_EMOJI.get()
+                : !Settings.IMPORTED_FONT.get();
 
         TextView normal = card(context, list, dp, emoji ? "إيموجي تيك توك العادي" : "خط تيك توك العادي", null, null);
-        normal.setText(on ? "استعمل" : "✓ مستعمل");
+        normal.setText(defaultInUse ? "✓ مستعمل" : "استعمل");
         ((View) normal.getParent()).setOnClickListener(view -> {
-            if (emoji) Settings.IMPORTED_EMOJI_FONT.save(false);
-            else Settings.IMPORTED_FONT.save(false);
+            if (emoji) {
+                Settings.IMPORTED_EMOJI_FONT.save(false);
+                Settings.SYSTEM_EMOJI.save(false);
+                prefs(context).edit().remove(key()).apply();
+            } else {
+                Settings.IMPORTED_FONT.save(false);
+                prefs(context).edit().remove(key()).apply();
+            }
             done(context, page);
         });
 
@@ -95,6 +109,22 @@ public final class DownloadFontPreference extends Preference {
                 action.setText(on && name.equals(chosen) ? "✓ مستعمل" : file.exists() ? "استعمل" : "تحميل");
                 ((View) action.getParent()).setOnClickListener(view -> fetch(context, page, action, name, choice[1]));
             }
+            // The platform fonts and preview artwork are described by Instaxor's pinned catalog.
+            // The large TTF files stay remote and are fetched only when the reader picks one.
+            for (EmojiCatalog.Choice choice : EmojiCatalog.load(context)) {
+                if (!"emoji_ios".equals(choice.id) && !"emoji_samsung".equals(choice.id)) continue;
+                File file = cached(context, choice.id);
+                Typeface face = null;
+                try {
+                    if (file.exists()) face = Typeface.createFromFile(file);
+                } catch (RuntimeException unreadable) {
+                    Logger.printInfo(() -> "No preview font for " + choice.title(), unreadable);
+                }
+                TextView action = cardWithAsset(context, list, dp, choice.title(), face,
+                        EmojiCatalog.ASSET_FOLDER + "/" + choice.preview);
+                action.setText(on && choice.id.equals(chosen) ? "✓ مستعمل" : file.exists() ? "استعمل" : "تحميل");
+                ((View) action.getParent()).setOnClickListener(view -> fetch(context, page, action, choice));
+            }
         } else {
             for (String name : BuiltInFonts.names(context)) {
                 TextView action = card(context, list, dp, name, BuiltInFonts.face(context, name), null);
@@ -111,6 +141,17 @@ public final class DownloadFontPreference extends Preference {
 
     /** Adds one card and returns its action label. */
     private TextView card(Context context, LinearLayout list, float dp, String name, Typeface font, String picture) {
+        return card(context, list, dp, name, font, picture, null);
+    }
+
+    /** Adds a card whose preview is a bundled asset instead of an embedded Base64 image. */
+    private TextView cardWithAsset(Context context, LinearLayout list, float dp, String name,
+                                   Typeface font, String assetPath) {
+        return card(context, list, dp, name, font, null, assetPath);
+    }
+
+    private TextView card(Context context, LinearLayout list, float dp, String name, Typeface font,
+                          String picture, String assetPath) {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(px(dp, 16), px(dp, 14), px(dp, 16), px(dp, 14));
@@ -128,15 +169,37 @@ public final class DownloadFontPreference extends Preference {
             ImageView image = new ImageView(context);
             image.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
             image.setAdjustViewBounds(true);
-            info.addView(image, new LinearLayout.LayoutParams(px(dp, 180), -2));
+            info.addView(image, new LinearLayout.LayoutParams(px(dp, 128), px(dp, 32)));
+        } else if (assetPath != null) {
+            try (InputStream input = context.getAssets().open(assetPath)) {
+                android.graphics.Bitmap bitmap = BitmapFactory.decodeStream(input);
+                if (bitmap != null) {
+                    ImageView image = new ImageView(context);
+                    image.setImageBitmap(bitmap);
+                    image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    image.setAdjustViewBounds(true);
+                    info.addView(image, new LinearLayout.LayoutParams(px(dp, 180), px(dp, 180)));
+                }
+            } catch (IOException | RuntimeException unreadable) {
+                Logger.printInfo(() -> "No bundled emoji preview: " + assetPath, unreadable);
+            }
         } else if (font != null) {
             TextView sample = text(context, emoji ? "😀 😍 😂 🔥 ❤️" : "أبجد هوز  Aa Bb 123", 20, 0xFFC9C3E8);
             sample.setTypeface(font);
             info.addView(sample);
         }
+        // Keep the preview and download status together inside each rounded card.
+        ProgressBar bar = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgressTintList(ColorStateList.valueOf(0xFF8F6BFF));
+        bar.setIndeterminateTintList(ColorStateList.valueOf(0xFF8F6BFF));
+        bar.setVisibility(View.GONE);
+        info.addView(bar, new LinearLayout.LayoutParams(-1, px(dp, 8)));
         row.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView action = text(context, "", 14, 0xFFB79CFF);
+        action.setPadding(px(dp, 12), 0, px(dp, 12), 0);
+        action.setTag(bar);
         row.addView(action);
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1, -2);
         space.bottomMargin = px(dp, 10);
@@ -159,19 +222,37 @@ public final class DownloadFontPreference extends Preference {
     }
 
     private void fetch(Context context, Dialog page, TextView action, String name, String address) {
+        fetch(context, page, action, name, name, address, null, 0L);
+    }
+
+    private void fetch(Context context, Dialog page, TextView action, EmojiCatalog.Choice choice) {
+        fetch(context, page, action, choice.title(), choice.id, choice.url, choice.sha256, choice.size);
+    }
+
+    /** Downloads one emoji font, checks catalog size/hash when present, then installs it. */
+    private void fetch(Context context, Dialog page, TextView action, String name, String cacheName,
+                       String address, String expectedSha256, long expectedSize) {
         if (busy) return;
         busy = true;
         Context app = context.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         action.setText("...");
+        ProgressBar bar = (ProgressBar) action.getTag();
+        bar.setIndeterminate(true);
+        bar.setVisibility(View.VISIBLE);
         new Thread(() -> {
-            File file = cached(app, name);
+            File file = cached(app, cacheName);
             File part = new File(file.getPath() + ".part");
+            HttpURLConnection connection = null;
             try {
+                if (file.exists() && !matchesCatalog(file, expectedSha256, expectedSize)) file.delete();
                 if (!file.exists()) {
-                    HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+                    connection = (HttpURLConnection) new URL(address).openConnection();
                     connection.setConnectTimeout(20_000);
-                    connection.setReadTimeout(30_000);
+                    connection.setReadTimeout(60_000);
+                    connection.setInstanceFollowRedirects(true);
+                    // Ask for the raw stream so Content-Length matches the downloaded bytes.
+                    connection.setRequestProperty("Accept-Encoding", "identity");
                     if (connection.getResponseCode() != 200) {
                         throw new IOException("HTTP " + connection.getResponseCode());
                     }
@@ -181,40 +262,70 @@ public final class DownloadFontPreference extends Preference {
                          OutputStream out = new FileOutputStream(part)) {
                         byte[] buffer = new byte[65536];
                         for (int n; (n = in.read(buffer)) > 0; ) {
-                            out.write(buffer, 0, n);
                             got += n;
+                            if (got > ImportedFont.EMOJI_MAX_BYTES) throw new IOException("Emoji font is too large");
+                            out.write(buffer, 0, n);
                             int percent = total > 0 ? (int) (got * 100 / total) : 0;
                             if (percent != shown) {
                                 shown = percent;
-                                main.post(() -> action.setText(percent + "%"));
+                                main.post(() -> {
+                                    action.setText(percent + "%");
+                                    if (total > 0) {
+                                        bar.setIndeterminate(false);
+                                        bar.setProgress(percent);
+                                    }
+                                });
                             }
                         }
                     }
                     if (total > 0 && got != total) throw new IOException("Cut short");
+                    if (!matchesCatalog(part, expectedSha256, expectedSize)) {
+                        throw new IOException("Emoji font did not match the catalog checksum or size");
+                    }
                     if (!part.renameTo(file)) throw new IOException("Could not keep " + file);
                 }
+                if (!matchesCatalog(file, expectedSha256, expectedSize)) throw new IOException("Cached font failed verification");
                 try (InputStream in = new FileInputStream(file)) {
-                    if (emoji) ImportedFont.EMOJI.take(app, in, name + ".ttf").install();
-                    else ImportedFont.receive(app, in, name + ".ttf").install();
+                    ImportedFont.EMOJI.take(app, in, cacheName + ".ttf").install();
                 }
-                if (emoji) {
-                    Settings.SYSTEM_EMOJI.save(false);
-                    Settings.IMPORTED_EMOJI_FONT.save(true);
-                } else {
-                    Settings.SYSTEM_FONT.save(false);
-                    Settings.IMPORTED_FONT.save(true);
-                }
-                prefs(app).edit().putString(key(), name).apply();
+                Settings.SYSTEM_EMOJI.save(false);
+                Settings.IMPORTED_EMOJI_FONT.save(true);
+                prefs(app).edit().putString(key(), cacheName).apply();
                 main.post(() -> done(context, page));
             } catch (IOException | RuntimeException failure) {
-                Logger.printInfo(() -> "Could not get " + address, failure);
+                Logger.printInfo(() -> "Could not get " + address + " for " + name, failure);
                 part.delete();
                 file.delete();
-                main.post(() -> action.setText("فشل، عاود"));
+                main.post(() -> {
+                    bar.setVisibility(View.GONE);
+                    action.setText("فشل، عاود");
+                });
             } finally {
+                if (connection != null) connection.disconnect();
                 busy = false;
             }
-        }, "tiktokxor-font-download").start();
+        }, "tiktokxor-emoji-download").start();
+    }
+
+    private static boolean matchesCatalog(File file, String expectedSha256, long expectedSize) throws IOException {
+        if (expectedSize > 0 && file.length() != expectedSize) return false;
+        if (expectedSha256 == null || expectedSha256.isEmpty()) return true;
+        return expectedSha256.equalsIgnoreCase(sha256(file));
+    }
+
+    private static String sha256(File file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream input = new FileInputStream(file)) {
+                byte[] buffer = new byte[65536];
+                for (int count; (count = input.read(buffer)) != -1; ) digest.update(buffer, 0, count);
+            }
+            StringBuilder hex = new StringBuilder(64);
+            for (byte value : digest.digest()) hex.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IOException("SHA-256 is unavailable", impossible);
+        }
     }
 
     private static void done(Context context, Dialog page) {
