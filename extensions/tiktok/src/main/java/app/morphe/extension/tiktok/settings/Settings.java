@@ -3087,6 +3087,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("chat_glass_composer", Boolean.FALSE);
     public static final BooleanSetting CHAT_GLASS_SHORTCUTS =
             new BooleanSetting("chat_glass_shortcuts", Boolean.FALSE);
+    public static final BooleanSetting CHAT_GLASS_BUBBLES =
+            new BooleanSetting("chat_glass_bubbles", Boolean.FALSE);
     public static final BooleanSetting CHAT_NO_FADE =
             new BooleanSetting("chat_no_fade", Boolean.FALSE);
 

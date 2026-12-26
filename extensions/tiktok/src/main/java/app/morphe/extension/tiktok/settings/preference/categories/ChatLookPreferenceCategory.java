@@ -38,6 +38,10 @@ public final class ChatLookPreferenceCategory extends ConditionalPreferenceCateg
         };
         addPreference(all);
         for (TogglePreference look : looks) addPreference(look);
+        // On its own, outside "all": it replaces the bubble style picked in TikTok.
+        addPreference(new TogglePreference(context, "فقاعة الرسائل الزجاجية",
+                "زجاج في بلاصة شكل الفقاعة. اطفيها باش ترجع أشكال TikTok.",
+                Settings.CHAT_GLASS_BUBBLES));
         all.setOnPreferenceChangeListener((preference, value) -> {
             for (TogglePreference look : looks) look.setChecked((Boolean) value);
             return true;

@@ -32,6 +32,7 @@ public final class SimpleSettings {
             Settings.CHAT_GLASS_COMPOSER.key,
             Settings.CHAT_GLASS_SHORTCUTS.key,
             Settings.CHAT_NO_FADE.key,
+            Settings.CHAT_GLASS_BUBBLES.key,
             Settings.APP_LOCK.key,
             Settings.AMOLED_DARK_MODE.key,
             Settings.TIKTOK_XOR_LANGUAGE.key

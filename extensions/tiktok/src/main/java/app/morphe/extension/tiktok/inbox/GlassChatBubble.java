@@ -1,5 +1,6 @@
 package app.morphe.extension.tiktok.inbox;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -11,12 +12,12 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.TextView;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+
+import app.morphe.extension.tiktok.settings.Settings;
 
 /**
  * Replaces the whole bubble of a text or voice message with glass, whichever bubble style
@@ -31,7 +32,7 @@ public final class GlassChatBubble {
 
     /** Called with the bubble's view each time TikTok is about to paint its style. */
     public static void attach(View bubble) {
-        if (bubble == null || WATCHED.put(bubble, Boolean.TRUE) != null) return;
+        if (bubble == null || !Settings.CHAT_GLASS_BUBBLES.get() || WATCHED.put(bubble, Boolean.TRUE) != null) return;
         Keeper keeper = new Keeper(bubble);
         bubble.addOnAttachStateChangeListener(keeper);
         if (bubble.isAttachedToWindow()) keeper.onViewAttachedToWindow(bubble);
@@ -63,37 +64,43 @@ public final class GlassChatBubble {
         }
 
         @Override public boolean onPreDraw() {
+            if (!Settings.CHAT_GLASS_BUBBLES.get()) return true;
+            Drawable current = bubble.getBackground();
+            if (glass != null && current == glass) return true;
+            if (bubble.getWidth() <= 0 || bubble.getHeight() <= 0) return true;
             if (glass == null) glass = new Glass(bubble.getResources().getDisplayMetrics().density);
-            boolean light = darkText(bubble);
-            if (glass.light != light) {
-                glass.light = light;
+            if (current != null) {
+                glass.light = pale(current, bubble.getWidth(), bubble.getHeight(), glass.light);
                 glass.invalidateSelf();
             }
-            if (bubble.getBackground() != glass) {
-                int l = bubble.getPaddingLeft(), t = bubble.getPaddingTop();
-                int r = bubble.getPaddingRight(), b = bubble.getPaddingBottom();
-                bubble.setBackgroundTintList(null);
-                bubble.setBackground(glass);
-                bubble.setPadding(l, t, r, b);
-            }
+            int l = bubble.getPaddingLeft(), t = bubble.getPaddingTop();
+            int r = bubble.getPaddingRight(), b = bubble.getPaddingBottom();
+            bubble.setBackgroundTintList(null);
+            bubble.setBackground(glass);
+            bubble.setPadding(l, t, r, b);
             return true;
         }
     }
 
-    /** Dark text means a light look, which needs a pale pane to stay readable. */
-    private static boolean darkText(View view) {
-        if (view instanceof TextView) {
-            int color = ((TextView) view).getCurrentTextColor();
-            return Color.red(color) + Color.green(color) + Color.blue(color) < 384;
+    /**
+     * TikTok picks the text color to suit its own bubble, so a pale bubble has dark text and
+     * needs a pale pane. Read from the middle of the bubble being replaced.
+     */
+    private static boolean pale(Drawable style, int width, int height, boolean otherwise) {
+        try {
+            Bitmap sample = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(sample);
+            canvas.scale(32f / width, 32f / height);
+            style.setBounds(0, 0, width, height);
+            style.draw(canvas);
+            int color = sample.getPixel(16, 16);
+            sample.recycle();
+            if (Color.alpha(color) < 40) return otherwise;
+            return Color.red(color) + Color.green(color) + Color.blue(color) > 450;
+        } catch (RuntimeException cannotSample) {
+            // A picture held only by the graphics chip can't be read back.
+            return otherwise;
         }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE && darkText(child)) return true;
-            }
-        }
-        return false;
     }
 
     /** The same body and lit rim as the chat's header panes, with a soft shine on top. */
@@ -116,7 +123,7 @@ public final class GlassChatBubble {
 
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(null);
-            paint.setColor(light ? 0x8CFFFFFF : 0x7812161E);
+            paint.setColor(light ? 0xB3FFFFFF : 0x7812161E);
             canvas.drawRoundRect(box, radius, radius, paint);
 
             paint.setColor(Color.WHITE);
