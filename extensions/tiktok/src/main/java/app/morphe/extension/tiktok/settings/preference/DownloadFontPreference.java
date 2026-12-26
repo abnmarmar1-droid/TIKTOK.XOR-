@@ -34,6 +34,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.font.BuiltInFonts;
 import app.morphe.extension.tiktok.font.EmojiCatalog;
 import app.morphe.extension.tiktok.font.ImportedFont;
+import app.morphe.extension.tiktok.font.EmojiFont;
 import app.morphe.extension.tiktok.settings.Settings;
 
 /** A dark page of fonts or emoji sets: preview, download with progress, and switch. */
@@ -165,9 +166,8 @@ public final class DownloadFontPreference extends Preference {
             byte[] bytes = Base64.decode(picture, Base64.DEFAULT);
             ImageView image = new ImageView(context);
             image.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            image.setAdjustViewBounds(false);
-            info.addView(image, new LinearLayout.LayoutParams(px(dp, 220), px(dp, 220)));
+            image.setAdjustViewBounds(true);
+            info.addView(image, new LinearLayout.LayoutParams(px(dp, 204), px(dp, 204)));
         } else if (assetPath != null) {
             try (InputStream input = context.getAssets().open(assetPath)) {
                 android.graphics.Bitmap bitmap = BitmapFactory.decodeStream(input);
@@ -176,7 +176,7 @@ public final class DownloadFontPreference extends Preference {
                     image.setImageBitmap(bitmap);
                     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     image.setAdjustViewBounds(true);
-                    info.addView(image, new LinearLayout.LayoutParams(px(dp, 220), px(dp, 220)));
+                    info.addView(image, new LinearLayout.LayoutParams(px(dp, 204), px(dp, 204)));
                 }
             } catch (IOException | RuntimeException unreadable) {
                 Logger.printInfo(() -> "No bundled emoji preview: " + assetPath, unreadable);
@@ -303,9 +303,14 @@ public final class DownloadFontPreference extends Preference {
         }
     }
 
-    private static void done(Context context, Dialog page) {
+    private void done(Context context, Dialog page) {
         page.dismiss();
-        Toast.makeText(context, "تم. أعد تشغيل TikTok.", Toast.LENGTH_LONG).show();
+        if (emoji) {
+            EmojiFont.refreshVisible(context);
+            Toast.makeText(context, "تم تطبيق الإيموجي وتحديث النص الظاهر.", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(context, "تم تطبيق الخط. قد تحتاج بعض الصفحات لإعادة فتحها.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private String key() {

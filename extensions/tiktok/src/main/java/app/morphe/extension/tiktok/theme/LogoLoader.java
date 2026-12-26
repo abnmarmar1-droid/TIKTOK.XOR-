@@ -11,12 +11,19 @@ import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 import app.morphe.extension.tiktok.settings.Settings;
 
 /** The loading spinner drawn as a floating logo with twinkling stars around it. */
 public final class LogoLoader {
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static Bitmap logo;
+    /** Custom branding is a short accent, not a replacement for a real loading state forever. */
+    private static final long CUSTOM_SPINNER_WINDOW_MS = 1800L;
+    private static final Map<View, Long> CUSTOM_SPINNER_STARTED = new WeakHashMap<>();
+    private static final Map<View, Boolean> DETACH_LISTENERS = new WeakHashMap<>();
 
     private LogoLoader() {
     }
@@ -24,8 +31,36 @@ public final class LogoLoader {
     /** Called at the top of the spinner's onDraw. True when it has been drawn here. */
     public static boolean draw(View view, Canvas canvas) {
         String style = Settings.LOADING_STYLE.get();
-        if ("tiktok".equals(style)) return false;
+        if ("tiktok".equals(style)) {
+            synchronized (CUSTOM_SPINNER_STARTED) { CUSTOM_SPINNER_STARTED.remove(view); }
+            return false;
+        }
+        if (!withinCustomWindow(view)) return false;
         return draw(view, canvas, style);
+    }
+
+    /** Keep the custom mark brief; after that TikTok draws its own native loading dots. */
+    private static boolean withinCustomWindow(View view) {
+        long now = SystemClock.uptimeMillis();
+        synchronized (CUSTOM_SPINNER_STARTED) {
+            Long started = CUSTOM_SPINNER_STARTED.get(view);
+            if (started == null) {
+                CUSTOM_SPINNER_STARTED.put(view, now);
+                if (!DETACH_LISTENERS.containsKey(view)) {
+                    DETACH_LISTENERS.put(view, Boolean.TRUE);
+                    view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                        @Override public void onViewAttachedToWindow(View attached) { }
+                        @Override public void onViewDetachedFromWindow(View detached) {
+                            synchronized (CUSTOM_SPINNER_STARTED) {
+                                CUSTOM_SPINNER_STARTED.remove(detached);
+                            }
+                        }
+                    });
+                }
+                return true;
+            }
+            return now - started < CUSTOM_SPINNER_WINDOW_MS;
+        }
     }
 
     /** Draws one named style, which is also how the picker previews them. */

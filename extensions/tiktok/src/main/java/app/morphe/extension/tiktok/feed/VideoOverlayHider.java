@@ -634,11 +634,32 @@ public final class VideoOverlayHider {
             LiveStatusBar.follow(activity);
             EdgeSwipeLevels.sync(activity);
             follow(activity.getApplication());
+            // TikTok inflates the first bottom-tab hierarchy after Activity.onCreate on some
+            // launches. The first global-layout pass can therefore run before the glass bar
+            // exists. Retry a few times while this window remains in front, without waiting for
+            // the user to tap another tab.
+            scheduleInitialTabPasses(activity, root);
             if (installed) {
                 Logger.printDebug(() -> "Video overlay hider installed on " + activity.getClass().getSimpleName());
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not install the video overlay hider", ex);
+        }
+    }
+
+    /** Revisit the first tab bar after TikTok's deferred navigation views have been inflated. */
+    private static void scheduleInitialTabPasses(Activity activity, View root) {
+        final long[] delays = {160L, 450L, 1000L};
+        for (long delay : delays) {
+            root.postDelayed(() -> {
+                try {
+                    if (activity.isFinishing() || activity.isDestroyed()
+                            || !FRONT.mayTake(activity) || activityReference.get() != activity) return;
+                    applyTo(activity);
+                } catch (Throwable failure) {
+                    Logger.printException(() -> "Could not refresh the first glass tab bar pass", failure);
+                }
+            }, delay);
         }
     }
 
