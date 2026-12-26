@@ -23,6 +23,17 @@ internal const val BUILT_IN_FONTS_LICENSES = "LICENSES.txt"
  * 2.0, the rest under the SIL Open Font License 1.1, with every licence in LICENSES.txt.
  */
 internal val BUILT_IN_FONTS = listOf(
+    "Noto Kufi Arabic",
+    "IBM Plex Arabic",
+    "Reem Kufi",
+    "Lateef",
+    "El Messiri",
+    "Changa",
+    "Amiri",
+    "Almarai",
+    "Tajawal",
+    "Cairo",
+    "Caveat", "Inter", "Lora", "Minecraft", "Nunito", "Roboto",
     "Abril Fatface", "Anton", "Atkinson Hyperlegible", "Bangers", "Bebas Neue", "Black Ops One",
     "Caveat Brush", "Comic Neue", "Courier Prime", "Creepster", "Gloria Hallelujah", "Indie Flower",
     "Lilita One", "Lobster", "Monoton", "Pacifico", "Patrick Hand", "Permanent Marker", "Poppins",
