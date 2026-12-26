@@ -71,6 +71,18 @@ val glassVoiceBubblePatch = bytecodePatch(
                     nop
                 """,
             )
+        // TikTok's Tux spinner, used on the feed and in status screens.
+        mutableClassDefBy("LX/06yl;").methods.single { it.name == "onDraw" }.addInstructions(
+            0,
+            """
+                invoke-static { p0, p1 }, Lapp/morphe/extension/tiktok/theme/LogoLoader;->draw(Landroid/view/View;Landroid/graphics/Canvas;)Z
+                move-result v0
+                if-eqz v0, :dots
+                return-void
+                :dots
+                nop
+            """,
+        )
         // Sent message: TikTok's own bubble, with waves while it plays.
         hook(
             VOICE, "onViewCreated", "Landroid/view/View;",
