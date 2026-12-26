@@ -2084,8 +2084,15 @@ public final class SeeThroughBottomBar {
         Drawable current = bar.getBackground();
         int kind = kind(current);
         float density = bar.getResources().getDisplayMetrics().density;
+        android.util.Log.i("XORBAR", "clear=" + clear + " floating=" + floating + " glass=" + glass
+                + " background=" + current + " width=" + bar.getWidth());
         if (clear) {
-            if (current == null) return;
+            if (current == null) {
+                // At startup the floating pill can be asked for before TikTok paints the bar.
+                if (!floating) return;
+                current = new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+                kind = kind(current);
+            }
             int wanted = !floating ? (lens ? CLEAR_LENS : CLEAR)
                     : !glass ? (lens ? FLOATING_LENS : FLOATING)
                     : lens ? GLASS_LENS : GLASS;

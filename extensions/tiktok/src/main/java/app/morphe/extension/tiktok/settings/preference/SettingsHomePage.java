@@ -391,7 +391,80 @@ final class SettingsHomePage {
         }
         // Each time it opens: a row a section adds while it's closed gets its icon too.
         markRows(menu, SettingsIcons.forMenu(section.icon));
+        showTiles(section, menu);
         menu.setExpanded(true);
+    }
+
+    /** Every row of a section split into groups, kept while only the tiles or one group show. */
+    private final java.util.Map<Section, List<Preference>> sectionRows = new java.util.HashMap<>();
+
+    /** A section with several headings shows one square tile for each, like the home page. */
+    private void showTiles(Section section, SettingsMenuPreference menu) {
+        List<Preference> rows = sectionRows.get(section);
+        if (rows == null) {
+            rows = new ArrayList<>();
+            int headings = 0;
+            for (int i = 0; i < menu.getPreferenceCount(); i++) {
+                Preference row = menu.getPreference(i);
+                if (row instanceof SectionHeadingPreference) headings++;
+                rows.add(row);
+            }
+            if (headings < 2) return;
+            sectionRows.put(section, rows);
+        }
+        menu.removeAll();
+        int order = 0;
+        List<Preference> group = null;
+        CharSequence title = null;
+        // Rows above the first heading, such as a live preview, stay where they are.
+        for (Preference row : rows) {
+            if (row instanceof SectionQuickJumpPreference) continue;
+            if (row instanceof SectionHeadingPreference) {
+                if (group != null) addTile(section, menu, title, group, order++);
+                group = new ArrayList<>();
+                title = row.getTitle();
+                group.add(row);
+            } else if (group != null) {
+                group.add(row);
+            } else {
+                row.setOrder(order++);
+                menu.addPreference(row);
+            }
+        }
+        if (group != null) addTile(section, menu, title, group, order);
+    }
+
+    private void addTile(Section section, SettingsMenuPreference menu, CharSequence title,
+            List<Preference> group, int order) {
+        SettingsMenuPreference tileRow = new SettingsMenuPreference(
+                fragment.getActivity(), String.valueOf(title), "", section.icon, preference -> {
+                    showGroup(section, menu, group);
+                    return true;
+                });
+        tileRow.setKey("tiktokxor_tile_" + section.name() + "_" + order);
+        tileRow.setCompact(true);
+        tileRow.setOpensPage(true);
+        tileRow.setTileColor(tile(section));
+        tileRow.setOrder(order);
+        menu.addPreference(tileRow);
+    }
+
+    private void showGroup(Section section, SettingsMenuPreference menu, List<Preference> group) {
+        menu.removeAll();
+        Preference back = new Preference(fragment.getActivity());
+        back.setTitle("‹ رجوع");
+        back.setPersistent(false);
+        back.setOrder(0);
+        back.setOnPreferenceClickListener(preference -> {
+            showTiles(section, menu);
+            return true;
+        });
+        menu.addPreference(back);
+        int order = 1;
+        for (Preference row : group) {
+            row.setOrder(order++);
+            menu.addPreference(row);
+        }
     }
 
     private static List<SectionQuickJumpPreference.Target> quickJumpTargets(Section section) {

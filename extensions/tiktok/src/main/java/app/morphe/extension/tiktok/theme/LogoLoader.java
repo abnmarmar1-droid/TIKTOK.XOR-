@@ -25,7 +25,7 @@ public final class LogoLoader {
         String style = Settings.LOADING_STYLE.get();
         if ("tiktok".equals(style)) return false;
         // A finished spinner stays in the page and draws nothing; leave it that way.
-        if (idle(view)) return false;
+        if (idle(view)) return true;
         return draw(view, canvas, style);
     }
 
