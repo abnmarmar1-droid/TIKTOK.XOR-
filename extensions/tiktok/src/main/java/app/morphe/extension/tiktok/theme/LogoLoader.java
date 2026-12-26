@@ -9,7 +9,6 @@ import android.graphics.RectF;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
-import android.view.ViewGroup;
 
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -25,20 +24,47 @@ public final class LogoLoader {
     public static boolean draw(View view, Canvas canvas) {
         String style = Settings.LOADING_STYLE.get();
         if ("tiktok".equals(style)) return false;
+        // A finished spinner stays in the page and draws nothing; leave it that way.
+        if (idle(view)) return false;
         return draw(view, canvas, style);
+    }
+
+    /** The same tests each spinner's own onDraw makes before drawing anything (48.3.3). */
+    private static boolean idle(View view) {
+        try {
+            Class<?> type = view.getClass();
+            while (type != null) {
+                String name = type.getName();
+                if (name.equals("X.06yl")) {
+                    if (!flag(type, view, "LLJJLIIIJLLLLLLLZ")) return true;
+                    boolean animating = flag(type, view, "LLJL");
+                    boolean looping = flag(type, view, "LLJJL");
+                    if (!animating && looping) return true;
+                    java.lang.reflect.Field progress = type.getField("LLJJJJLIIL");
+                    return !looping && progress.getFloat(view) <= 0.01f;
+                }
+                if (name.endsWith(".DoubleColorBallAnimationView")) {
+                    return !flag(type, view, "LLJJJJLIIL");
+                }
+                type = type.getSuperclass();
+            }
+            return false;
+        } catch (ReflectiveOperationException other) {
+            return false;
+        }
+    }
+
+    private static boolean flag(Class<?> type, View view, String name)
+            throws ReflectiveOperationException {
+        return type.getField(name).getBoolean(view);
     }
 
     /** Draws one named style, which is also how the picker previews them. */
     public static boolean draw(View view, Canvas canvas, String style) {
-        // The spinner's box is small: let the art spill over a little and shrink it to suit.
-        android.view.ViewParent parent = view.getParent();
-        for (int i = 0; i < 4 && parent instanceof ViewGroup; i++, parent = parent.getParent()) {
-            ((ViewGroup) parent).setClipChildren(false);
-            ((ViewGroup) parent).setClipToPadding(false);
-        }
         float dp = view.getResources().getDisplayMetrics().density;
-        float box = Math.max(Math.min(view.getWidth(), view.getHeight()), 56 * dp);
-        float scale = Math.min(1f, box / (104 * dp));
+        // Stay inside the spinner's own box, where TikTok clips and hides it.
+        float box = Math.min(view.getWidth(), view.getHeight());
+        float scale = Math.min(1f, box / (96 * dp));
         int save = canvas.save();
         canvas.scale(scale, scale, view.getWidth() / 2f, view.getHeight() / 2f);
         try {
@@ -54,7 +80,6 @@ public final class LogoLoader {
 
     /** One filled shape that turns while it flows from a circle to 3, 4, 5 and 9 lobes. */
     private static boolean shapes(View view, Canvas canvas) {
-        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).setClipChildren(false);
         float dp = view.getResources().getDisplayMetrics().density;
         float time = SystemClock.uptimeMillis() / 1000f;
         int[] lobes = {0, 4, 9, 3, 5};
@@ -93,8 +118,6 @@ public final class LogoLoader {
             logo = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (logo == null) return false;
         }
-        // The spinner's own box is only as big as two dots.
-        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).setClipChildren(false);
         float dp = view.getResources().getDisplayMetrics().density;
         float time = SystemClock.uptimeMillis() / 1000f;
         float cx = view.getWidth() / 2f, cy = view.getHeight() / 2f;

@@ -631,6 +631,11 @@ public final class VideoOverlayHider {
             }
             boolean installed = LAYOUT_HOOK.install(root, VideoOverlayHider::refresh);
             activityReference = new WeakReference<>(activity);
+            // The bottom bar is often built after the first pass, and nothing lays out again
+            // until a tab is pressed: look a few more times while TikTok starts.
+            for (long wait : new long[]{600, 1500, 3000, 6000}) {
+                root.postDelayed(VideoOverlayHider::refresh, wait);
+            }
             LiveStatusBar.follow(activity);
             EdgeSwipeLevels.sync(activity);
             follow(activity.getApplication());
