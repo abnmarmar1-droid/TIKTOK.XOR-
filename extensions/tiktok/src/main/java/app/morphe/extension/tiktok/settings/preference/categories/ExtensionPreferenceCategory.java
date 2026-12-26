@@ -443,8 +443,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                         context,
                         "Use an imported emoji font",
                         "Shows emoji in the font file you import below, whichever font the text "
-                                + "is in. Newly drawn text uses the selected set; reopen a chat "
-                                + "if an older message has not refreshed.",
+                                + "is in. Restart TikTok to see the change.",
                         Settings.IMPORTED_EMOJI_FONT
                 ));
                 addPreference(ImportedFontPreference.emojiPickRow(context));

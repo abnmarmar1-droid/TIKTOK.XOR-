@@ -4,17 +4,9 @@
  */
 package app.morphe.extension.tiktok.font;
 
-import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.graphics.Typeface;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.TextView;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.fonts.Font;
 import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.FontStyle;
@@ -59,8 +51,6 @@ public final class EmojiFont {
 
     /** Each text face and its chain. The engine rebuilds few faces, so this stays small. */
     private static final Map<Typeface, Typeface> STACKED = new WeakHashMap<>();
-    /** Lets already-visible text views get back to their text face when the emoji font changes. */
-    private static final Map<Typeface, Typeface> ORIGINAL = new WeakHashMap<>();
     /** Why the chain couldn't be built, which leaves every face as it was for this run. */
     private static volatile String failure;
 
@@ -95,81 +85,12 @@ public final class EmojiFont {
                 }
                 stacked = using.stack(text, importedText, emoji);
                 STACKED.put(text, stacked);
-                ORIGINAL.put(stacked, text);
                 return stacked;
             }
         } catch (Throwable problem) {
             failure = String.valueOf(problem);
             Logger.printException(() -> "Could not put the imported emoji font behind the text", problem);
             return text;
-        }
-    }
-
-    /**
-     * Rebuilds emoji fallback faces and refreshes visible text after a font is selected. The
-     * existing EmojiCompat spans are removed from copied text and let TikTok's current glyph
-     * policy process it again; ordinary formatting spans are retained.
-     */
-    public static void refreshVisible(Context context) {
-        if (context == null) return;
-        Runnable refresh = () -> {
-            synchronized (STACKED) {
-                STACKED.clear();
-                stacker = null;
-                failure = null;
-            }
-            Activity activity = findActivity(context);
-            if (activity == null) return;
-            if (activity.isFinishing() || activity.isDestroyed()) return;
-            View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
-            if (decor == null) return;
-            File importedText = Settings.IMPORTED_FONT.get() ? ImportedFont.file(context) : null;
-            refreshTree(decor, importedText);
-        };
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) refresh.run();
-        else new android.os.Handler(android.os.Looper.getMainLooper()).post(refresh);
-    }
-
-    private static Activity findActivity(Context context) {
-        Context current = context;
-        while (current instanceof ContextWrapper) {
-            if (current instanceof Activity) return (Activity) current;
-            Context next = ((ContextWrapper) current).getBaseContext();
-            if (next == current) break;
-            current = next;
-        }
-        return current instanceof Activity ? (Activity) current : null;
-    }
-
-    private static void refreshTree(View view, File importedText) {
-        if (view instanceof TextView && !(view instanceof EditText)) {
-            TextView textView = (TextView) view;
-            Typeface current = textView.getTypeface();
-            Typeface original;
-            synchronized (STACKED) { original = ORIGINAL.get(current); }
-            if (original != null) {
-                Typeface updated = active() ? over(original, importedText) : original;
-                textView.setTypeface(updated);
-            }
-            CharSequence text = textView.getText();
-            if (text instanceof Spanned && text.length() > 0) {
-                SpannableString copy = new SpannableString(text);
-                boolean changed = false;
-                Object[] spans = copy.getSpans(0, copy.length(), Object.class);
-                for (Object span : spans) {
-                    String name = span.getClass().getName();
-                    if (name.startsWith("androidx.emoji2.text.") && name.endsWith("EmojiSpan")) {
-                        copy.removeSpan(span);
-                        changed = true;
-                    }
-                }
-                if (changed) textView.setText(copy, TextView.BufferType.SPANNABLE);
-            }
-            textView.invalidate();
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) refreshTree(group.getChildAt(i), importedText);
         }
     }
 
@@ -182,7 +103,6 @@ public final class EmojiFont {
     static void resetForTests() {
         synchronized (STACKED) {
             STACKED.clear();
-            ORIGINAL.clear();
         }
         stacker = null;
         failure = null;

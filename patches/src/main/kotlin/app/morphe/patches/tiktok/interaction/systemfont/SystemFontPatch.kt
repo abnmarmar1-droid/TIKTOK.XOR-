@@ -90,7 +90,7 @@ val systemFontPatch = bytecodePatch(
         "restart TikTok.",
 ) {
     category("Interface")
-    dependsOn(settingsPatch, sharedExtensionPatch, builtInFontsPatch, builtInEmojiCatalogPatch)
+    dependsOn(settingsPatch, sharedExtensionPatch, builtInFontsPatch)
 
     compatibleWith(*AppCompatibilities.tiktok())
 

@@ -178,7 +178,7 @@ public final class ScreenColors {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(dimmedWhenDisabled(this.title));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             title.setSingleLine(false);
             title.setMaxLines(Integer.MAX_VALUE);
@@ -195,7 +195,7 @@ public final class ScreenColors {
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setTextColor(readableWhenDisabled(this.summary));
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 14 : 15);
+            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
             summary.setLineSpacing(0, 1);
             summary.setSingleLine(false);
             summary.setMaxLines(Integer.MAX_VALUE);
@@ -279,7 +279,7 @@ public final class ScreenColors {
     private static final int TAG_SURFACE = 0x7f7f4007;
 
     /** A card's outer corners. The rows inside one meet square, a hairline between them. */
-    public static final int CARD_RADIUS_DP = 24;
+    public static final int CARD_RADIUS_DP = 22;
     /** How far a card keeps from either side of the screen. */
     public static final int CARD_SIDE_DP = 16;
 
@@ -311,11 +311,11 @@ public final class ScreenColors {
         // its insets. The main page's text starts where the header's logo does.
         int horizontal = overview ? SettingsHeader.SIDE_DP : 30;
         boolean compact = Settings.SETTINGS_COMPACT_ROWS.get();
-        int vertical = compact ? 5 : overview ? 10 : 14;
+        int vertical = compact ? 3 : overview ? 6 : 10;
         row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + (first ? 4 : 0)),
                 dp(row, horizontal), dp(row, vertical + (last ? 4 : 0)));
-        row.setMinimumHeight(dp(row, compact || SettingsViewTogglePreference.KEY.equals(preference.getKey()) ? 54
-                : overview ? 64 : 72));
+        row.setMinimumHeight(dp(row, compact || SettingsViewTogglePreference.KEY.equals(preference.getKey()) ? 48
+                : overview ? 56 : 64));
     }
 
     /**
