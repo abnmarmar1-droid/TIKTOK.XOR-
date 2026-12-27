@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 
 import java.lang.ref.WeakReference;
 
+import app.morphe.extension.tiktok.interaction.ButtonMover;
 import app.morphe.extension.shared.GlobalLayoutHook;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
@@ -98,6 +99,7 @@ public final class HomeTabSettingsShortcut {
      * the decor before the host asks for its window features. Views wait for the first resume.
      */
     public static void install(Context context) {
+        ButtonMover.install(context);
         // Every bundle passes through here on each start, the Home tab's switch or not, so this is
         // where a restart pressed in the settings lands back on its page. It posts the opening and
         // touches no window itself.

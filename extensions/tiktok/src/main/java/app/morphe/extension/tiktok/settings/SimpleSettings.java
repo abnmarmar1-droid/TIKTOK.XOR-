@@ -132,6 +132,7 @@ public final class SimpleSettings {
             Settings.ANIMATED_TEXT.key,
             Settings.ANIMATED_TEXT_COMMENTS.key,
             Settings.GLASS_EFFECTS.key,
+            Settings.MOVE_BUTTONS.key,
             Settings.FEED_DESCRIPTION_TEXT_SIZE.key,
             Settings.FEED_AUTHOR_TEXT_SIZE.key,
             Settings.KEEP_APP_LANGUAGE.key,

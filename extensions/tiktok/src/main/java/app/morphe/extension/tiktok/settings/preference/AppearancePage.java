@@ -18,6 +18,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.tiktok.interaction.ButtonMover;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -71,6 +72,16 @@ final class AppearancePage {
             return true;
         });
         group.addPreference(glass);
+        TogglePreference mover = new TogglePreference(context, "تحريك الأزرار",
+                "حرك أزرار التطبيق من الزر العائم وضعها حيث تريد.",
+                Settings.MOVE_BUTTONS);
+        mover.setOnPreferenceChangeListener((preference, value) -> {
+            boolean on = Boolean.TRUE.equals(value);
+            Settings.MOVE_BUTTONS.save(on);
+            ButtonMover.onSwitched(fragment.getActivity(), on);
+            return true;
+        });
+        group.addPreference(mover);
         group.addPreference(themeModeRow(context));
         group.addPreference(accentColorRow(context));
 

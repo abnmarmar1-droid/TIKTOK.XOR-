@@ -400,6 +400,7 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SETTINGS_CATEGORY_GRID = new BooleanSetting("settings_category_grid", TRUE);
     public static final BooleanSetting SETTINGS_COMPACT_ROWS = new BooleanSetting("settings_compact_rows", FALSE);
+    public static final BooleanSetting MOVE_BUTTONS = new BooleanSetting("move_buttons", FALSE);
     public static final BooleanSetting SETTINGS_MATERIAL_ICONS = new BooleanSetting("settings_material_icons", FALSE);
     /**
      * Dedicated Appearance design system preferences (preset, accent, surface style, glass,
