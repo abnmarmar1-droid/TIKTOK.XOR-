@@ -4,6 +4,8 @@
  */
 package app.morphe.extension.tiktok.settings.preference;
 
+import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.interaction.AvatarShapes;
 import static app.morphe.extension.tiktok.settings.preference.SettingsPageList.mark;
 
 import android.app.Activity;
@@ -82,6 +84,23 @@ final class AppearancePage {
             return true;
         });
         group.addPreference(mover);
+        Preference shapes = new Preference(context);
+        shapes.setKey("avatar_shape");
+        shapes.setTitle("أشكال صور الحسابات");
+        shapes.setOnPreferenceClickListener(preference -> {
+            AvatarShapes.pick(fragment.getActivity());
+            return true;
+        });
+        group.addPreference(shapes);
+        if (SettingsStatus.storyRingColorEnabled) {
+            String[] names = {"لون تيك توك", "أحمر", "أزرق", "أخضر", "بنفسجي", "برتقالي", "فيروزي"};
+            String[] values = {"stock", "tiktok", "blue", "green", "purple", "orange", "teal"};
+            group.addPreference(new ChoicePreference(context, "لون دائرة القصص الأول",
+                    Settings.STORY_RING_COLOR, names, values));
+            names[0] = "نفس اللون الأول";
+            group.addPreference(new ChoicePreference(context, "لون دائرة القصص الثاني",
+                    Settings.STORY_RING_COLOR_2, names.clone(), values));
+        }
         group.addPreference(themeModeRow(context));
         group.addPreference(accentColorRow(context));
 

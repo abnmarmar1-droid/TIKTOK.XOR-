@@ -33,6 +33,7 @@ import app.morphe.extension.tiktok.settings.Settings;
 public final class ButtonMover {
     private static final String PREFS = "tiktokxor_button_layout";
     private static final String BUBBLE_X = "bubble_x", BUBBLE_Y = "bubble_y";
+    private static final String HIDDEN = "bubble_hidden";
 
     private static Application application;
     private static SharedPreferences prefs;
@@ -41,12 +42,14 @@ public final class ButtonMover {
     private static final List<String[]> undo = new ArrayList<>();
     private static final WeakHashMap<Activity, Layer> layers = new WeakHashMap<>();
     private static boolean editing;
+    private static final java.util.HashSet<String> wanted = new java.util.HashSet<>();
 
     public static void install(Context context) {
         try {
             if (application != null || context == null) return;
             application = (Application) context.getApplicationContext();
             prefs = application.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            AvatarShapes.load(application);
             load();
             application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityResumed(Activity activity) { attach(activity); }
@@ -68,6 +71,7 @@ public final class ButtonMover {
         install(activity);
         editing = false;
         if (on) {
+            prefs.edit().remove(HIDDEN).apply();
             attach(activity);
             showGuide(activity);
         } else {
@@ -75,6 +79,12 @@ public final class ButtonMover {
         }
         Layer layer = layers.get(activity);
         if (layer != null) layer.invalidate();
+    }
+
+    /** Redraws the screen after a choice made in settings. */
+    static void refresh(Activity activity) {
+        install(activity);
+        attach(activity);
     }
 
     private static boolean enabled() {
@@ -85,7 +95,7 @@ public final class ButtonMover {
         try {
             Layer layer = layers.get(activity);
             // Costs nothing for someone who never used the feature.
-            if (layer == null && !enabled() && draft.isEmpty()) return;
+            if (layer == null && !enabled() && draft.isEmpty() && !AvatarShapes.active()) return;
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             if (layer == null) {
                 layer = new Layer(activity, decor);
@@ -108,17 +118,23 @@ public final class ButtonMover {
             if (!(entry.getValue() instanceof String)) continue;
             String[] parts = ((String) entry.getValue()).split(",");
             try {
-                draft.put(entry.getKey(), new float[]{Float.parseFloat(parts[0]), Float.parseFloat(parts[1])});
+                draft.put(entry.getKey(), new float[]{Float.parseFloat(parts[0]), Float.parseFloat(parts[1]),
+                        parts.length > 2 ? Float.parseFloat(parts[2]) : 0});
             } catch (RuntimeException ignored) {
             }
         }
     }
 
+    private static String text(float[] value) {
+        return value[0] + "," + value[1] + "," + value[2];
+    }
+
     private static void save() {
         float x = prefs.getFloat(BUBBLE_X, -1), y = prefs.getFloat(BUBBLE_Y, -1);
-        SharedPreferences.Editor editor = prefs.edit().clear().putFloat(BUBBLE_X, x).putFloat(BUBBLE_Y, y);
+        SharedPreferences.Editor editor = prefs.edit().clear().putFloat(BUBBLE_X, x).putFloat(BUBBLE_Y, y)
+                .putBoolean(HIDDEN, prefs.getBoolean(HIDDEN, false));
         for (Map.Entry<String, float[]> e : draft.entrySet()) {
-            editor.putString(e.getKey(), e.getValue()[0] + "," + e.getValue()[1]);
+            editor.putString(e.getKey(), text(e.getValue()));
         }
         editor.apply();
         undo.clear();
@@ -161,22 +177,29 @@ public final class ButtonMover {
         return null;
     }
 
+    private static String ownName(View view) {
+        String own = name(view);
+        if (own != null) return own;
+        ViewParent parent = view.getParent();
+        int index = parent instanceof ViewGroup ? ((ViewGroup) parent).indexOfChild(view) : 0;
+        return view.getClass().getName() + '#' + index;
+    }
+
     /** Stable across restarts: the view's id (or class and position) under its two nearest named parents. */
     private static String key(Activity activity, View view) {
         StringBuilder key = new StringBuilder(activity.getClass().getName()).append('|');
-        String own = name(view);
         ViewParent parent = view.getParent();
-        if (own == null) {
-            int index = parent instanceof ViewGroup ? ((ViewGroup) parent).indexOfChild(view) : 0;
-            own = view.getClass().getName() + '#' + index;
-        }
-        key.append(own);
+        key.append(ownName(view));
+        View child = view;
         for (int named = 0; named < 2 && parent instanceof View; parent = parent.getParent()) {
             String n = name((View) parent);
             if (n != null) {
                 key.append('<').append(n);
                 named++;
+            } else if (parent instanceof ViewGroup && !isList((View) parent)) {
+                key.append('<').append(((ViewGroup) parent).indexOfChild(child));
             }
+            child = (View) parent;
         }
         return key.toString();
     }
@@ -190,8 +213,8 @@ public final class ButtonMover {
         /** View to {applied x, applied y, translation x we set, translation y we set}. */
         private final WeakHashMap<View, float[]> moved = new WeakHashMap<>();
         // ✎ move mode, ✓ save, ↺ original, ↶ back, ✕ cancel
-        private final String[] icons = {"✎", "✓", "↺", "↶", "✕"};
-        private final float[][] spots = new float[5][2];
+        private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘"};
+        private final float[][] spots = new float[7][2];
         private float bubbleX, bubbleY, downX, downY, startX, startY;
         private float[] startOffset;
         private boolean open, onBubble, dragged, scheduled;
@@ -204,6 +227,12 @@ public final class ButtonMover {
                 scheduled = false;
                 lastApply = SystemClock.uptimeMillis();
                 try {
+                    wanted.clear();
+                    for (String saved : draft.keySet()) {
+                        String own = saved.substring(saved.indexOf('|') + 1);
+                        int end = own.indexOf('<');
+                        wanted.add(end < 0 ? own : own.substring(0, end));
+                    }
                     walk(decor);
                 } catch (Throwable ignored) {
                 }
@@ -228,14 +257,16 @@ public final class ButtonMover {
 
         /** At most one pass over the screen every 200 ms. */
         void schedule() {
-            if (scheduled || (draft.isEmpty() && moved.isEmpty())) return;
+            if (scheduled || (draft.isEmpty() && moved.isEmpty() && !AvatarShapes.active())) return;
             scheduled = true;
             postDelayed(apply, Math.max(0, 200 - (SystemClock.uptimeMillis() - lastApply)));
         }
 
         private void walk(View view) {
             if (view == this) return;
-            float[] offset = draft.isEmpty() ? null : draft.get(key(activity, view));
+            AvatarShapes.apply(view);
+            float[] offset = draft.isEmpty() || !wanted.contains(ownName(view))
+                    ? null : draft.get(key(activity, view));
             if (offset != null && inListRow(view)) offset = null;
             if (offset != null || moved.containsKey(view)) place(view, offset);
             if (view instanceof ViewGroup) {
@@ -256,14 +287,21 @@ public final class ButtonMover {
             view.setTranslationX(x + dx);
             view.setTranslationY(y + dy);
             if (offset == null) {
+                if (state != null && state[4] == 1) view.setVisibility(VISIBLE);
+                view.setTranslationZ(0);
                 moved.remove(view);
                 return;
             }
-            moved.put(view, new float[]{dx, dy, x + dx, y + dy});
+            boolean hide = offset[2] == 1;
+            boolean wasHidden = state != null && state[4] == 1;
+            if (hide) view.setVisibility(INVISIBLE);
+            else if (wasHidden) view.setVisibility(VISIBLE);
+            // Draw above the siblings it may now overlap.
+            view.setTranslationZ(1);
+            moved.put(view, new float[]{dx, dy, x + dx, y + dy, offset[2]});
             for (ViewParent p = view.getParent(); p instanceof ViewGroup && p != decor; p = p.getParent()) {
-                // Unclipping a scrolling container lets its rows draw over the header.
-                if (isList((View) p) || ((View) p).canScrollVertically(1) || ((View) p).canScrollVertically(-1)
-                        || ((View) p).canScrollHorizontally(1) || ((View) p).canScrollHorizontally(-1)) break;
+                // Unclipping a list lets its rows draw over the header.
+                if (isList((View) p)) break;
                 ((ViewGroup) p).setClipChildren(false);
                 ((ViewGroup) p).setClipToPadding(false);
             }
@@ -299,8 +337,11 @@ public final class ButtonMover {
             // Take the small box around it too, so an icon and its count stay together.
             for (int i = 0; i < 2 && button.getParent() instanceof ViewGroup; i++) {
                 ViewGroup box = (ViewGroup) button.getParent();
-                if (isList(box) || box.getChildCount() > 4 || box.getWidth() > getWidth() / 4
-                        || box.getHeight() > 110 * dp) break;
+                boolean small = box.getChildCount() <= 3 && box.getWidth() <= getWidth() / 5
+                        && box.getHeight() <= 110 * dp;
+                boolean pill = box.getBackground() != null && box.getHeight() <= 80 * dp
+                        && box.getWidth() < getWidth() * 0.95f;
+                if (isList(box) || !(small || pill)) break;
                 button = box;
             }
             return button;
@@ -329,7 +370,7 @@ public final class ButtonMover {
                 dragged = false;
                 startOffset = null;
                 onBubble = false;
-                if (enabled()) {
+                if (enabled() && !prefs.getBoolean(HIDDEN, false)) {
                     if (open) {
                         for (int i = 0; i < spots.length; i++) {
                             if (Math.hypot(x - spots[i][0], y - spots[i][1]) < 26 * dp) {
@@ -350,13 +391,13 @@ public final class ButtonMover {
                         selected = hit == null ? null : buttonOf(hit);
                         if (selected != null && inListRow(selected)) {
                             selected = null;
-                            Toast.makeText(activity, "صفوف القوائم ما تتحركش", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(activity, "صفوف القوائم لا تتحرك", Toast.LENGTH_SHORT).show();
                         }
                         if (selected != null) {
                             selectedKey = key(activity, selected);
                             float[] old = draft.get(selectedKey);
-                            startOffset = old == null ? new float[]{0, 0} : old.clone();
-                            undo.add(new String[]{selectedKey, old == null ? null : old[0] + "," + old[1]});
+                            startOffset = old == null ? new float[]{0, 0, 0} : old.clone();
+                            undo.add(new String[]{selectedKey, old == null ? null : text(old)});
                         }
                         invalidate();
                         return true;
@@ -381,7 +422,7 @@ public final class ButtonMover {
                     bubbleY = Math.max(60 * dp, Math.min(getHeight() - 26 * dp, startY + y - downY));
                     open = false;
                 } else if (startOffset != null && selected != null) {
-                    float[] offset = {startOffset[0] + x - downX, startOffset[1] + y - downY};
+                    float[] offset = {startOffset[0] + x - downX, startOffset[1] + y - downY, startOffset[2]};
                     draft.put(selectedKey, offset);
                     place(selected, offset);
                 }
@@ -424,6 +465,23 @@ public final class ButtonMover {
                 said = "رجع التصميم الأصلي، اضغط ✓ للحفظ";
             } else if (index == 3) {
                 activity.onBackPressed();
+            } else if (index == 5) {
+                if (editing && selected != null) {
+                    float[] old = draft.get(selectedKey);
+                    undo.add(new String[]{selectedKey, old == null ? null : text(old)});
+                    float[] gone = {old == null ? 0 : old[0], old == null ? 0 : old[1], 1};
+                    draft.put(selectedKey, gone);
+                    place(selected, gone);
+                    selected = null;
+                    said = "تم الحذف، اضغط ✓ للحفظ أو ↺ للإرجاع";
+                } else {
+                    said = "فعّل ✎ وحدد عنصرا أولا";
+                }
+            } else if (index == 6) {
+                prefs.edit().putBoolean(HIDDEN, true).apply();
+                editing = false;
+                selected = null;
+                said = "اختفى الزر. لإرجاعه أطفئ خيار تحريك الأزرار ثم فعّله";
             } else {
                 load();
                 editing = false;
@@ -437,7 +495,7 @@ public final class ButtonMover {
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            if (!enabled()) return;
+            if (!enabled() || prefs.getBoolean(HIDDEN, false)) return;
             if (bubbleX < 0) {
                 bubbleX = 36 * dp;
                 bubbleY = getHeight() * 0.4f;
@@ -458,9 +516,9 @@ public final class ButtonMover {
                 // A half circle that opens toward the middle of the screen.
                 double facing = Math.atan2(getHeight() / 2f - bubbleY, getWidth() / 2f - bubbleX);
                 for (int i = 0; i < spots.length; i++) {
-                    double angle = facing + (i - 2) * Math.PI / 4;
-                    spots[i][0] = Math.max(22 * dp, Math.min(getWidth() - 22 * dp, bubbleX + (float) Math.cos(angle) * 68 * dp));
-                    spots[i][1] = Math.max(22 * dp, Math.min(getHeight() - 22 * dp, bubbleY + (float) Math.sin(angle) * 68 * dp));
+                    double angle = facing + (i - 3) * Math.PI / 6;
+                    spots[i][0] = Math.max(22 * dp, Math.min(getWidth() - 22 * dp, bubbleX + (float) Math.cos(angle) * 96 * dp));
+                    spots[i][1] = Math.max(22 * dp, Math.min(getHeight() - 22 * dp, bubbleY + (float) Math.sin(angle) * 96 * dp));
                     circle(canvas, spots[i][0], spots[i][1], 22 * dp,
                             i == 0 && editing ? 0xFFFE2C55 : 0xE6222222, icons[i]);
                 }
@@ -496,7 +554,7 @@ public final class ButtonMover {
         private static final String[] STEPS = {
                 "١. اضغط الزر العائم ✥ ثم ✎ من الدائرة",
                 "٢. اسحب الزر الذي تريد إلى مكانه",
-                "٣. ✓ حفظ   ↺ الأصلي   ↶ رجوع   ✕ إلغاء",
+                "٣. ✓ حفظ  ↺ الأصلي  ↶ رجوع  ✕ إلغاء  🗑 حذف",
                 "للتنقل بين الصفحات أوقف وضع التحريك"};
 
         Guide(Context context, Dialog dialog) {

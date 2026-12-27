@@ -63,7 +63,10 @@ public final class StoryRingColor {
             }
             Constructor<?> shader = build.getParameterTypes()[2].getConstructor(List.class, List.class);
             List<Integer> stops = new ArrayList<>();
-            for (int stop = 0; stop < STOPS; stop++) stops.add(color);
+            Integer second = AccentColors.PRESETS.get(Settings.STORY_RING_COLOR_2.get());
+            for (int stop = 0; stop < STOPS; stop++) {
+                stops.add(stop == 1 && second != null ? 0xFF000000 | second : color);
+            }
             float alpha = stock.getClass().getField("alpha").getFloat(stock);
             Object ring = build.newInstance(true, null, shader.newInstance(stops, null), alpha);
             HookStatus.bound(HOOK_FAMILY, "ring " + Settings.STORY_RING_COLOR.get());
