@@ -72,12 +72,15 @@ final class AppearancePage {
         });
         group.addPreference(glass);
         group.addPreference(themeModeRow(context));
+        group.addPreference(accentColorRow(context));
 
         group.addPreference(new SectionHeadingPreference(context, "Surface and layout"));
         group.addPreference(surfaceStyleRow(context));
         group.addPreference(glassRow(context));
         group.addPreference(cornerRadiusRow(context));
+        group.addPreference(densityRow(context));
         group.addPreference(illustrationSizeRow(context));
+        group.addPreference(homeLayoutRow(context));
         group.addPreference(new AppearanceActionsPreference(context));
 
         group.addPreference(new SectionHeadingPreference(context, "Language and effects"));
