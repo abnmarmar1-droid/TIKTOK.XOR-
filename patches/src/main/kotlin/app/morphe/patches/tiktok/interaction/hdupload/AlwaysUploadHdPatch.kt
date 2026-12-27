@@ -81,6 +81,7 @@ internal fun hdChoiceReads(method: Method): List<Int> {
 @Suppress("unused")
 val alwaysUploadHdPatch = bytecodePatch(
     name = "Always upload in HD",
+    default = false,
     description = "Posts every video you upload in HD, as if you'd turned on TikTok's own HD " +
         "upload setting each time. Videos TikTok doesn't count as high quality post as usual. " +
         "You can also keep the original frame rate up to 120 fps on supported phones. " +

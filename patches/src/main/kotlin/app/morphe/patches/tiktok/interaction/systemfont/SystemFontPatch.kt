@@ -84,6 +84,7 @@ private object WebViewPageCallbackFingerprint : Fingerprint(
 @Suppress("unused")
 val systemFontPatch = bytecodePatch(
     name = "Use system font",
+    default = false,
     description = "Shows TikTok's text in your phone's own font, in one of 26 fonts that come " +
         "with TikTok XOR or in a .ttf or .otf font file you import, instead of TikTok's, and can " +
         "use your phone's emoji too. Starts off. Turn it on in TikTok XOR settings > App, then " +

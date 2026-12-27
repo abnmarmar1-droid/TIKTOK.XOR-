@@ -39,6 +39,7 @@ internal object NotificationPageHandlerFingerprint : Fingerprint(
 @Suppress("unused")
 val groupActivityLikesPatch = bytecodePatch(
     name = "Group likes per comment",
+    default = false,
     description = "Shows one row in the Inbox's Likes list for each comment or video people " +
         "liked, with everyone counted, instead of a new row every few likes. Starts off. Turn it " +
         "on in TikTok XOR settings > Inbox.",

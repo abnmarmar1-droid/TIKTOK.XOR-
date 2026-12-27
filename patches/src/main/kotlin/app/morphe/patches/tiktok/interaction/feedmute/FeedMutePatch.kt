@@ -351,6 +351,7 @@ internal fun resolveFeedMuteMembers(
 @Suppress("unused")
 val feedMutePatch = bytecodePatch(
     name = "Mute feed videos",
+    default = false,
     description = "Mutes feed videos without changing your phone's volume, so music from " +
         "another app keeps playing. You can also add a mute button on videos, or keep the sound " +
         "and let other apps play until a video starts and after you leave it. Starts off. Turn it on in TikTok XOR " +

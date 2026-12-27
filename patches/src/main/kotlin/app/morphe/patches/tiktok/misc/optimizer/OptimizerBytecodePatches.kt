@@ -125,6 +125,7 @@ internal fun installSplashAdSwitch() {
 @Suppress("unused")
 val networkTrafficGovernorPatch = bytecodePatch(
     name = "Limit background traffic",
+    default = false,
     description = "Lets you stop TikTok loading upcoming videos ahead of time, which uses less " +
         "data in the background, but videos may take a moment longer to start. Starts off. Turn " +
         "it on in TikTok XOR settings > App.",
@@ -175,6 +176,7 @@ internal fun limitBackgroundTraffic(skipPushSetup: Boolean) {
 @Suppress("unused")
 val runtimeMemoryGovernorPatch = bytecodePatch(
     name = "Drop the animated image cache",
+    default = false,
     description = "Lets you make TikTok decode animated stickers and GIFs one frame at a time as " +
         "they play, instead of a few frames ahead, so they use a little less memory. Starts off. " +
         "Turn it on in TikTok XOR settings > App.",
@@ -238,6 +240,7 @@ internal fun passThrough(register: Int, bridge: String): String {
 @Suppress("unused")
 val updatePromptSuppressorPatch = bytecodePatch(
     name = "Skip update checks",
+    default = false,
     description = "Lets you stop two background tasks TikTok uses to check for updates, one of " +
         "them when your phone starts. Some in-app update prompts may stop. Play Store updates " +
         "still work. Starts off. Turn it on in TikTok XOR settings > App.",

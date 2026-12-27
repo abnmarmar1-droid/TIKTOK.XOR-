@@ -182,7 +182,7 @@ val showExactCountsPatch = bytecodePatch(
     name = "Show exact counts",
     description = "Shows likes, comments and other counts as full numbers, like 1,234,567 " +
         "instead of 1.2M. Starts off. Turn it on in TikTok XOR settings > Feed screen.",
-    default = true,
+    default = false,
 ) {
     category("Feed")
     dependsOn(settingsPatch, sharedExtensionPatch, supporterScoresPatch)

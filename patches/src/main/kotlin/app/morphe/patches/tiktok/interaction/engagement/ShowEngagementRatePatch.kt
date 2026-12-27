@@ -378,6 +378,7 @@ internal val profileGridCountPatch = bytecodePatch {
 @Suppress("unused")
 val showEngagementRatePatch = bytecodePatch(
     name = "Show engagement rate",
+    default = false,
     description = "Shows how many people liked, commented on, shared or saved a video " +
         "compared with how many watched it, next to the creator's name. Starts off. Turn it on in " +
         "TikTok XOR settings > Feed screen.",

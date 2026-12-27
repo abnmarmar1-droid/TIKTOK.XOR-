@@ -391,6 +391,7 @@ private fun MutableMethod.answerSearchFlag() {
 @Suppress("unused")
 val autoAdvancePatch = bytecodePatch(
     name = "Automatic video advance",
+    default = false,
     description = "Moves on to the next video by itself when one ends, so you can watch " +
         "hands-free. It can also turn on TikTok's auto scroll in search results, or only put TikTok's " +
         "Auto scroll in the press-and-hold menu. Starts off. Turn " +

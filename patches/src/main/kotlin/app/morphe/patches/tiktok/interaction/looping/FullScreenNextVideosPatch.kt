@@ -193,7 +193,7 @@ val fullScreenNextVideosPatch = bytecodePatch(
     description = "From most pages, TikTok's full screen view opens with only the video you were on, " +
         "so there's nothing to swipe to and it can't move on by itself. This brings the videos after " +
         "it along. Starts off. Turn it on in TikTok XOR settings > Playback.",
-    default = true,
+    default = false,
 ) {
     category("Playback")
     dependsOn(settingsPatch, sharedExtensionPatch)

@@ -117,7 +117,7 @@ val hideTikTokStickerSetsPatch = bytecodePatch(
     description = "Hides TikTok's own sticker sets in the sticker panel in comments and chats, " +
         "the ones it adds for you and any from its sticker store. Sets you made stay. Starts off. " +
         "Turn it on in TikTok XOR settings > Comments.",
-    default = true,
+    default = false,
 ) {
     category("Comments")
     dependsOn(settingsPatch, sharedExtensionPatch)
