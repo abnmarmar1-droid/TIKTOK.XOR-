@@ -83,10 +83,10 @@ public class SettingsSimplificationV2Test {
                 }
             }
             assertEquals(4, groups.size());
-            assertEquals(8, sections.size());
+            assertEquals(10, sections.size());
             assertTrue(sections.contains("section_appearance"));
             assertTrue(sections.contains("section_backup"));
-            assertFalse(sections.contains("section_system_maintenance"));
+            assertTrue(sections.contains("section_system_maintenance"));
             assertFalse(sections.contains("section_diagnostics"));
             assertFalse(sections.contains("section_region"));
 
