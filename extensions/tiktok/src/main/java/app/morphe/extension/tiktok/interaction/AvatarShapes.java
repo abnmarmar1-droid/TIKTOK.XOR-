@@ -12,9 +12,14 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.view.MotionEvent;
 import android.os.Build;
 import android.view.View;
 import android.widget.ImageView;
+
+import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 /** Cuts profile pictures to a chosen shape. */
 public final class AvatarShapes {
@@ -33,41 +38,122 @@ public final class AvatarShapes {
         return shape != 0;
     }
 
+    /** A glass panel with a picture of every shape; tapping one applies it. */
     public static void pick(final Activity activity) {
         if (activity == null) return;
         ButtonMover.install(activity);
-        new AlertDialog.Builder(activity)
-                .setTitle("أشكال صور الحسابات")
-                .setSingleChoiceItems(NAMES, shape, (dialog, which) -> {
-                    shape = which;
-                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, which).apply();
-                    ButtonMover.refresh(activity);
-                    dialog.dismiss();
-                })
-                .show();
+        final AlertDialog dialog = new AlertDialog.Builder(activity).create();
+        dialog.setView(new Grid(activity, which -> {
+            shape = which;
+            activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, which).apply();
+            ButtonMover.refresh(activity);
+            dialog.dismiss();
+        }));
+        dialog.show();
+        SettingsUi.styleFramedDialog(dialog);
+    }
+
+    private interface Picked {
+        void on(int shape);
+    }
+
+    private static final class Grid extends View {
+        private static final int COLUMNS = 3, COUNT = 15;
+        private final Picked picked;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Grid(Context context, Picked picked) {
+            super(context);
+            this.picked = picked;
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            int screen = getResources().getDisplayMetrics().heightPixels;
+            int rows = (COUNT + COLUMNS - 1) / COLUMNS;
+            setMeasuredDimension(width, Math.min(width / COLUMNS * rows, (int) (screen * 0.75f)));
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth() / (float) COLUMNS, h = getHeight() / 5f, size = Math.min(w, h) * 0.78f;
+            for (int i = 0; i < COUNT; i++) {
+                canvas.save();
+                canvas.translate(i % COLUMNS * w + (w - size) / 2, i / COLUMNS * h + (h - size) / 2);
+                Path outline;
+                if (i == 0) {
+                    outline = new Path();
+                    outline.addCircle(size / 2, size / 2, size / 2 - 3, Path.Direction.CW);
+                } else {
+                    outline = path(i, size, size);
+                }
+                // A sample profile picture cut to the shape.
+                canvas.save();
+                canvas.clipPath(outline);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setShader(new LinearGradient(0, 0, size, size, 0xFF25F4EE, 0xFFFE2C55, Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, size, size, paint);
+                paint.setShader(null);
+                paint.setColor(0xE6FFFFFF);
+                canvas.drawCircle(size / 2, size * 0.4f, size * 0.17f, paint);
+                canvas.drawOval(new RectF(size * 0.2f, size * 0.62f, size * 0.8f, size * 1.15f), paint);
+                canvas.restore();
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(i == shape ? size * 0.06f : size * 0.02f);
+                paint.setColor(i == shape ? 0xFFFE2C55 : 0x99FFFFFF);
+                canvas.drawPath(outline, paint);
+                canvas.restore();
+            }
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (event.getAction() != MotionEvent.ACTION_UP) return true;
+            int column = (int) (event.getX() * COLUMNS / getWidth());
+            int index = (int) (event.getY() * 5 / getHeight()) * COLUMNS + column;
+            if (index >= 0 && index < COUNT) picked.on(index);
+            return true;
+        }
     }
 
     static void apply(View view) {
         if (Build.VERSION.SDK_INT < 23 || !(view instanceof ImageView)) return;
-        boolean ours = view.getForeground() instanceof Mask;
-        if (!ours && shape == 0) return;
-        if (!ours && (view.getForeground() != null || !isAvatar(view))) return;
+        Drawable current = view.getForeground();
+        Mask mask = current instanceof Mask ? (Mask) current : null;
+        if (mask == null && (shape == 0 || !isAvatar(view))) return;
         if (shape == 0) {
-            view.setForeground(null);
+            view.setForeground(mask.previous);
             view.setLayerType(View.LAYER_TYPE_NONE, null);
-        } else if (!ours || ((Mask) view.getForeground()).shape != shape) {
+        } else if (mask == null || mask.shape != shape) {
             // The mask erases pixels, which needs the picture drawn into its own layer.
             view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-            view.setForeground(new Mask(shape));
+            view.setForeground(new Mask(shape, mask == null ? current : mask.previous));
         }
     }
 
+    /** A square picture that says it is an avatar by its class or id, or fills an avatar box. */
     private static boolean isAvatar(View view) {
-        if (view.getWidth() < 24 || Math.abs(view.getWidth() - view.getHeight()) > 2) return false;
-        for (Class<?> c = view.getClass(); c != null && c != ImageView.class; c = c.getSuperclass()) {
-            if (c.getName().contains("Avatar")) return true;
+        float dp = view.getResources().getDisplayMetrics().density;
+        if (view.getWidth() < 24 * dp || Math.abs(view.getWidth() - view.getHeight()) > 2) return false;
+        View at = view;
+        for (int depth = 0; depth < 3 && at != null; depth++) {
+            // A small badge inside an avatar box is not the picture.
+            if (view.getWidth() < at.getWidth() * 0.6f) return false;
+            if (saysAvatar(at)) return true;
+            at = at.getParent() instanceof View ? (View) at.getParent() : null;
         }
         return false;
+    }
+
+    private static boolean saysAvatar(View view) {
+        for (Class<?> c = view.getClass(); c != null && c != View.class; c = c.getSuperclass()) {
+            if (c.getName().contains("Avatar")) return true;
+        }
+        int id = view.getId();
+        if (id == View.NO_ID || (id >>> 24) == 0) return false;
+        try {
+            return view.getResources().getResourceEntryName(id).contains("avatar");
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     /** The shape inside a w by h box, kept within the circle TikTok already cuts. */
@@ -119,17 +205,27 @@ public final class AvatarShapes {
 
     private static final class Mask extends Drawable {
         final int shape;
+        final Drawable previous;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mask(int shape) {
+        Mask(int shape, Drawable previous) {
             this.shape = shape;
-            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+            this.previous = previous;
         }
 
         @Override public void draw(Canvas canvas) {
-            Path outside = path(shape, getBounds().width(), getBounds().height());
+            int w = getBounds().width(), h = getBounds().height();
+            Path outside = path(shape, w, h);
             outside.setFillType(Path.FillType.INVERSE_WINDING);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
             canvas.drawPath(outside, paint);
+            // A thin white edge, so the shape reads on dark and light videos.
+            paint.setXfermode(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(2, w * 0.035f));
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawPath(path(shape, w, h), paint);
         }
 
         @Override public void setAlpha(int alpha) {}

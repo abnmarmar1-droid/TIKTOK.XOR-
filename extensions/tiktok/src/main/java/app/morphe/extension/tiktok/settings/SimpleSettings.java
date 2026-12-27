@@ -134,6 +134,7 @@ public final class SimpleSettings {
             Settings.GLASS_EFFECTS.key,
             Settings.MOVE_BUTTONS.key,
             "avatar_shape",
+            Settings.FEED_TEXT_COLOR.key,
             Settings.STORY_RING_COLOR.key,
             Settings.STORY_RING_COLOR_2.key,
             Settings.FEED_DESCRIPTION_TEXT_SIZE.key,

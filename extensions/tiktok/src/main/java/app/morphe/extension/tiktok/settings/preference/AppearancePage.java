@@ -6,6 +6,7 @@ package app.morphe.extension.tiktok.settings.preference;
 
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.interaction.AvatarShapes;
+import app.morphe.extension.tiktok.interaction.RingColorPicker;
 import static app.morphe.extension.tiktok.settings.preference.SettingsPageList.mark;
 
 import android.app.Activity;
@@ -92,14 +93,19 @@ final class AppearancePage {
             return true;
         });
         group.addPreference(shapes);
-        if (SettingsStatus.storyRingColorEnabled) {
-            String[] names = {"لون تيك توك", "أحمر", "أزرق", "أخضر", "بنفسجي", "برتقالي", "فيروزي"};
-            String[] values = {"stock", "tiktok", "blue", "green", "purple", "orange", "teal"};
-            group.addPreference(new ChoicePreference(context, "لون دائرة القصص الأول",
-                    Settings.STORY_RING_COLOR, names, values));
-            names[0] = "نفس اللون الأول";
-            group.addPreference(new ChoicePreference(context, "لون دائرة القصص الثاني",
-                    Settings.STORY_RING_COLOR_2, names.clone(), values));
+        Preference ringColor = new Preference(context);
+        ringColor.setKey(Settings.STORY_RING_COLOR.key);
+        ringColor.setPersistent(false);
+        ringColor.setTitle("لون دائرة القصص");
+        ringColor.setOnPreferenceClickListener(preference -> {
+            RingColorPicker.show(fragment.getActivity());
+            return true;
+        });
+        group.addPreference(ringColor);
+        if (SettingsStatus.feedTextSizeEnabled) {
+            group.addPreference(new ChoicePreference(context, "لون نص الفيديو", Settings.FEED_TEXT_COLOR,
+                    new String[]{"لون تيك توك", "أبيض", "رمادي فاتح", "رمادي", "أسود", "أصفر"},
+                    new String[]{"off", "white", "light_gray", "gray", "black", "yellow"}));
         }
         group.addPreference(themeModeRow(context));
         group.addPreference(accentColorRow(context));

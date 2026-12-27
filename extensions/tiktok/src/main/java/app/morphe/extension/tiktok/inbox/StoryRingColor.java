@@ -41,8 +41,15 @@ public final class StoryRingColor {
     /** The picked ring as 0xAARRGGBB, or null for TikTok's own gradient. */
     @Nullable
     static Integer picked() {
-        Integer rgb = AccentColors.PRESETS.get(Settings.STORY_RING_COLOR.get());
+        Integer rgb = rgbOf(Settings.STORY_RING_COLOR.get());
         return rgb == null ? null : 0xFF000000 | rgb;
+    }
+
+    /** A preset's name, or a color picked as #RRGGBB. */
+    @Nullable
+    private static Integer rgbOf(String value) {
+        if (value.matches("#[0-9A-Fa-f]{6}")) return Integer.parseInt(value.substring(1), 16);
+        return AccentColors.PRESETS.get(value);
     }
 
     /**
@@ -63,7 +70,7 @@ public final class StoryRingColor {
             }
             Constructor<?> shader = build.getParameterTypes()[2].getConstructor(List.class, List.class);
             List<Integer> stops = new ArrayList<>();
-            Integer second = AccentColors.PRESETS.get(Settings.STORY_RING_COLOR_2.get());
+            Integer second = rgbOf(Settings.STORY_RING_COLOR_2.get());
             for (int stop = 0; stop < STOPS; stop++) {
                 stops.add(stop == 1 && second != null ? 0xFF000000 | second : color);
             }

@@ -166,11 +166,19 @@ public final class ButtonMover {
         return false;
     }
 
+    /** Resource names by id, so the layout pass doesn't look each one up again. */
+    private static final android.util.SparseArray<String> names = new android.util.SparseArray<>();
+
     private static String name(View view) {
         int id = view.getId();
         if (id != View.NO_ID && (id >>> 24) != 0) {
             try {
-                return view.getResources().getResourceEntryName(id);
+                String cached = names.get(id);
+                if (cached == null) {
+                    cached = view.getResources().getResourceEntryName(id);
+                    names.put(id, cached);
+                }
+                return cached;
             } catch (RuntimeException ignored) {
             }
         }
@@ -228,12 +236,15 @@ public final class ButtonMover {
                 lastApply = SystemClock.uptimeMillis();
                 try {
                     wanted.clear();
+                    String here = activity.getClass().getName() + '|';
                     for (String saved : draft.keySet()) {
+                        if (!saved.startsWith(here)) continue;
                         String own = saved.substring(saved.indexOf('|') + 1);
                         int end = own.indexOf('<');
                         wanted.add(end < 0 ? own : own.substring(0, end));
                     }
-                    walk(decor);
+                    // Nothing saved for this screen: don't walk its whole view tree.
+                    if (!wanted.isEmpty() || !moved.isEmpty() || AvatarShapes.active()) walk(decor);
                 } catch (Throwable ignored) {
                 }
                 invalidate();
@@ -265,7 +276,7 @@ public final class ButtonMover {
         private void walk(View view) {
             if (view == this) return;
             AvatarShapes.apply(view);
-            float[] offset = draft.isEmpty() || !wanted.contains(ownName(view))
+            float[] offset = wanted.isEmpty() || !wanted.contains(ownName(view))
                     ? null : draft.get(key(activity, view));
             if (offset != null && inListRow(view)) offset = null;
             if (offset != null || moved.containsKey(view)) place(view, offset);
