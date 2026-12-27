@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.SweepGradient;
+import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -115,18 +118,23 @@ public final class AvatarShapes {
     }
 
     static void apply(View view) {
-        if (Build.VERSION.SDK_INT < 23 || !(view instanceof ImageView)) return;
+        if (Build.VERSION.SDK_INT < 23 || view instanceof android.view.ViewGroup) return;
         Drawable current = view.getForeground();
         Mask mask = current instanceof Mask ? (Mask) current : null;
         if (mask == null && (shape == 0 || !isAvatar(view))) return;
         if (shape == 0) {
             view.setForeground(mask.previous);
             view.setLayerType(View.LAYER_TYPE_NONE, null);
-        } else if (mask == null || mask.shape != shape) {
-            // The mask erases pixels, which needs the picture drawn into its own layer.
-            view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-            view.setForeground(new Mask(shape, mask == null ? current : mask.previous));
+            return;
         }
+        if (mask == null || mask.shape != shape) {
+            // Erasing pixels needs the view drawn into its own layer.
+            view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            mask = new Mask(shape, mask == null ? current : mask.previous);
+            view.setForeground(mask);
+        }
+        // Looked at again on every pass: list rows are reused and ring colors change.
+        if (mask.readRing(view)) view.invalidate();
     }
 
     /** A square picture that says it is an avatar by its class or id, or fills an avatar box. */
@@ -178,8 +186,7 @@ public final class AvatarShapes {
                 return path;
             case 14:
                 path.moveTo(x, y - r);
-                path.lineTo(x + r * 0.71f, y - r * 0.29f);
-                path.arcTo(new RectF(x - r, y - r, x + r, y + r), -45, 270);
+                path.arcTo(new RectF(x - r * 0.82f, y - r * 0.64f, x + r * 0.82f, y + r), -35, 250);
                 path.close();
                 return path;
             default:
@@ -213,19 +220,86 @@ public final class AvatarShapes {
             this.previous = previous;
         }
 
+        /** Set while the view draws itself for a look, so the mask stays out of the picture. */
+        private boolean looking;
+        /** Colors at right, bottom, left and top when the view is a story ring, else null. */
+        private int[] ring;
+        private float thickness;
+
+        /** A story ring is empty in the middle and painted near its edge. True if that changed. */
+        boolean readRing(View view) {
+            int[] found = null;
+            float width = 0;
+            looking = true;
+            try {
+                int size = 96;
+                Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(bitmap);
+                canvas.scale(size / (float) view.getWidth(), size / (float) view.getHeight());
+                view.draw(canvas);
+                int mid = size / 2;
+                boolean hollow = true;
+                for (int d = -16; d <= 16; d += 8) {
+                    hollow &= Color.alpha(bitmap.getPixel(mid + d, mid)) < 40
+                            && Color.alpha(bitmap.getPixel(mid, mid + d)) < 40;
+                }
+                if (hollow) {
+                    int[][] from = {{size - 1, mid, -1, 0}, {mid, size - 1, 0, -1}, {0, mid, 1, 0}, {mid, 0, 0, 1}};
+                    int[] colors = new int[4];
+                    int painted = 0;
+                    for (int side = 0; side < 4; side++) {
+                        for (int step = 0; step < size / 4; step++) {
+                            int pixel = bitmap.getPixel(from[side][0] + from[side][2] * step,
+                                    from[side][1] + from[side][3] * step);
+                            if (Color.alpha(pixel) < 128) continue;
+                            if (colors[side] == 0) colors[side] = pixel;
+                            painted++;
+                        }
+                    }
+                    if (colors[0] != 0 && colors[1] != 0 && colors[2] != 0 && colors[3] != 0) {
+                        found = colors;
+                        width = painted / 4f / size;
+                    }
+                }
+                bitmap.recycle();
+            } catch (Throwable ignored) {
+                // Some pictures can't be drawn off screen; they are not rings.
+            } finally {
+                looking = false;
+            }
+            if (java.util.Arrays.equals(ring, found) && thickness == width) return false;
+            ring = found;
+            thickness = width;
+            return true;
+        }
+
         @Override public void draw(Canvas canvas) {
+            if (looking) return;
             int w = getBounds().width(), h = getBounds().height();
-            Path outside = path(shape, w, h);
-            outside.setFillType(Path.FillType.INVERSE_WINDING);
             paint.setStyle(Paint.Style.FILL);
+            paint.setShader(null);
             paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-            canvas.drawPath(outside, paint);
-            // A thin white edge, so the shape reads on dark and light videos.
+            if (ring == null) {
+                Path outside = path(shape, w, h);
+                outside.setFillType(Path.FillType.INVERSE_WINDING);
+                canvas.drawPath(outside, paint);
+                paint.setXfermode(null);
+                return;
+            }
+            // Replace TikTok's circle with a ring of the chosen shape in the same colors.
+            canvas.drawRect(0, 0, w, h, paint);
             paint.setXfermode(null);
+            float stroke = Math.max(2, w * thickness);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(Math.max(2, w * 0.035f));
-            paint.setColor(0xFFFFFFFF);
-            canvas.drawPath(path(shape, w, h), paint);
+            paint.setStrokeWidth(stroke);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(0xFF000000);
+            paint.setShader(new SweepGradient(w / 2f, h / 2f,
+                    new int[]{ring[0], ring[1], ring[2], ring[3], ring[0]}, null));
+            canvas.save();
+            canvas.translate(stroke / 2, stroke / 2);
+            canvas.drawPath(path(shape, w - stroke, h - stroke), paint);
+            canvas.restore();
         }
 
         @Override public void setAlpha(int alpha) {}

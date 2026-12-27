@@ -220,7 +220,7 @@ public final class ButtonMover {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         /** View to {applied x, applied y, translation x we set, translation y we set}. */
         private final WeakHashMap<View, float[]> moved = new WeakHashMap<>();
-        // ✎ move mode, ✓ save, ↺ original, ↶ back, ✕ cancel
+        // ✎ move mode, ✓ save, ↺ original, ↶ undo, ✕ cancel
         private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘"};
         private final float[][] spots = new float[7][2];
         private float bubbleX, bubbleY, downX, downY, startX, startY;
@@ -475,7 +475,21 @@ public final class ButtonMover {
                 selected = null;
                 said = "رجع التصميم الأصلي، اضغط ✓ للحفظ";
             } else if (index == 3) {
-                activity.onBackPressed();
+                // Takes back the last move or delete, one step per tap.
+                if (undo.isEmpty()) {
+                    said = "لا يوجد شيء للتراجع عنه";
+                } else {
+                    String[] last = undo.remove(undo.size() - 1);
+                    if (last[1] == null) {
+                        draft.remove(last[0]);
+                    } else {
+                        String[] parts = last[1].split(",");
+                        draft.put(last[0], new float[]{Float.parseFloat(parts[0]), Float.parseFloat(parts[1]),
+                                Float.parseFloat(parts[2])});
+                    }
+                    selected = null;
+                    said = "تم التراجع";
+                }
             } else if (index == 5) {
                 if (editing && selected != null) {
                     float[] old = draft.get(selectedKey);
@@ -565,7 +579,7 @@ public final class ButtonMover {
         private static final String[] STEPS = {
                 "١. اضغط الزر العائم ✥ ثم ✎ من الدائرة",
                 "٢. اسحب الزر الذي تريد إلى مكانه",
-                "٣. ✓ حفظ  ↺ الأصلي  ↶ رجوع  ✕ إلغاء  🗑 حذف",
+                "٣. ✓ حفظ  ↺ الأصلي  ↶ تراجع  ✕ إلغاء  🗑 حذف",
                 "للتنقل بين الصفحات أوقف وضع التحريك"};
 
         Guide(Context context, Dialog dialog) {
