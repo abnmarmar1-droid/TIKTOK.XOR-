@@ -57,8 +57,7 @@ public abstract class ConditionalPreferenceCategory extends PreferenceCategory {
 
     @Override
     public boolean addPreference(Preference preference) {
-        boolean whole = this instanceof SimSpoofPreferenceCategory;
-        if (!whole && !SimpleSettings.shows(preference.getKey())) return false;
+        if (!SimpleSettings.shows(preference.getKey())) return false;
         return super.addPreference(preference);
     }
 }

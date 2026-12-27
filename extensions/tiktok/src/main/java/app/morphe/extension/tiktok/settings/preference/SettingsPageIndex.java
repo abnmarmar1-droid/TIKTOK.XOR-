@@ -380,8 +380,7 @@ final class SettingsPageIndex {
         Section canonical = Section.resolve(section.name());
         if (canonical == null) return false;
         // Simple settings: these pages have no row left to show.
-        if (canonical == Section.SEARCH_DISCOVERY || canonical == Section.PROFILE_ACCOUNT
-                || canonical == Section.CREATION_FOCUS) return false;
+        if (canonical == Section.SEARCH_DISCOVERY || canonical == Section.CREATION_FOCUS) return false;
         switch (canonical) {
             case FEED_FILTER: return FeedFilterPreferenceCategory.isAvailable();
             case SEARCH_DISCOVERY: return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.SEARCH);
@@ -406,6 +405,7 @@ final class SettingsPageIndex {
                 return ExtensionPreferenceCategory.isAvailable(ExtensionPreferenceCategory.Scope.POSTING)
                         || ScreenTimePreferenceCategory.isAvailable();
             case BACKUP: return true;
+            case SYSTEM_MAINTENANCE: return true;
             default: return false;
         }
     }
@@ -509,7 +509,6 @@ final class SettingsPageIndex {
                         },
                         (ctx, target) -> {
                             target.addPreference(keyedHeading(ctx, "Diagnostics", SettingsRegistry.SUB_DIAGNOSTICS));
-                            target.addPreference(PauseAndDiagnosticsPage.pauseRow(ctx));
                             new DebugPreferenceCategory(ctx, target);
                         });
             default:

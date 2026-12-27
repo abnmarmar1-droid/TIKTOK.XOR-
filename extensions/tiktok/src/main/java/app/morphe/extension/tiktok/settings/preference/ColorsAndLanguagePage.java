@@ -48,19 +48,6 @@ final class ColorsAndLanguagePage {
         group.addPreference(animatedTextRow(context));
         addAnimatedTikTokTextRows(group, context);
         group.addPreference(languageRow(context));
-        group.addPreference(descriptionsRow(context));
-
-        TogglePreference icons = new TogglePreference(context, "Material icons for categories",
-                "Use Material icons on the settings home page and in the category bar.",
-                Settings.SETTINGS_MATERIAL_ICONS);
-        icons.setOnPreferenceChangeListener((row, value) -> {
-            if (!Settings.SETTINGS_MATERIAL_ICONS.save(Boolean.TRUE.equals(value))) return false;
-            // The home tiles and category strip keep their drawables until the page is rebuilt.
-            Activity activity = fragment.getActivity();
-            if (activity != null) activity.getWindow().getDecorView().post(activity::recreate);
-            return true;
-        });
-        group.addPreference(mark(icons, SettingsIcons.FEED));
     }
 
     /**
@@ -135,15 +122,6 @@ final class ColorsAndLanguagePage {
                     "Moves Animated text's colors along the text of comments too.",
                     Settings.ANIMATED_TEXT_COMMENTS), SettingsIcons.APPEARANCE));
         }
-        boolean feed = SettingsStatus.videoOverlaysEnabled;
-        boolean grids = ProfileGridCount.hooked();
-        if (!feed && !grids) return;
-        String summary = feed && grids
-                ? "Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids."
-                : feed ? "Moves Animated text's colors along the counts under a video's buttons."
-                : "Moves Animated text's colors along the view counts on profile grids.";
-        screen.addPreference(mark(new TogglePreference(context, "Animated counts", summary,
-                Settings.ANIMATED_TEXT_COUNTS), SettingsIcons.APPEARANCE));
     }
 
     /**

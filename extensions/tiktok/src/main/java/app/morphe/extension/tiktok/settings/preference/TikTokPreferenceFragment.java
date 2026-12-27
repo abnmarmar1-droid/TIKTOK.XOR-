@@ -193,7 +193,7 @@ public class TikTokPreferenceFragment extends TikTokPreferenceBinding {
                 FEED_FILTER, SEARCH_DISCOVERY, NAVIGATION_VIEWING,
                 PLAYBACK, DOWNLOADS, SOCIAL_INTERACTIONS,
                 PRIVACY, PROFILE_ACCOUNT,
-                APPEARANCE, CREATION_FOCUS, BACKUP
+                APPEARANCE, CREATION_FOCUS, SYSTEM_MAINTENANCE, BACKUP
         };
 
         static Section resolve(String name) {

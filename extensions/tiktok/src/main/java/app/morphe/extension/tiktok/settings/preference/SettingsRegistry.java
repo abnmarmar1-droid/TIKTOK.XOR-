@@ -71,10 +71,11 @@ final class SettingsRegistry {
                 return Section.CREATION_FOCUS;
             case "BACKUP":
                 return Section.BACKUP;
+            case "SYSTEM_MAINTENANCE":
+                return Section.SYSTEM_MAINTENANCE;
             // Technical, maintenance, diagnostics, and region/SIM-spoofing routes are removed
             // from normal user navigation and fall back safely to the home page (never empty).
             case "REGION":
-            case "SYSTEM_MAINTENANCE":
             case "APP_DEVICE":
             case "BEHAVIOR":
             case "DIAGNOSTICS":

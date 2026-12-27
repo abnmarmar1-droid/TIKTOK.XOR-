@@ -67,7 +67,7 @@ final class SettingsHomePage {
         MEDIA("Video and interaction", Section.PLAYBACK, Section.DOWNLOADS, Section.SOCIAL_INTERACTIONS),
         ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT),
         CUSTOMIZATION("Customization and control", Section.APPEARANCE, Section.CREATION_FOCUS,
-                Section.BACKUP);
+                Section.SYSTEM_MAINTENANCE, Section.BACKUP);
 
         final String title;
         final Section[] sections;
@@ -475,11 +475,6 @@ final class SettingsHomePage {
             targets.add(new SectionQuickJumpPreference.Target("Comments", SettingsRegistry.SUB_COMMENTS));
             targets.add(new SectionQuickJumpPreference.Target("Inbox", SettingsRegistry.SUB_INBOX));
         } else if (section == Section.CREATION_FOCUS) {
-        } else if (section == Section.SYSTEM_MAINTENANCE) {
-            targets.add(new SectionQuickJumpPreference.Target("App & Device", SettingsRegistry.SUB_APP_DEVICE));
-            targets.add(new SectionQuickJumpPreference.Target("Performance", SettingsRegistry.SUB_PERFORMANCE));
-            targets.add(new SectionQuickJumpPreference.Target("Diagnostics", SettingsRegistry.SUB_DIAGNOSTICS));
-            targets.add(new SectionQuickJumpPreference.Target("Backup & Restore", SettingsRegistry.SUB_BACKUP));
         }
         return targets;
     }
