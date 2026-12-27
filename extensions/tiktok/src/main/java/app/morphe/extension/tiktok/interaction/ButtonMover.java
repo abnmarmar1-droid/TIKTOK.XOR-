@@ -124,6 +124,32 @@ public final class ButtonMover {
         undo.clear();
     }
 
+    /** RecyclerView or ListView, matched by name because the extension can't link the library. */
+    private static boolean isList(View view) {
+        if (view instanceof android.widget.AbsListView) return true;
+        for (Class<?> c = view.getClass(); c != null && c != ViewGroup.class; c = c.getSuperclass()) {
+            if (c.getName().endsWith("RecyclerView")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether the view sits in a list row. Rows are reused for other content, so a saved offset would
+     * jump between them. A page that fills its list, like a video in the feed, is not a row.
+     */
+    private static boolean inListRow(View view) {
+        View child = view;
+        for (ViewParent p = view.getParent(); p instanceof View; p = p.getParent()) {
+            View parent = (View) p;
+            if (isList(parent) && (child.getHeight() < parent.getHeight() * 0.7f
+                    || child.getWidth() < parent.getWidth() * 0.7f)) {
+                return true;
+            }
+            child = parent;
+        }
+        return false;
+    }
+
     private static String name(View view) {
         int id = view.getId();
         if (id != View.NO_ID && (id >>> 24) != 0) {
@@ -163,8 +189,8 @@ public final class ButtonMover {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         /** View to {applied x, applied y, translation x we set, translation y we set}. */
         private final WeakHashMap<View, float[]> moved = new WeakHashMap<>();
-        // ✥ move mode, ✓ save, ↺ original, ↶ back, ✕ cancel
-        private final String[] icons = {"✥", "✓", "↺", "↶", "✕"};
+        // ✎ move mode, ✓ save, ↺ original, ↶ back, ✕ cancel
+        private final String[] icons = {"✎", "✓", "↺", "↶", "✕"};
         private final float[][] spots = new float[5][2];
         private float bubbleX, bubbleY, downX, downY, startX, startY;
         private float[] startOffset;
@@ -210,6 +236,7 @@ public final class ButtonMover {
         private void walk(View view) {
             if (view == this) return;
             float[] offset = draft.isEmpty() ? null : draft.get(key(activity, view));
+            if (offset != null && inListRow(view)) offset = null;
             if (offset != null || moved.containsKey(view)) place(view, offset);
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
@@ -234,6 +261,9 @@ public final class ButtonMover {
             }
             moved.put(view, new float[]{dx, dy, x + dx, y + dy});
             for (ViewParent p = view.getParent(); p instanceof ViewGroup && p != decor; p = p.getParent()) {
+                // Unclipping a scrolling container lets its rows draw over the header.
+                if (isList((View) p) || ((View) p).canScrollVertically(1) || ((View) p).canScrollVertically(-1)
+                        || ((View) p).canScrollHorizontally(1) || ((View) p).canScrollHorizontally(-1)) break;
                 ((ViewGroup) p).setClipChildren(false);
                 ((ViewGroup) p).setClipToPadding(false);
             }
@@ -258,13 +288,25 @@ public final class ButtonMover {
                 }
             }
             if (!bounds(view).contains(x, y)) return null;
-            boolean small = (long) view.getWidth() * view.getHeight() < (long) getWidth() * getHeight() / 6;
+            boolean small = (long) view.getWidth() * view.getHeight() < (long) getWidth() * getHeight() / 12;
             boolean leaf = !(view instanceof ViewGroup);
             return small && (leaf || view.isClickable()) ? view : null;
         }
 
         /** An icon inside a button moves the whole button. */
         private View buttonOf(View view) {
+            View button = clickableOf(view);
+            // Take the small box around it too, so an icon and its count stay together.
+            for (int i = 0; i < 2 && button.getParent() instanceof ViewGroup; i++) {
+                ViewGroup box = (ViewGroup) button.getParent();
+                if (isList(box) || box.getChildCount() > 4 || box.getWidth() > getWidth() / 4
+                        || box.getHeight() > 110 * dp) break;
+                button = box;
+            }
+            return button;
+        }
+
+        private View clickableOf(View view) {
             View at = view;
             for (int i = 0; i < 3 && at != null; i++) {
                 if (at.isClickable() && at.getWidth() < getWidth() / 2) return at;
@@ -306,6 +348,10 @@ public final class ButtonMover {
                         open = false;
                         View hit = find(decor, (int) x, (int) y);
                         selected = hit == null ? null : buttonOf(hit);
+                        if (selected != null && inListRow(selected)) {
+                            selected = null;
+                            Toast.makeText(activity, "صفوف القوائم ما تتحركش", Toast.LENGTH_SHORT).show();
+                        }
                         if (selected != null) {
                             selectedKey = key(activity, selected);
                             float[] old = draft.get(selectedKey);
@@ -332,7 +378,7 @@ public final class ButtonMover {
                 if (!dragged) return true;
                 if (onBubble) {
                     bubbleX = Math.max(26 * dp, Math.min(getWidth() - 26 * dp, startX + x - downX));
-                    bubbleY = Math.max(26 * dp, Math.min(getHeight() - 26 * dp, startY + y - downY));
+                    bubbleY = Math.max(60 * dp, Math.min(getHeight() - 26 * dp, startY + y - downY));
                     open = false;
                 } else if (startOffset != null && selected != null) {
                     float[] offset = {startOffset[0] + x - downX, startOffset[1] + y - downY};
@@ -397,7 +443,7 @@ public final class ButtonMover {
                 bubbleY = getHeight() * 0.4f;
             }
             bubbleX = Math.min(bubbleX, getWidth() - 26 * dp);
-            bubbleY = Math.min(bubbleY, getHeight() - 26 * dp);
+            bubbleY = Math.max(60 * dp, Math.min(bubbleY, getHeight() - 26 * dp));
             if (editing && selected != null && selected.isShown()) {
                 RectF box = new RectF(bounds(selected));
                 box.inset(-4 * dp, -4 * dp);
@@ -448,7 +494,7 @@ public final class ButtonMover {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final long start = SystemClock.uptimeMillis();
         private static final String[] STEPS = {
-                "١. اضغط الزر العائم ✥ ثم ✥ من الدائرة",
+                "١. اضغط الزر العائم ✥ ثم ✎ من الدائرة",
                 "٢. اسحب الزر الذي تريد إلى مكانه",
                 "٣. ✓ حفظ   ↺ الأصلي   ↶ رجوع   ✕ إلغاء",
                 "للتنقل بين الصفحات أوقف وضع التحريك"};
