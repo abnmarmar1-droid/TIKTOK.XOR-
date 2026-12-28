@@ -36,8 +36,10 @@ public final class SettingsMenuPreference extends PreferenceGroup {
     public enum Icon {
         FILTER,
         SEARCH,
+        SEARCH_DISCOVERY,
         TABS,
         LAYOUT,
+        VIEWING_INTERFACE,
         COMMENTS,
         DOWNLOADS,
         PLAYBACK,
@@ -46,7 +48,10 @@ public final class SettingsMenuPreference extends PreferenceGroup {
         SHARE,
         REGION,
         PRIVACY,
+        PROFILE_ACCOUNT,
         BEHAVIOR,
+        POSTING,
+        APP_DEVICE,
         LAB,
         DIAGNOSTICS,
         BACKUP,
@@ -101,7 +106,7 @@ public final class SettingsMenuPreference extends PreferenceGroup {
         return new MenuIconDrawable(context, icon, true);
     }
 
-    /** Home's denser grouped rows; the card layout is What's new on About. */
+    /** Home's denser grouped rows; section pages keep their larger title layout. */
     public void setCompact(boolean compact) {
         if (this.compact == compact) return;
         this.compact = compact;
@@ -605,7 +610,8 @@ public final class SettingsMenuPreference extends PreferenceGroup {
             border.setColor(SettingsUi.border());
             border.setStyle(Paint.Style.STROKE);
             border.setStrokeWidth(SettingsUi.strokePx(context, 1f));
-            lineColor = icon == Icon.SEARCH ? SettingsUi.textSecondary() : SettingsUi.accent();
+            lineColor = icon == Icon.SEARCH || icon == Icon.SEARCH_DISCOVERY
+                    ? SettingsUi.textSecondary() : SettingsUi.accent();
             line.setColor(lineColor);
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(SettingsUi.strokePx(context, 1.8f));
@@ -654,6 +660,18 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                             bounds.width() * 0.18f, line);
                     canvas.drawLine(cx + bounds.width() * 0.08f, cy + bounds.height() * 0.08f,
                             right, bottom, line);
+                    break;
+                case SEARCH_DISCOVERY:
+                    canvas.drawCircle(cx - bounds.width() * 0.055f, cy - bounds.height() * 0.055f,
+                            bounds.width() * 0.17f, line);
+                    canvas.drawLine(cx + bounds.width() * 0.075f, cy + bounds.height() * 0.075f,
+                            right, bottom, line);
+                    path.reset();
+                    path.moveTo(right - bounds.width() * 0.02f, top);
+                    path.lineTo(right - bounds.width() * 0.02f, top + bounds.height() * 0.2f);
+                    path.moveTo(right - bounds.width() * 0.12f, top + bounds.height() * 0.1f);
+                    path.lineTo(right + bounds.width() * 0.08f, top + bounds.height() * 0.1f);
+                    canvas.drawPath(path, line);
                     break;
                 case GRID:
                     // Nine small tiles, so it isn't Feed navigation's four.
@@ -753,6 +771,16 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                     canvas.drawLine(cx - bounds.width() * 0.02f, cy + bounds.height() * 0.08f,
                             cx + bounds.width() * 0.11f, cy - bounds.height() * 0.09f, line);
                     break;
+                case PROFILE_ACCOUNT:
+                    canvas.drawCircle(cx, top + bounds.height() * 0.16f, bounds.width() * 0.105f, line);
+                    path.reset();
+                    path.moveTo(left + bounds.width() * 0.04f, bottom);
+                    path.quadTo(left + bounds.width() * 0.08f, cy + bounds.height() * 0.02f,
+                            cx, cy + bounds.height() * 0.02f);
+                    path.quadTo(right - bounds.width() * 0.08f, cy + bounds.height() * 0.02f,
+                            right - bounds.width() * 0.04f, bottom);
+                    canvas.drawPath(path, line);
+                    break;
                 case LAYOUT:
                     // A screen with the right column's buttons down its edge and a caption
                     // line at the foot: the feed as it is drawn.
@@ -767,6 +795,19 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                     canvas.drawCircle(railX, cy + bounds.height() * 0.13f, railDot, line);
                     canvas.drawLine(left + bounds.width() * 0.1f, bottom - bounds.height() * 0.1f,
                             cx - bounds.width() * 0.02f, bottom - bounds.height() * 0.1f, line);
+                    break;
+                case VIEWING_INTERFACE:
+                    canvas.drawRoundRect(new RectF(left + bounds.width() * .04f, top,
+                                    right - bounds.width() * .04f, bottom),
+                            bounds.width() * .07f, bounds.width() * .07f, line);
+                    path.reset();
+                    path.moveTo(cx - bounds.width() * .09f, cy - bounds.height() * .11f);
+                    path.lineTo(cx + bounds.width() * .07f, cy - bounds.height() * .02f);
+                    path.lineTo(cx - bounds.width() * .09f, cy + bounds.height() * .07f);
+                    path.close();
+                    canvas.drawPath(path, line);
+                    canvas.drawLine(left + bounds.width() * .12f, bottom - bounds.height() * .11f,
+                            right - bounds.width() * .12f, bottom - bounds.height() * .11f, line);
                     break;
                 case SCREEN_TIME:
                     // A clock face.
@@ -786,6 +827,37 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                     canvas.drawLine(cx, top, cx, cy + bounds.height() * 0.1f, line);
                     canvas.drawLine(cx, top, cx - bounds.width() * 0.1f, top + bounds.height() * 0.1f, line);
                     canvas.drawLine(cx, top, cx + bounds.width() * 0.1f, top + bounds.height() * 0.1f, line);
+                    break;
+                case POSTING:
+                    path.reset();
+                    path.moveTo(left + bounds.width() * .12f, cy + bounds.height() * .14f);
+                    path.cubicTo(left, cy + bounds.height() * .14f, left, cy - bounds.height() * .02f,
+                            left + bounds.width() * .12f, cy - bounds.height() * .02f);
+                    path.cubicTo(left + bounds.width() * .13f, top, right - bounds.width() * .12f, top,
+                            right - bounds.width() * .10f, cy - bounds.height() * .02f);
+                    path.cubicTo(right + bounds.width() * .04f, cy - bounds.height() * .02f,
+                            right + bounds.width() * .02f, cy + bounds.height() * .14f,
+                            right - bounds.width() * .12f, cy + bounds.height() * .14f);
+                    canvas.drawPath(path, line);
+                    canvas.drawLine(cx, bottom, cx, cy - bounds.height() * .04f, line);
+                    canvas.drawLine(cx, cy - bounds.height() * .04f, cx - bounds.width() * .1f,
+                            cy + bounds.height() * .06f, line);
+                    canvas.drawLine(cx, cy - bounds.height() * .04f, cx + bounds.width() * .1f,
+                            cy + bounds.height() * .06f, line);
+                    break;
+                case APP_DEVICE:
+                    canvas.drawRoundRect(new RectF(left + bounds.width() * .05f, top,
+                                    right - bounds.width() * .05f, bottom),
+                            bounds.width() * .06f, bounds.width() * .06f, line);
+                    canvas.drawLine(cx - bounds.width() * .09f, top + bounds.height() * .11f,
+                            cx + bounds.width() * .09f, top + bounds.height() * .11f, line);
+                    canvas.drawCircle(cx, bottom - bounds.height() * .08f, bounds.width() * .025f, line);
+                    canvas.drawCircle(cx + bounds.width() * .08f, cy - bounds.height() * .01f,
+                            bounds.width() * .075f, line);
+                    canvas.drawLine(cx + bounds.width() * .08f, cy - bounds.height() * .13f,
+                            cx + bounds.width() * .08f, cy - bounds.height() * .09f, line);
+                    canvas.drawLine(cx + bounds.width() * .08f, cy + bounds.height() * .07f,
+                            cx + bounds.width() * .08f, cy + bounds.height() * .11f, line);
                     break;
                 case BEHAVIOR:
                     canvas.drawLine(left, top + bounds.height() * 0.05f, right, top + bounds.height() * 0.05f, line);

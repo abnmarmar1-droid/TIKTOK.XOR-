@@ -39,6 +39,26 @@ public final class CategoryTiles {
     public static final int ORANGE = 0xFFFBBF24;
     public static final int GREY = 0xFFA8C7FA;
 
+    // A distinct accent for every settings destination, grouped into five related color families.
+    public static final int FILTER = 0xFF4294D8;
+    public static final int DISCOVERY = 0xFF4A9FDB;
+    public static final int NAVIGATION = 0xFF438FBF;
+    public static final int VIEWING = 0xFF4B9DB4;
+    public static final int PLAYER = 0xFF6377D8;
+    public static final int DOWNLOAD = 0xFF2EAA9B;
+    public static final int COMMENT = 0xFF32A98A;
+    public static final int INBOX = 0xFF318FAE;
+    public static final int SHARING = 0xFF3A9F9A;
+    public static final int PRIVACY = 0xFF7279D9;
+    public static final int PROFILE = 0xFF826DD0;
+    public static final int CONNECTIVITY = 0xFF5D82CE;
+    public static final int COLORS = 0xFF9969C8;
+    public static final int POSTING = 0xFFAC68B5;
+    public static final int SCREEN_TIME = 0xFFBE6D9C;
+    public static final int DEVICE = 0xFF4B9A89;
+    public static final int DIAGNOSTICS = 0xFF3EA77D;
+    public static final int ARCHIVE = 0xFF588D9D;
+
     private CategoryTiles() {
     }
 

@@ -4757,3 +4757,39 @@ Hide the See translation link under captions, on videos and photo posts, and the
 # context: Settings > Comments, a slider from 0 to 100% under Comment sheet opacity, and its text
 Comment sheet blur	Unschärfe hinter den Kommentaren
 Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	Macht das Video hinter den Kommentaren unscharf, stärker mit höherem Wert. Am besten sieht man es mit einer niedrigeren „Deckkraft der Kommentare“. Steht die auf 100, wird der Kommentarbereich etwas durchsichtig, solange dieser Wert über 0 liegt. Braucht Android 12 oder neuer.
+Content and browsing	Inhalte und Entdecken
+Media and interaction	Medien und Interaktion
+Account and privacy	Konto und Datenschutz
+App customization and control	App-Anpassung und Steuerung
+System and maintenance	System und Wartung
+Search and discovery	Suche und Entdecken
+Tabs and navigation	Tabs und Navigation
+Viewing interface	Wiedergabeoberfläche
+Playback and LIVE	Wiedergabe und LIVE
+Downloads and media	Downloads und Medien
+Sharing	Teilen
+Privacy and protection	Datenschutz und Sicherheit
+Profile and account	Profil und Konto
+Region and connectivity	Region und Verbindung
+Posting and creation	Beiträge und Erstellung
+Screen time and focus	Bildschirmzeit und Fokus
+App and device	App und Gerät
+Performance and diagnostics	Leistung und Diagnose
+Filter posts, creators, sounds, words and watched videos	Beiträge, Creator, Sounds, Wörter und angesehene Videos filtern
+Search settings, Discover and search results	Sucheinstellungen, Entdecken und Suchergebnisse
+Arrange feed and bottom navigation tabs	Feed- und untere Navigationstabs anordnen
+Video controls, captions, display and gestures	Videosteuerung, Untertitel, Anzeige und Gesten
+Player, speed, quality, auto-advance and LIVE	Player, Geschwindigkeit, Qualität, automatische Wiedergabe und LIVE
+Saved videos, photos, subtitles and offline files	Gespeicherte Videos, Fotos, Untertitel und Offline-Dateien
+Translation, filters and comment controls	Übersetzung, Filter und Kommentarsteuerung
+Choose which inbox rows and controls appear	Festlegen, welche Zeilen und Steuerelemente im Posteingang erscheinen
+Share sheet, reposts and sending controls	Teilen-Menü, Reposts und Versandoptionen
+App lock, tracking, access and link safety	App-Sperre, Tracking, Zugriffe und Linksicherheit
+Profile details, lists, history and counters	Profildetails, Listen, Verlauf und Zähler
+Country, SIM, timezone and network proxy	Land, SIM, Zeitzone und Netzwerkproxy
+Theme, colors, fonts, emoji and interface size	Design, Farben, Schriftarten, Emoji und Oberflächengröße
+Upload quality, frame rate and post scheduling	Uploadqualität, Bildrate und Beitragsplanung
+Daily budgets, reminders and feed limits	Tageslimits, Erinnerungen und Feed-Beschränkungen
+Device compatibility, system bars and app behavior	Gerätekompatibilität, Systemleisten und App-Verhalten
+Pause, performance, hook status and reports	Pause, Leistung, Hook-Status und Berichte
+Export, import, reset and undo settings	Einstellungen exportieren, importieren, zurücksetzen und rückgängig machen

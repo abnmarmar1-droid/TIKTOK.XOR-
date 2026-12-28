@@ -175,8 +175,13 @@ public class SettingsSearchSummaryTest {
         debt.clear();
         Settings.FOLDABLE_SPLIT_VIEW.save(false);
         try (var owner = Robolectric.buildActivity(Activity.class).setup().visible()) {
-            TikTokPreferenceFragment page = attachSection(owner.get(), "BEHAVIOR");
-            SettingsMenuPreference app = (SettingsMenuPreference) page.findPreference("section_behavior");
+            TikTokPreferenceFragment page = TikTokPreferenceFragment.home(
+                    "home:BEHAVIOR#" + Settings.FOLDABLE_SPLIT_VIEW.key);
+            owner.get().getFragmentManager().beginTransaction()
+                    .replace(android.R.id.content, page).commit();
+            owner.get().getFragmentManager().executePendingTransactions();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            SettingsMenuPreference app = (SettingsMenuPreference) page.findPreference("section_interface");
             Preference original = page.findPreference(Settings.FOLDABLE_SPLIT_VIEW.key);
             String originalSummary = String.valueOf(original.getSummary());
             searchFor(page, "comments beside the video");

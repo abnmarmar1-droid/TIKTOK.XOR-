@@ -6,17 +6,11 @@
  */
 package app.morphe.extension.tiktok.settings.preference;
 
-import static app.morphe.extension.tiktok.settings.preference.SettingsPageIndex.createCategory;
 import static app.morphe.extension.tiktok.settings.preference.SettingsPageList.mark;
 import static app.morphe.extension.tiktok.settings.preference.SettingsPageList.markRows;
-import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.EXPORT_KEY;
-import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.FEATURE_GATE_LAB_KEY;
-import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.IMPORT_KEY;
 import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.REPORT_PROBLEM_KEY;
 import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.SUPPORT_KEY;
 import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.SUPPORT_URL;
-import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.SUSPENDED_HELP_URL;
-import static app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.SUSPENDED_KEY;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -29,14 +23,10 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 
-import app.morphe.extension.tiktok.featuregatelab.FeatureGateLabFragment;
-import app.morphe.extension.tiktok.featuregatelab.FeatureGateLabRuntime;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.ProblemReport;
 import app.morphe.extension.tiktok.settings.Settings;
-import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Hub;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment.Section;
-import app.morphe.extension.tiktok.settings.preference.categories.DebugPreferenceCategory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,31 +48,27 @@ final class SettingsHomePage {
     private final List<Preference> groupLabels = new ArrayList<>();
     final java.util.Map<Section, SettingsMenuPreference> sectionMenus =
             new java.util.EnumMap<>(Section.class);
-    SettingsMenuPreference aboutMenu;
     /** Sections whose rows are built: each the first time it opens, Pause and the looks with the main page. */
     private final java.util.Set<Section> builtSections = java.util.EnumSet.noneOf(Section.class);
     /** The page's chips as a row of the list, under Search. */
     CategoryStrip.Row chipsRow;
     private RiskNoticePreference riskNotice;
     /** Rows of the main page's last part that each start a card of their own. */
-    private Preference reportRow, exportRow, suspendedMenu, supportRow;
+    private Preference reportRow, supportRow;
 
     SettingsHomePage(TikTokPreferenceFragment fragment) {
         this.fragment = fragment;
     }
 
-    /**
-     * The main page's groups, by what the categories are for, each a name over one card. Privacy
-     * comes first, with Ghost mode on its page; the Feature Gate Lab and About close the App group.
-     */
+    /** The five main groups, each with its own heading and category cards. */
     private enum Group {
-        PRIVACY("Privacy and safety", Section.PRIVACY, Section.REGION),
-        FEED("Feed and navigation", Section.FEED_FILTER, Section.FEED_NAVIGATION),
-        SOCIAL("Comments and sharing", Section.COMMENTS, Section.INBOX, Section.SHARE),
-        MEDIA("Playback and downloads", Section.PLAYBACK, Section.DOWNLOADS),
-        LOOK("Appearance", Section.INTERFACE, Section.LOOK),
-        APP("App and maintenance", Section.BEHAVIOR, Section.SCREEN_TIME, Section.DIAGNOSTICS,
-                Section.BACKUP);
+        CONTENT("Content and browsing", Section.FEED_FILTER, Section.SEARCH_DISCOVERY,
+                Section.FEED_NAVIGATION, Section.VIEWING_INTERFACE, Section.PLAYBACK),
+        MEDIA("Media and interaction", Section.DOWNLOADS, Section.COMMENTS, Section.INBOX, Section.SHARE),
+        ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT, Section.REGION),
+        CUSTOMIZATION("App customization and control", Section.COLORS_LANGUAGE, Section.POSTING,
+                Section.SCREEN_TIME),
+        SYSTEM("System and maintenance", Section.APP_DEVICE, Section.DIAGNOSTICS, Section.BACKUP);
 
         final String title;
         final Section[] sections;
@@ -95,14 +81,12 @@ final class SettingsHomePage {
 
     /**
      * The main page, in the order every Hush package's settings share (HushGram's SettingsDialog):
-     * the header, the risk notice until Got it, Search, each group's name over one card of its
-     * categories, then Report a problem, the view switch, Export and Import, If your account gets
-     * suspended and Support. A category's row opens its page in place of all this.
+     * the header, the risk notice until Got it, Search, the state card, five groups of categories,
+     * then Report a problem and Support. Backup actions live only on Backup and restore.
      */
     void build(Context context, PreferenceScreen screen) {
         sectionMenus.clear();
         builtSections.clear();
-        aboutMenu = null;
         pageHeader = new SettingsHeader(context);
         pageHeader.setOrder(-1000);
         screen.addPreference(pageHeader);
@@ -119,6 +103,11 @@ final class SettingsHomePage {
         searchEntry.setKey("action_search_settings");
         searchEntry.setOrder(-900);
         screen.addPreference(searchEntry);
+        SettingsStatusPreference status = new SettingsStatusPreference(context,
+                () -> fragment.openSection(Section.DIAGNOSTICS));
+        status.setTurnBackOnAction(fragment::turnTikTokXorBackOn);
+        status.setOrder(-850);
+        screen.addPreference(status);
         // Right under the search, shown only while a page is open: Search, then the chips.
         chipsRow = new CategoryStrip.Row(context, () -> chips(fragment.getActivity(), fragment.currentPage()));
         screen.addPreference(chipsRow);
@@ -134,7 +123,7 @@ final class SettingsHomePage {
                 });
         if (!settingsAsList()) screen.addPreference(gridToggle);
         groupLabels.clear();
-        categoryGrid = new CategoryGrid(context, this::gridTiles);
+        categoryGrid = new CategoryGrid(context, this::gridGroups);
         // Right before the groups, which it stands in for while the grid is picked.
         categoryGrid.setOrder(9_999);
         screen.addPreference(categoryGrid);
@@ -144,39 +133,23 @@ final class SettingsHomePage {
         for (Group group : Group.values()) {
             List<Section> sections = new ArrayList<>();
             for (Section section : group.sections) if (SettingsPageIndex.isAvailable(section)) sections.add(section);
-            boolean app = group == Group.APP;
-            if (sections.isEmpty() && !app) continue;
+            if (sections.isEmpty()) continue;
             Preference label = SectionHeadingPreference.group(context, group.title);
             label.setOrder(order++);
             screen.addPreference(label);
             groupLabels.add(label);
             for (Section section : sections) addMenu(screen, section).setOrder(order++);
-            if (app && FeatureGateLabRuntime.isInstalled()) addFeatureGateLab(screen).setOrder(order++);
-            if (app) addAbout(screen).setOrder(order++);
         }
-        // Detailed state and recovery, with Turn TikTok XOR back on while paused.
-        SettingsStatusPreference status = new SettingsStatusPreference(context,
-                () -> fragment.openSection(Section.DIAGNOSTICS));
-        status.setTurnBackOnAction(fragment::turnTikTokXorBackOn);
-        status.setOrder(order);
-        screen.addPreference(status);
         reportRow = addReportProblem(screen);
         reportRow.setOrder(30_000);
-        // The view switch takes 30 010 here, or its place under the search in the list view.
-        addExportImport(screen);
-        suspendedMenu = addSuspended(screen);
-        suspendedMenu.setOrder(30_030);
+        supportRow = addSupport(screen);
+        supportRow.setOrder(30_010);
         // Pause and the looks are on their pages, built now so the rows are always there to find.
         SettingsMenuPreference diagnostics = sectionMenus.get(Section.DIAGNOSTICS);
         if (diagnostics != null) {
             Preference pause = PauseAndDiagnosticsPage.pauseRow(context);
             pause.setOrder(-1);
             diagnostics.addPreference(pause);
-        }
-        SettingsMenuPreference look = sectionMenus.get(Section.LOOK);
-        if (look != null) {
-            new ColorsAndLanguagePage(fragment).addTo(context, look);
-            builtSections.add(Section.LOOK);
         }
     }
 
@@ -188,13 +161,13 @@ final class SettingsHomePage {
         riskNotice = null;
     }
 
-    /** Show them, on the account card and in its copy under About (#622). */
+    /** Show switches TikTok can see from the risk notice. */
     private void showTikTokSees() {
         Activity activity = fragment.getActivity();
         if (activity != null && fragment.isAdded()) TikTokSeesList.show(activity, fragment.tiktokSees(RowMarks.TIKTOK_SEES));
     }
 
-    /** Turn them all off, on the account card and in its copy under About (#622). */
+    /** Turn off switches listed by the risk notice. */
     private void turnOffTikTokSees() {
         Activity activity = fragment.getActivity();
         if (activity != null && fragment.isAdded()) TikTokSeesList.turnOff(activity, fragment.tiktokSees(RowMarks.TIKTOK_SEES));
@@ -203,8 +176,8 @@ final class SettingsHomePage {
     /** Where a card ends early on the main page: each row of its last part is a card of its own. */
     boolean startsCard(Object item, Preference resetRow) {
         // The two view switches share a small card: the list switch starts it, the grid one joins.
-        return item != null && (item == reportRow || item == viewToggle || item == exportRow
-                || item == suspendedMenu || item == supportRow || item == resetRow);
+        return item != null && (item == reportRow || item == viewToggle
+                || item == supportRow || item == resetRow);
     }
 
     /** A chip per category, the open page's outlined, each opening its page in place. */
@@ -229,7 +202,7 @@ final class SettingsHomePage {
 
     /**
      * Every page open in place and fixed open, its row a heading over its rows, or every page
-     * folded back under its row. About stays a fold either way: it's links and notes, not settings.
+     * folded back under its row.
      */
     void showAsList(boolean list) {
         if (list) fragment.closePage();
@@ -260,16 +233,18 @@ final class SettingsHomePage {
         fragment.refreshShownRows();
     }
 
-    /** The categories the grid shows, in the groups' order: every one with a page. */
-    private List<SettingsMenuPreference> gridTiles() {
-        List<SettingsMenuPreference> tiles = new ArrayList<>();
+    /** The category grid keeps the same five group boundaries as list mode. */
+    private List<CategoryGrid.GroupTiles> gridGroups() {
+        List<CategoryGrid.GroupTiles> groups = new ArrayList<>();
         for (Group group : Group.values()) {
+            List<SettingsMenuPreference> tiles = new ArrayList<>();
             for (Section section : group.sections) {
                 SettingsMenuPreference menu = sectionMenus.get(section);
                 if (menu != null) tiles.add(menu);
             }
+            if (!tiles.isEmpty()) groups.add(new CategoryGrid.GroupTiles(group.title, tiles));
         }
-        return tiles;
+        return groups;
     }
 
     static final String REPORT_SUMMARY =
@@ -286,74 +261,6 @@ final class SettingsHomePage {
         row.setCompact(true);
         row.setTileColor(CategoryTiles.ORANGE);
         screen.addPreference(row);
-        return row;
-    }
-
-    /** Export settings and Import settings: the backup page's file actions, a tap from the main page. */
-    private void addExportImport(PreferenceScreen screen) {
-        Context context = fragment.getActivity();
-        SettingsMenuPreference export = new SettingsMenuPreference(context, "Export settings",
-                "", SettingsMenuPreference.Icon.BACKUP, preference -> {
-                    if (!SettingsBackupPreference.start(fragment, true)) fragment.openSection(Section.BACKUP);
-                    return true;
-                });
-        export.setKey(EXPORT_KEY);
-        export.setCompact(true);
-        export.setTileColor(CategoryTiles.GREEN);
-        export.setOrder(30_020);
-        screen.addPreference(export);
-        exportRow = export;
-        SettingsMenuPreference restore = new SettingsMenuPreference(context, "Import settings",
-                "", SettingsMenuPreference.Icon.DOWNLOADS, preference -> {
-                    if (!SettingsBackupPreference.start(fragment, false)) fragment.openSection(Section.BACKUP);
-                    return true;
-                });
-        restore.setKey(IMPORT_KEY);
-        restore.setCompact(true);
-        restore.setTileColor(CategoryTiles.GREEN);
-        restore.setOrder(30_021);
-        screen.addPreference(restore);
-    }
-
-    /**
-     * If your account gets suspended: a red card of its own that opens where it stands, with
-     * TikTok's appeal steps and a link to TikTok's help page for banned accounts.
-     */
-    private Preference addSuspended(PreferenceScreen screen) {
-        Context context = fragment.getActivity();
-        SettingsMenuPreference row = new SettingsMenuPreference(context, "If your account gets suspended",
-                "", SettingsMenuPreference.Icon.BLOCKED, null);
-        row.setOnPreferenceClickListener(preference -> {
-            row.setExpanded(!row.isExpanded());
-            return true;
-        });
-        row.setKey(SUSPENDED_KEY);
-        row.setCompact(true);
-        row.setExpandable(true);
-        row.setTileColor(CategoryTiles.RED);
-        screen.addPreference(row);
-        Preference steps = new Preference(context);
-        steps.setKey("tiktokxor_suspended_steps");
-        steps.setPersistent(false);
-        steps.setSelectable(false);
-        steps.setTitle(L10n.t(context, "What to do"));
-        steps.setSummary(L10n.t(context, "Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause TikTok XOR while you wait."));
-        // An icon like every row in a category, so the two line up (HushGram's first step wears PHONE).
-        mark(steps, SettingsIcons.PHONE);
-        steps.setOrder(0);
-        row.addPreference(steps);
-        Preference help = new Preference(context);
-        help.setKey("tiktokxor_suspended_help");
-        help.setPersistent(false);
-        help.setTitle(L10n.t(context, "TikTok's help page for banned accounts"));
-        help.setSummary("support.tiktok.com");
-        mark(help, SettingsIcons.LINKS);
-        help.setOrder(1);
-        help.setOnPreferenceClickListener(preference -> {
-            openWebPage(fragment.getActivity(), SUSPENDED_HELP_URL);
-            return true;
-        });
-        row.addPreference(help);
         return row;
     }
 
@@ -451,42 +358,9 @@ final class SettingsHomePage {
         }
     }
 
-    private Preference addAbout(PreferenceScreen screen) {
-        SettingsMenuPreference row = new SettingsMenuPreference(fragment.getActivity(), Hub.ABOUT.title,
-                "", SettingsMenuPreference.Icon.ABOUT, preference -> {
-                    boolean wasExpanded = aboutMenu.isExpanded();
-                    fragment.closeSearch();
-                    if (wasExpanded) aboutMenu.setExpanded(false);
-                    else expandAbout();
-                    return true;
-                });
-        row.setKey("hub_" + Hub.ABOUT.name().toLowerCase(java.util.Locale.ROOT));
-        row.setCompact(true);
-        row.setExpandable(true);
-        row.setTileColor(CategoryTiles.INDIGO);
-        aboutMenu = row;
-        screen.addPreference(row);
-        return row;
-    }
-
-    private Preference addFeatureGateLab(PreferenceScreen screen) {
-        SettingsMenuPreference lab = new SettingsMenuPreference(fragment.getActivity(), "Feature Gate Lab",
-                "Advanced. Find and force the hidden switches TikTok uses to test features.",
-                SettingsMenuPreference.Icon.LAB, preference -> {
-                    FeatureGateLabFragment.open(fragment.getActivity());
-                    return true;
-                });
-        lab.setKey(FEATURE_GATE_LAB_KEY);
-        lab.setCompact(true);
-        lab.setTileColor(CategoryTiles.TEAL);
-        screen.addPreference(lab);
-        return lab;
-    }
-
     /** A category's row on the main page: its tile and name, opening its page. */
     private SettingsMenuPreference addMenu(PreferenceScreen screen, Section section) {
-        String description = L10n.t(fragment.getActivity(), section == Section.SCREEN_TIME
-                ? "Budgets and reminders" : section.description);
+        String description = L10n.t(fragment.getActivity(), section.description);
         if (description.endsWith(".")) {
             description = description.substring(0, description.length() - 1);
         }
@@ -515,8 +389,7 @@ final class SettingsHomePage {
         if (menu == null) return;
         if (builtSections.add(section)) {
             PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(fragment.getActivity());
-            PreferenceCategory category = section == Section.DIAGNOSTICS && !DebugPreferenceCategory.isAvailable()
-                    ? null : createCategory(fragment.getActivity(), scratch, section);
+            PreferenceCategory category = fragment.pages.createCategory(fragment.getActivity(), scratch, section);
             if (category != null) {
                 while (category.getPreferenceCount() > 0) {
                     Preference child = category.getPreference(0);
@@ -535,40 +408,45 @@ final class SettingsHomePage {
         menu.setExpanded(true);
     }
 
-    void expandAbout() {
-        if (aboutMenu == null) return;
-        if (aboutMenu.getPreferenceCount() == 0) {
-            AboutSettingsPage.addTo(fragment.getActivity(), aboutMenu, this::showTikTokSees, this::turnOffTikTokSees);
-        }
-        markRows(aboutMenu, SettingsIcons.ABOUT);
-        aboutMenu.setExpanded(true);
-    }
-
     ArrayList<String> expandedGroups() {
         ArrayList<String> result = new ArrayList<>();
-        for (Section section : Section.values()) {
+        for (Section section : Section.VISIBLE) {
             SettingsMenuPreference menu = sectionMenus.get(section);
             if (menu != null && menu.isExpanded()) result.add(section.name());
         }
-        if (aboutMenu != null && aboutMenu.isExpanded()) result.add(Hub.ABOUT.name());
         return result;
     }
 
     /** Its tile's colour, from the palette every Hush package shares (HushGram's CategoryTiles). */
     private static int tile(Section section) {
         switch (section) {
-            case PRIVACY: case FEED_NAVIGATION: case BEHAVIOR: return CategoryTiles.INDIGO;
-            case SCREEN_TIME: return CategoryTiles.PURPLE;
-            case INBOX: case DOWNLOADS: case DIAGNOSTICS: case BACKUP: return CategoryTiles.GREEN;
-            case FEED_FILTER: case COMMENTS: case LOOK: return CategoryTiles.CYAN;
-            case REGION: case SHARE: return CategoryTiles.TEAL;
-            case INTERFACE: return CategoryTiles.PINK;
-            case PLAYBACK: return CategoryTiles.ORANGE;
+            case FEED_FILTER: return CategoryTiles.FILTER;
+            case SEARCH_DISCOVERY: return CategoryTiles.DISCOVERY;
+            case FEED_NAVIGATION: return CategoryTiles.NAVIGATION;
+            case VIEWING_INTERFACE: case INTERFACE: return CategoryTiles.VIEWING;
+            case PLAYBACK: return CategoryTiles.PLAYER;
+            case DOWNLOADS: return CategoryTiles.DOWNLOAD;
+            case COMMENTS: return CategoryTiles.COMMENT;
+            case INBOX: return CategoryTiles.INBOX;
+            case SHARE: return CategoryTiles.SHARING;
+            case PRIVACY: return CategoryTiles.PRIVACY;
+            case PROFILE_ACCOUNT: return CategoryTiles.PROFILE;
+            case REGION: return CategoryTiles.CONNECTIVITY;
+            case COLORS_LANGUAGE: case LOOK: return CategoryTiles.COLORS;
+            case POSTING: return CategoryTiles.POSTING;
+            case SCREEN_TIME: return CategoryTiles.SCREEN_TIME;
+            case APP_DEVICE: case BEHAVIOR: return CategoryTiles.DEVICE;
+            case DIAGNOSTICS: return CategoryTiles.DIAGNOSTICS;
+            case BACKUP: return CategoryTiles.ARCHIVE;
             default: return CategoryTiles.INDIGO;
         }
     }
 
     static String sectionKey(Section section) {
+        // The three pre-redesign destinations keep their route IDs for add-ons and saved markers.
+        if (section == Section.VIEWING_INTERFACE) return "section_interface";
+        if (section == Section.APP_DEVICE) return "section_behavior";
+        if (section == Section.COLORS_LANGUAGE) return "section_look";
         return "section_" + section.name().toLowerCase(java.util.Locale.ROOT);
     }
 

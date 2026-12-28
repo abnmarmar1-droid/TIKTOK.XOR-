@@ -212,45 +212,16 @@ public class TikTokSeesListTest {
         }
     }
 
-    /** Got it takes the card away for good, so its copy under About carries both too. */
-    @Test public void theNoticeUnderAboutCarriesShowThemAndTurnThemAllOff() throws Exception {
+    /** Got it removes the notice without creating another copy under About. */
+    @Test public void dismissedNoticeHasNoDuplicateAboutRoute() throws Exception {
         try (var owner = Robolectric.buildActivity(Window.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             Settings.RISK_NOTICE_DISMISSED.save(true);
-            Settings.STOP_WATCH_HISTORY.save(true);
             TikTokPreferenceFragment home = attach(activity);
             assertNull("the card came back after Got it", home.findPreference(RiskNoticePreference.KEY));
-            Preference about = home.findPreference("hub_about");
-            assertTrue(about.getOnPreferenceClickListener().onPreferenceClick(about));
-            idle();
-            Preference again = home.findPreference(RiskNoticePreference.AGAIN_KEY);
-            assertNotNull(again);
-
-            assertTrue(again.getOnPreferenceClickListener().onPreferenceClick(again));
-            idle();
-            AlertDialog notice = (AlertDialog) ShadowAlertDialog.getLatestAlertDialog();
-            Button show = notice.getButton(DialogInterface.BUTTON_NEUTRAL);
-            assertEquals("Show them", String.valueOf(show.getText()));
-            assertTrue(show.performClick());
-            idle();
-            AlertDialog list = (AlertDialog) ShadowAlertDialog.getLatestAlertDialog();
-            assertNotSame(notice, list);
-            assertEquals("Switches TikTok can see", String.valueOf(Shadows.shadowOf(list).getTitle()));
-            assertEquals(RowMarks.TIKTOK_SEES.size(), list.getListView().getAdapter().getCount());
-            list.dismiss();
-            idle();
-
-            assertTrue(again.getOnPreferenceClickListener().onPreferenceClick(again));
-            idle();
-            notice = (AlertDialog) ShadowAlertDialog.getLatestAlertDialog();
-            Button turnOff = notice.getButton(DialogInterface.BUTTON_NEGATIVE);
-            assertEquals("Turn them all off", String.valueOf(turnOff.getText()));
-            assertTrue(turnOff.performClick());
-            idle();
-            assertFalse(Settings.STOP_WATCH_HISTORY.get());
-            assertEquals("Switches TikTok can see are off", banner(activity, "tiktokxor_settings_action_message"));
-            assertTrue("reading the notice again turned the card back on", Settings.RISK_NOTICE_DISMISSED.get());
+            assertNull("About TikTok XOR still has a route", home.findPreference("hub_about"));
+            assertNull("the dismissed notice still has a duplicate action", home.findPreference(RiskNoticePreference.AGAIN_KEY));
         }
     }
 

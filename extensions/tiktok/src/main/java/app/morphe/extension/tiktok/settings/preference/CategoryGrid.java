@@ -22,6 +22,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.tiktok.settings.L10n;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,14 +37,23 @@ final class CategoryGrid extends Preference {
     /** Marks a tile's view, so a test can find it. */
     static final String TILE_TAG = "tiktokxor_category_tile";
 
-    /** The categories' rows, each standing for its tile: its title, glyph, color and tap. */
-    interface Tiles {
-        List<SettingsMenuPreference> tiles();
+    /** Group names and their real category rows, in the same order as list mode. */
+    interface Groups {
+        List<GroupTiles> groups();
     }
 
-    private final Tiles source;
+    static final class GroupTiles {
+        final String title;
+        final List<SettingsMenuPreference> tiles;
+        GroupTiles(String title, List<SettingsMenuPreference> tiles) {
+            this.title = title;
+            this.tiles = tiles;
+        }
+    }
 
-    CategoryGrid(Context context, Tiles source) {
+    private final Groups source;
+
+    CategoryGrid(Context context, Groups source) {
         super(context);
         this.source = source;
         setKey(KEY);
@@ -68,32 +79,47 @@ final class CategoryGrid extends Preference {
         LinearLayout grid = (LinearLayout) view;
         grid.removeAllViews();
         Context context = grid.getContext();
-        List<SettingsMenuPreference> tiles = new ArrayList<>(source.tiles());
         int gap = SettingsUi.dp(context, 8);
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
         grid.setPaddingRelative(side, SettingsUi.dp(context, 8), side, SettingsUi.dp(context, 8));
 
-        int columns = context.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
-        for (int start = 0; start < tiles.size(); start += columns) {
-            int remaining = tiles.size() - start;
-            if (remaining == 1 && tiles.size() > 1) {
-                LinearLayout.LayoutParams fullRoom = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                fullRoom.setMargins(gap, gap, gap, gap);
-                grid.addView(wideTile(context, tiles.get(start)), fullRoom);
-                break;
-            }
-            LinearLayout line = new LinearLayout(context);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            for (int column = 0; column < columns; column++) {
-                int at = start + column;
-                LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                room.setMargins(gap, gap, gap, gap);
-                line.addView(at < tiles.size() ? tile(context, tiles.get(at)) : new View(context), room);
-            }
-            grid.addView(line, new LinearLayout.LayoutParams(
+        int widthDp = context.getResources().getConfiguration().screenWidthDp;
+        int columns = widthDp >= 600 ? 3 : widthDp >= 360 ? 2 : 1;
+        for (GroupTiles group : source.groups()) {
+            if (group.tiles.isEmpty()) continue;
+            TextView heading = new TextView(context);
+            heading.setText(L10n.t(context, group.title));
+            heading.setTextColor(SettingsUi.textSecondary());
+            heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            heading.setPaddingRelative(SettingsUi.dp(context, 12), SettingsUi.dp(context, 14),
+                    SettingsUi.dp(context, 12), SettingsUi.dp(context, 3));
+            SettingsUi.markHeading(heading);
+            grid.addView(heading, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            List<SettingsMenuPreference> tiles = new ArrayList<>(group.tiles);
+            for (int start = 0; start < tiles.size(); start += columns) {
+                int remaining = tiles.size() - start;
+                if (columns > 1 && remaining == 1 && tiles.size() > 1) {
+                    LinearLayout.LayoutParams fullRoom = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    fullRoom.setMargins(gap, gap, gap, gap);
+                    grid.addView(wideTile(context, tiles.get(start)), fullRoom);
+                    break;
+                }
+                LinearLayout line = new LinearLayout(context);
+                line.setOrientation(LinearLayout.HORIZONTAL);
+                for (int column = 0; column < columns; column++) {
+                    int at = start + column;
+                    LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+                    room.setMargins(gap, gap, gap, gap);
+                    line.addView(at < tiles.size() ? tile(context, tiles.get(at)) : new View(context), room);
+                }
+                grid.addView(line, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
         }
     }
 
@@ -142,7 +168,7 @@ final class CategoryGrid extends Preference {
         glyph.setImageTintList(iconColors(dark));
         int inset = SettingsUi.dp(context, 8);
         glyph.setPadding(inset, inset, inset, inset);
-        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, CategoryTiles.RADIUS_DP));
+        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, bubbleRadius(category.menuIcon())));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -156,12 +182,17 @@ final class CategoryGrid extends Preference {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setDuplicateParentStateEnabled(true);
-        title.setMaxLines(1);
+        title.setSingleLine(false);
+        title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams titleRoom = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleRoom.setMarginStart(SettingsUi.dp(context, 12));
-        tile.addView(title, titleRoom);
+        TextView summary = summary(context, category, dark, Gravity.START);
+        LinearLayout labels = new LinearLayout(context);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        labels.addView(summary, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams labelsRoom = new LinearLayout.LayoutParams(0, -2, 1f);
+        labelsRoom.setMarginStart(SettingsUi.dp(context, 12));
+        tile.addView(labels, labelsRoom);
 
         NewSettingDots.paint(tile, category, SettingsUi.accent());
         bindClickAndA11y(tile, title, category);
@@ -176,7 +207,7 @@ final class CategoryGrid extends Preference {
         tile.setGravity(Gravity.CENTER);
         tile.setPadding(SettingsUi.dp(context, 12), SettingsUi.dp(context, 16),
                 SettingsUi.dp(context, 12), SettingsUi.dp(context, 14));
-        tile.setMinimumHeight(SettingsUi.dp(context, 106));
+        tile.setMinimumHeight(SettingsUi.dp(context, 150));
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setBackground(LiquidGlass.frostedInteractive(context, 26));
@@ -187,7 +218,7 @@ final class CategoryGrid extends Preference {
         glyph.setImageTintList(iconColors(dark));
         int inset = SettingsUi.dp(context, 9);
         glyph.setPadding(inset, inset, inset, inset);
-        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, CategoryTiles.RADIUS_DP));
+        glyph.setBackground(LiquidGlass.iconBubble(context, bubbleColor, bubbleRadius(category.menuIcon())));
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         glyph.setDuplicateParentStateEnabled(true);
         glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -209,6 +240,12 @@ final class CategoryGrid extends Preference {
         titleRoom.topMargin = SettingsUi.dp(context, 10);
         tile.addView(title, titleRoom);
 
+        TextView description = summary(context, category, dark, Gravity.CENTER);
+        LinearLayout.LayoutParams summaryRoom = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        summaryRoom.topMargin = SettingsUi.dp(context, 5);
+        tile.addView(description, summaryRoom);
+
         NewSettingDots.paint(tile, category, SettingsUi.accent());
         bindClickAndA11y(tile, title, category);
         return tile;
@@ -225,8 +262,35 @@ final class CategoryGrid extends Preference {
                 super.onInitializeAccessibilityNodeInfo(host, info);
                 info.setClassName(Button.class.getName());
                 CharSequence said = title.getContentDescription();
-                info.setContentDescription(TextUtils.isEmpty(said) ? category.getTitle() : said);
+                CharSequence summary = category.getSummary();
+                CharSequence fallback = TextUtils.isEmpty(summary) ? category.getTitle()
+                        : category.getTitle() + ". " + summary;
+                info.setContentDescription(TextUtils.isEmpty(said) ? fallback : said);
             }
         });
+    }
+
+    private static TextView summary(Context context, SettingsMenuPreference category, boolean dark, int gravity) {
+        TextView summary = new TextView(context);
+        summary.setText(category.getSummary());
+        summary.setTextColor(dark ? 0xFFB8C0D4 : 0xFF596273);
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        summary.setGravity(gravity);
+        summary.setMaxLines(3);
+        summary.setEllipsize(TextUtils.TruncateAt.END);
+        summary.setDuplicateParentStateEnabled(true);
+        return summary;
+    }
+
+    /** Varies the glass lens silhouette by function while keeping its radius on the tile scale. */
+    private static float bubbleRadius(SettingsMenuPreference.Icon icon) {
+        switch (icon) {
+            case SEARCH_DISCOVERY: case PLAYBACK: case PROFILE_ACCOUNT: case REGION:
+            case SCREEN_TIME: case DIAGNOSTICS: return 20f;
+            case INBOX: case BACKUP: case FILTER: case APP_DEVICE: return 7f;
+            case COMMENTS: case POSTING: case PRIVACY: return 13f;
+            case SHARE: case VIEWING_INTERFACE: return 17f;
+            default: return CategoryTiles.RADIUS_DP;
+        }
     }
 }

@@ -127,10 +127,7 @@ public class FeedCapturePreferenceTest {
 
     public static final class TestActivity extends PreferenceActivity {}
 
-    /**
-     * The row comes with the Diagnostic tools patch. A build with only the Feature Gate Lab still
-     * has the Diagnostics page, and no Capture the feed row on it.
-     */
+    /** The recorder patch alone has no settings row; Diagnostic tools add Capture the feed. */
     @Test public void theRowIsOnlyOnABuildWithDiagnosticTools() {
         boolean diagnostics = SettingsStatus.diagnosticsEnabled;
         boolean recorder = SettingsStatus.featureGateRecorderEnabled;
@@ -139,8 +136,7 @@ public class FeedCapturePreferenceTest {
             SettingsStatus.featureGateRecorderEnabled = true;
             SettingsStatus.diagnosticsEnabled = false;
             PreferenceScreen withoutTools = debugPage(controller.get());
-            assertNotNull("the Feature Gate Lab case built no page, so it proves nothing",
-                    withoutTools.findPreference("feature_gate_recorder"));
+            assertNull("Feature Gate Lab returned to Diagnostics", withoutTools.findPreference("feature_gate_recorder"));
             assertNull("a build without Diagnostic tools has a Capture the feed row",
                     withoutTools.findPreference(FeedCapturePreference.KEY));
             SettingsStatus.diagnosticsEnabled = true;

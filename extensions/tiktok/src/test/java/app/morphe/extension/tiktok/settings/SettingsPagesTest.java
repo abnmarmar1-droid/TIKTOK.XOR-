@@ -43,25 +43,27 @@ import org.robolectric.annotation.GraphicsMode;
 @SuppressWarnings("deprecation")
 public class SettingsPagesTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
-    private static final String[] SECTIONS = {"FEED_FILTER", "FEED_NAVIGATION", "INTERFACE", "PLAYBACK",
-            "SCREEN_TIME", "COMMENTS", "DOWNLOADS", "SHARE", "INBOX", "PRIVACY", "REGION", "BEHAVIOR",
+    private static final String[] SECTIONS = {"FEED_FILTER", "SEARCH_DISCOVERY", "FEED_NAVIGATION",
+            "VIEWING_INTERFACE", "PLAYBACK", "DOWNLOADS", "COMMENTS", "INBOX", "SHARE", "PRIVACY",
+            "PROFILE_ACCOUNT", "REGION", "COLORS_LANGUAGE", "POSTING", "SCREEN_TIME", "APP_DEVICE",
             "DIAGNOSTICS", "BACKUP"};
-    private static final String[] TITLES = {"Feed filter", "Feed tabs", "Feed screen", "Playback",
-            "Screen time", "Comments", "Downloads", "Share sheet", "Inbox", "Privacy", "Region", "App",
-            "Pause and diagnostics", "Backup and restore"};
+    private static final String[] TITLES = {"Feed filter", "Search and discovery", "Tabs and navigation",
+            "Viewing interface", "Playback and LIVE", "Downloads and media", "Comments", "Inbox", "Sharing",
+            "Privacy and protection", "Profile and account", "Region and connectivity", "Colors and language",
+            "Posting and creation", "Screen time and focus", "App and device", "Performance and diagnostics",
+            "Backup and restore"};
     /**
-     * The home list under search: each group's name over its categories, About at the end of
-     * App, then TikTok XOR's status and the tools, with Ko-fi last. Pause TikTok XOR leads its own
-     * page now.
+     * The home list keeps the status card below search, then the five groups and two support actions.
      */
     private static final String[] HOME_LAYOUT = {
-            "# Privacy", "Privacy", "Region",
-            "# Content", "Feed filter", "Feed tabs", "Comments", "Inbox", "Share sheet",
-            "# Media and storage", "Playback", "Downloads",
-            "# Look", "Feed screen", "Colors and language",
-            "# App", "App", "Screen time", "Pause and diagnostics", "Backup and restore", "About TikTok XOR",
-            "[status card]", "Report a problem", "Export settings", "Import settings",
-            "If your account gets suspended", "Support"};
+            "[status card]",
+            "# Content and browsing", "Feed filter", "Search and discovery", "Tabs and navigation",
+            "Viewing interface", "Playback and LIVE",
+            "# Media and interaction", "Downloads and media", "Comments", "Inbox", "Sharing",
+            "# Account and privacy", "Privacy and protection", "Profile and account", "Region and connectivity",
+            "# App customization and control", "Colors and language", "Posting and creation", "Screen time and focus",
+            "# System and maintenance", "App and device", "Performance and diagnostics", "Backup and restore",
+            "Report a problem", "Support"};
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
 
     public static class PageActivity extends Activity {
@@ -102,12 +104,15 @@ public class SettingsPagesTest {
             activity.getFragmentManager().executePendingTransactions();
 
             java.util.Set<String> routes = reachableMenuTitles(home);
-            for (String title : new String[]{"Feed filter", "Feed tabs", "Feed screen",
-                    "Playback", "Privacy", "Comments", "Inbox", "Downloads", "Share sheet",
-                    "Screen time", "Region", "App"}) {
+            for (String title : new String[]{"Feed filter", "Search and discovery", "Tabs and navigation",
+                    "Viewing interface", "Playback and LIVE", "Privacy and protection", "Comments", "Inbox",
+                    "Downloads and media", "Sharing", "Screen time and focus", "Region and connectivity",
+                    "Profile and account", "Posting and creation"}) {
                 assertFalse(title + " has nothing in it without its patches", routes.contains(title));
             }
-            assertTrue(routes.contains("About TikTok XOR"));
+            assertTrue(routes.contains("Colors and language"));
+            assertTrue(routes.contains("App and device"));
+            assertTrue(routes.contains("Performance and diagnostics"));
             assertTrue(routes.contains("Backup and restore"));
             // A heading with every page under it left out of the bundle isn't shown either.
             var screen = home.getPreferenceScreen();
@@ -121,15 +126,15 @@ public class SettingsPagesTest {
         }
     }
 
-    @Test public void highlightsAloneStillHasAProfileHeadingInApp() throws Exception {
+    @Test public void highlightsAloneStillHasAProfileHeadingInProfileAccount() throws Exception {
         for (Field flag : statuses.keySet()) flag.setBoolean(null, false);
         SettingsStatus.storyHighlightsEnabled = true;
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             TikTokPreferenceFragment home = attachHome(activity);
-            assertTrue(reachableMenuTitles(home).contains("App"));
-            openMenu(activity, home, "section_behavior");
+            assertTrue(reachableMenuTitles(home).contains("Profile and account"));
+            openMenu(activity, home, "section_profile_account");
             ListView list = home.getView().findViewById(android.R.id.list);
             int row = positionOf(list, Settings.STORY_HIGHLIGHTS.key);
             assertTrue(row > 0);
@@ -154,15 +159,13 @@ public class SettingsPagesTest {
             app.morphe.extension.tiktok.settings.preference.categories.SharePreferenceCategory.class,
             app.morphe.extension.tiktok.settings.preference.categories.SimSpoofPreferenceCategory.class,
             app.morphe.extension.tiktok.settings.preference.categories.PrivacyPreferenceCategory.class,
-            // Left out until 2026-09-14, and it was the one that had drifted: its row asked a
-            // copy of the question kept in the fragment, and the copy was missing the launcher
-            // shortcuts flag. A page this sweep does not walk is a page the drift can hide in.
             app.morphe.extension.tiktok.settings.preference.categories.ExtensionPreferenceCategory.class,
             app.morphe.extension.tiktok.settings.preference.categories.DebugPreferenceCategory.class,
         };
-        String[] titles = {"Feed filter", "Feed tabs", "Feed screen", "Comments",
-            "Downloads", "Playback", "Screen time", "Inbox", "Share sheet", "Region", "Privacy", "App",
-            "Pause and diagnostics"};
+        String[] titles = {"Feed filter", "Tabs and navigation", "Viewing interface", "Comments",
+            "Downloads and media", "Playback and LIVE", "Screen time and focus", "Inbox", "Sharing",
+            "Region and connectivity", "Privacy and protection", "App and device",
+            "Performance and diagnostics"};
 
         // What each page builds with nothing in the bundle at all. Those rows are unconditional
         // and show whenever something else opens the page, so they are the floor to compare
@@ -482,9 +485,8 @@ public class SettingsPagesTest {
             }
             assertEquals(java.util.Arrays.asList(HOME_LAYOUT), layout);
             for (var row : menuRows(home)) {
-                assertTrue(row.getTitle() + " opens a menu of more menus", row.getKey().startsWith("section_")
-                        || "hub_about".equals(row.getKey()) || row.getKey().startsWith("action_")
-                        || "tiktokxor_suspended".equals(row.getKey()));
+                assertTrue(row.getTitle() + " opens a section or home action", row.getKey().startsWith("section_")
+                        || row.getKey().startsWith("action_"));
             }
             Preference search = screen.findPreference("action_search_settings");
             assertNotNull("the home menu has no search field", search);
@@ -515,10 +517,12 @@ public class SettingsPagesTest {
             TikTokPreferenceFragment home = attachHome(activity);
             ListView list = home.getView().findViewById(android.R.id.list);
             int opened = 0;
+            Map<String, String> owners = new LinkedHashMap<>();
             for (var menu : menuRows(home)) {
                 String key = menu.getKey();
                 if (!key.startsWith("section_")) continue;
                 openMenu(activity, home, key);
+                collectSettingOwners(menu, String.valueOf(menu.getTitle()), owners);
                 int position = positionOf(list, key) + 1;
                 for (int i = 0; i < menu.getPreferenceCount(); i++) {
                     Preference row = menu.getPreference(i);
@@ -529,7 +533,42 @@ public class SettingsPagesTest {
                 collapseMenu(activity, home, key);
                 opened++;
             }
-            assertEquals(15, opened);
+            assertEquals(18, opened);
+            assertFalse("the enabled settings had no owning section", owners.isEmpty());
+        }
+    }
+
+    private static void collectSettingOwners(PreferenceGroup group, String section,
+            Map<String, String> owners) {
+        for (int index = 0; index < group.getPreferenceCount(); index++) {
+            Preference row = group.getPreference(index);
+            if (row instanceof PreferenceGroup) {
+                collectSettingOwners((PreferenceGroup) row, section, owners);
+                continue;
+            }
+            String key = row.getKey();
+            if (key == null || app.morphe.extension.shared.settings.Setting.getSettingFromPath(key) == null) continue;
+            String previous = owners.putIfAbsent(key, section);
+            assertNull("Preference key " + key + " appears in both " + previous + " and " + section,
+                    previous);
+        }
+    }
+
+    @Test public void aLegacyBehaviorRouteOpensThePreferenceInItsNewOwnerPage() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment legacy = TikTokPreferenceFragment.home(
+                    "home:BEHAVIOR#" + Settings.FOLDABLE_SPLIT_VIEW.key);
+            activity.getFragmentManager().beginTransaction()
+                    .replace(android.R.id.content, legacy).commit();
+            activity.getFragmentManager().executePendingTransactions();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertNotNull("the old route did not follow its Preference key to the new owner",
+                    legacy.findPreference("section_interface"));
+            assertNotNull("the old key opened no matching setting", legacy.findPreference(Settings.FOLDABLE_SPLIT_VIEW.key));
+            assertTrue("the target is not visible", positionOf(
+                    legacy.getView().findViewById(android.R.id.list), Settings.FOLDABLE_SPLIT_VIEW.key) >= 0);
         }
     }
 
@@ -605,13 +644,8 @@ public class SettingsPagesTest {
             assertFalse("Playback stayed open under Downloads", menuGroup(home, "section_playback").isExpanded());
             assertTrue(home.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
 
-            // About folds open under its row on the main page, during a search as outside one.
             collapseMenu(activity, home, "section_downloads");
-            openMenu(activity, home, "hub_about");
-            startSearch(home);
-            assertFalse("search did not fold About", menuGroup(home, "hub_about").isExpanded());
-            openMenu(activity, home, "hub_about");
-            assertTrue(home.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+            assertNull("About unexpectedly appeared during search", home.findPreference("hub_about"));
             assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
         }
     }
@@ -1226,12 +1260,12 @@ public class SettingsPagesTest {
             UiCapture.save(home.getView(), "pages/" + theme + "/settings-end.png");
             homeList.setSelection(0);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            TikTokPreferenceFragment about = openMenu(activity, home, "hub_about");
-            assertTrue(menuGroup(about, "hub_about").isExpanded());
-            UiCapture.save(about.getView(), "pages/" + theme + "/hub-about.png");
-            collapseMenu(activity, home, "hub_about");
             for (int i = 0; i < SECTIONS.length; i++) {
-                Preference menu = home.findPreference("section_" + SECTIONS[i].toLowerCase(java.util.Locale.ROOT));
+                String route = "VIEWING_INTERFACE".equals(SECTIONS[i]) ? "section_interface"
+                        : "APP_DEVICE".equals(SECTIONS[i]) ? "section_behavior"
+                        : "COLORS_LANGUAGE".equals(SECTIONS[i]) ? "section_look"
+                        : "section_" + SECTIONS[i].toLowerCase(java.util.Locale.ROOT);
+                Preference menu = home.findPreference(route);
                 assertNotNull("Missing menu: " + SECTIONS[i], menu);
                 assertEquals(TITLES[i], String.valueOf(menu.getTitle()));
                 TikTokPreferenceFragment page = openMenu(activity, home, menu.getKey());

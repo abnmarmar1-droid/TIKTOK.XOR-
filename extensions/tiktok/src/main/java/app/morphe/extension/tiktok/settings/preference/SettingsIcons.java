@@ -77,8 +77,10 @@ final class SettingsIcons {
         switch (icon) {
             case FILTER: return BLOCK;
             case SEARCH: return SEARCH;
+            case SEARCH_DISCOVERY: return EXPLORE;
             case TABS: return TAB_BAR;
             case LAYOUT: return LAYOUT;
+            case VIEWING_INTERFACE: return LAYOUT;
             case COMMENTS: return COMMENTS;
             case DOWNLOADS: return DOWNLOADS;
             case PLAYBACK: return PLAYBACK;
@@ -87,10 +89,13 @@ final class SettingsIcons {
             case SHARE: return NETWORK;
             case REGION: return PLACE;
             case PRIVACY: return PRIVACY;
+            case PROFILE_ACCOUNT: return PERSON;
             case BEHAVIOR: return SETTINGS;
+            case POSTING: return EXPORT;
+            case APP_DEVICE: return PHONE;
             case LAB: return TOOLS;
             case DIAGNOSTICS: return BUG;
-            case BACKUP: return EXPORT;
+            case BACKUP: return STORAGE;
             case NEWS: return NOTIFICATIONS;
             case ABOUT: return ABOUT;
             case REPORT: return LINKS;

@@ -5041,3 +5041,39 @@ Hide the See translation link under captions, on videos and photo posts, and the
 # context: Settings > Comments, a slider from 0 to 100% under Comment sheet opacity, and its text
 Comment sheet blur	ضبابية لوحة التعليقات
 Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	يجعل الفيديو خلف التعليقات ضبابيا، وتزداد الضبابية كلما رفعت القيمة. يظهر بأوضح شكل مع قيمة أقل لخيار «عتامة لوحة التعليقات». إذا كانت تلك القيمة 100، تصبح اللوحة شفافة قليلا ما دامت هذه القيمة أعلى من 0. يتطلب Android 12 أو أحدث.
+Content and browsing	المحتوى والتصفح
+Media and interaction	الوسائط والتفاعل
+Account and privacy	الحساب والخصوصية
+App customization and control	تخصيص التطبيق والتحكم
+System and maintenance	النظام والصيانة
+Search and discovery	البحث والاكتشاف
+Tabs and navigation	التبويبات والتنقل
+Viewing interface	واجهة المشاهدة
+Playback and LIVE	تشغيل الفيديو والبث المباشر
+Downloads and media	التنزيلات والوسائط
+Sharing	المشاركة
+Privacy and protection	الخصوصية والحماية
+Profile and account	الملف الشخصي والحساب
+Region and connectivity	المنطقة والاتصال
+Posting and creation	النشر وإنشاء المحتوى
+Screen time and focus	وقت الشاشة والتركيز
+App and device	التطبيق والجهاز
+Performance and diagnostics	الأداء والتشخيص
+Filter posts, creators, sounds, words and watched videos	تصفية المنشورات والمبدعين والأصوات والكلمات والفيديوهات التي شاهدتها
+Search settings, Discover and search results	إعدادات البحث وDiscover وسلوك النتائج
+Arrange feed and bottom navigation tabs	ترتيب تبويبات الخلاصة وشريط التنقل السفلي
+Video controls, captions, display and gestures	عناصر تحكم الفيديو والتسميات التوضيحية والإيماءات
+Player, speed, quality, auto-advance and LIVE	المشغل والسرعة والجودة والتقدم التلقائي والبث المباشر
+Saved videos, photos, subtitles and offline files	الفيديوهات والصور والترجمات والملفات المحفوظة دون اتصال
+Translation, filters and comment controls	ترجمة التعليقات وتصفيتها والتحكم بها
+Choose which inbox rows and controls appear	اختيار الصفوف وعناصر التحكم التي تظهر في صندوق الوارد
+Share sheet, reposts and sending controls	قائمة المشاركة وإعادة النشر وخيارات الإرسال
+App lock, tracking, access and link safety	قفل التطبيق والتتبع والأذونات وحماية الروابط
+Profile details, lists, history and counters	تفاصيل الملف الشخصي والقوائم والسجل والإحصاءات
+Country, SIM, timezone and network proxy	الدولة وشريحة SIM والمنطقة الزمنية والوكيل الشبكي
+Theme, colors, fonts, emoji and interface size	السمة والألوان والخطوط والإيموجي وحجم الواجهة
+Upload quality, frame rate and post scheduling	جودة الرفع ومعدل الإطارات وجدولة المنشورات
+Daily budgets, reminders and feed limits	الميزانية اليومية والتذكيرات وحدود التصفح
+Device compatibility, system bars and app behavior	توافق الجهاز وأشرطة النظام وسلوك التطبيق
+Pause, performance, hook status and reports	الإيقاف والأداء وحالة الربط والتقارير
+Export, import, reset and undo settings	تصدير الإعدادات واستيرادها وإعادة ضبطها والتراجع عن التغييرات

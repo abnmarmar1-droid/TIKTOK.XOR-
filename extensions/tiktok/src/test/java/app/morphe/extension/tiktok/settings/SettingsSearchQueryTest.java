@@ -107,9 +107,10 @@ public class SettingsSearchQueryTest {
             if (section.get(result) != null) sections.add(section.get(result).toString());
         }
         assertEquals("a settings page disappeared from the searchable catalogue",
-                java.util.Set.of("FEED_FILTER", "FEED_NAVIGATION", "INTERFACE", "PLAYBACK",
-                        "SCREEN_TIME", "COMMENTS", "DOWNLOADS", "SHARE", "INBOX", "PRIVACY",
-                        "REGION", "BEHAVIOR", "LOOK", "DIAGNOSTICS", "BACKUP"), sections);
+                java.util.Set.of("FEED_FILTER", "SEARCH_DISCOVERY", "FEED_NAVIGATION", "VIEWING_INTERFACE",
+                        "PLAYBACK", "DOWNLOADS", "COMMENTS", "INBOX", "SHARE", "PRIVACY",
+                        "PROFILE_ACCOUNT", "REGION", "COLORS_LANGUAGE", "POSTING", "SCREEN_TIME",
+                        "APP_DEVICE", "DIAGNOSTICS", "BACKUP"), sections);
     }
 
     @Test public void filteredSettingsExposeAndAnnounceTheirResultCount() throws Exception {
@@ -156,7 +157,7 @@ public class SettingsSearchQueryTest {
         assertTrue("\"people you may know\" found " + titles, titles.contains("Hide inserted cards"));
     }
 
-    @Test public void theInstalledFeatureGateLabCanBeFoundAndOpened() throws Exception {
+    @Test public void featureGateLabIsNotIndexedEvenWhenTheOldFlagIsSet() throws Exception {
         TikTokPreferenceFragment search = attachSearch();
         Method build = TikTokPreferenceFragment.class
                 .getDeclaredMethod("buildSearchIndex", Context.class, boolean.class);
@@ -166,23 +167,10 @@ public class SettingsSearchQueryTest {
         index.set(search, build.invoke(search, search.getActivity(), true));
 
         java.util.List<String> titles = search(search, "override gates");
-        assertTrue("the installed Lab was absent from settings search: " + titles,
+        assertFalse("Feature Gate Lab returned to settings search: " + titles,
                 titles.contains("Feature Gate Lab"));
-        Preference result = null;
-        for (int position = 0; position < search.getPreferenceScreen().getPreferenceCount(); position++) {
-            Preference candidate = search.getPreferenceScreen().getPreference(position);
-            if (candidate.getTitle() != null
-                    && "Feature Gate Lab".contentEquals(candidate.getTitle())) {
-                result = candidate;
-                break;
-            }
-        }
-        assertNotNull(result);
-        assertTrue(result.getOnPreferenceClickListener().onPreferenceClick(result));
-        search.getActivity().getFragmentManager().executePendingTransactions();
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(search.getActivity().getFragmentManager().findFragmentById(android.R.id.content)
-                instanceof FeatureGateLabFragment);
+        assertFalse("Feature Gate Lab returned under its own name", search(search, "feature gate lab")
+                .contains("Feature Gate Lab"));
     }
 
     /** The rows the search page is showing for a query, by title. */
@@ -287,72 +275,39 @@ public class SettingsSearchQueryTest {
                 search(search, "debug").contains("Diagnose protokollieren"));
     }
 
-    @Test public void theAboutRowIsFoundByItsNameAndByWhatItSays() throws Exception {
-        // The row sits on the master menu, which the index never walked, and had no key besides,
-        // so "tiktokxor" and "version" both answered "No matching settings" on a phone whose
-        // About row showed the version. The summary is what carries it, so the summary is the
-        // half that has to match.
+    @Test public void removedAboutAndBuildDetailsAreNotIndexed() throws Exception {
         TikTokPreferenceFragment search = attachSearch();
-
-        assertTrue("the About row is not indexed by its name",
-                search(search, "tiktokxor").contains("TikTok XOR"));
-        assertTrue("the About row's summary is not searched",
-                search(search, "github").contains("TikTok XOR"));
+        assertFalse(search(search, "build details").contains("Build details"));
+        assertFalse(search(search, "about tiktok xor").contains("About TikTok XOR"));
     }
 
-    /**
-     * Build details sat on About TikTok XOR outside every walked category, so "build" found nothing
-     * and the empty state blamed unticked patches. The hand-indexed rows also all said they were
-     * in "Settings", which is no page a reader can find.
-     */
-    @Test public void handIndexedRowsAreFoundAndNameTheirPage() throws Exception {
+    @Test public void diagnosticRowsNameTheirNewCategory() throws Exception {
         TikTokPreferenceFragment search = attachSearch();
-        assertTrue("Build details is not indexed", search(search, "build details").contains("Build details"));
-        assertEquals("About TikTok XOR", category(search, "Build details"));
-        assertEquals("About TikTok XOR", category(search, "TikTok XOR"));
-        // Pause sits on Pause and diagnostics, so its line names that page.
-        assertEquals("Pause and diagnostics", category(search, "Pause TikTok XOR"));
+        assertEquals("Performance and diagnostics", category(search, "Pause TikTok XOR"));
     }
 
-    /**
-     * A hand-indexed About row has no section to open, so opening it fell through to the master
-     * menu. It lands on About TikTok XOR with the row as the target.
-     */
-    @Test public void openingFoundBuildDetailsExpandsAboutOnTheSameMainList() throws Exception {
+    @Test public void legacyBehaviorMarkerOpensTheOwnerOfItsPreferenceKey() throws Exception {
         TikTokPreferenceFragment search = attachSearch();
-        search(search, "build details");
-        Preference result = null;
-        PreferenceScreen screen = search.getPreferenceScreen();
-        for (int position = 0; position < screen.getPreferenceCount(); position++) {
-            Preference candidate = screen.getPreference(position);
-            if (candidate.getTitle() != null && "Build details".contentEquals(candidate.getTitle())) {
-                result = candidate;
-                break;
-            }
-        }
-        assertNotNull(result);
-        assertTrue(result.getOnPreferenceClickListener().onPreferenceClick(result));
-        search.getActivity().getFragmentManager().executePendingTransactions();
+        Activity activity = search.getActivity();
+        TikTokPreferenceFragment legacy = TikTokPreferenceFragment.home(
+                "home:BEHAVIOR#" + Settings.HIDE_SETTINGS_ROW.key);
+        activity.getFragmentManager().beginTransaction().replace(android.R.id.content, legacy).commit();
+        activity.getFragmentManager().executePendingTransactions();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        android.app.Fragment opened = search.getActivity().getFragmentManager()
-                .findFragmentById(android.R.id.content);
-        assertTrue(opened instanceof TikTokPreferenceFragment);
-        assertSame(search, opened);
-        assertTrue(((SettingsMenuPreference) search.findPreference("hub_about")).isExpanded());
-        assertTrue(search.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
-        assertEquals(0, search.getFragmentManager().getBackStackEntryCount());
-        assertVisible(search, "action_build_details");
+        assertTrue("the legacy route did not open App and device",
+                legacy.findPreference("section_behavior") instanceof SettingsMenuPreference);
+        assertNotNull("the legacy Preference key opened no setting", legacy.findPreference(Settings.HIDE_SETTINGS_ROW.key));
+        assertVisible(legacy, Settings.HIDE_SETTINGS_ROW.key);
     }
 
-    /** What's new leaves About TikTok XOR once its notes are read, and its result goes with it. */
+    /** What's new remains outside the settings search even while release notes are unread. */
     @Test public void whatsNewIsNotFoundWhenThereIsNothingNew() throws Exception {
         // Unpatched, the release version is empty, so nothing is pending.
         TikTokPreferenceFragment search = attachSearch();
         assertFalse(search(search, "release notes").contains("What's new"));
     }
 
-    /** While its notes are unread, What's new is found under About TikTok XOR and opens there. */
-    @Test public void whatsNewIsFoundWhileItsNotesAreUnread() throws Exception {
+    @Test public void whatsNewIsNotIndexedWhileItsNotesAreUnread() throws Exception {
         // A release with its own bundled notes. With nothing dismissed yet, only the installed
         // release's section counts as unread, so a version with no section would find nothing.
         // Only the newest releases are bundled, so take the newest rather than a fixed one.
@@ -362,30 +317,8 @@ public class SettingsSearchQueryTest {
         TikTokPreferenceFragment.setReleaseVersionForTests(newest.group(1));
         try {
             TikTokPreferenceFragment search = attachSearch();
-            assertTrue("What's new is not indexed while pending",
+            assertFalse("What's new returned to settings search while pending",
                     search(search, "release notes").contains("What's new"));
-            assertEquals("About TikTok XOR", category(search, "What's new"));
-
-            Preference result = null;
-            PreferenceScreen screen = search.getPreferenceScreen();
-            for (int position = 0; position < screen.getPreferenceCount(); position++) {
-                Preference candidate = screen.getPreference(position);
-                if (candidate.getTitle() != null && "What's new".contentEquals(candidate.getTitle())) {
-                    result = candidate;
-                    break;
-                }
-            }
-            assertNotNull(result);
-            assertTrue(result.getOnPreferenceClickListener().onPreferenceClick(result));
-            search.getActivity().getFragmentManager().executePendingTransactions();
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            android.app.Fragment opened = search.getActivity().getFragmentManager()
-                    .findFragmentById(android.R.id.content);
-            assertTrue(opened instanceof TikTokPreferenceFragment);
-            assertSame(search, opened);
-            assertTrue(((SettingsMenuPreference) search.findPreference("hub_about")).isExpanded());
-            assertEquals(0, search.getFragmentManager().getBackStackEntryCount());
-            assertVisible(search, "action_release_notes");
         } finally {
             TikTokPreferenceFragment.setReleaseVersionForTests(null);
         }
