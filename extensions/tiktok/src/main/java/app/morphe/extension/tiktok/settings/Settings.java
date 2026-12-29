@@ -1923,7 +1923,7 @@ public class Settings extends BaseSettings {
      * player starts, so it takes a restart.
      */
     public static final BooleanSetting SEE_THROUGH_VIDEO_IN_WINDOW = new BooleanSetting(
-            "see_through_video_in_window", FALSE, true, Setting.parent(SEE_THROUGH_BOTTOM_BAR));
+            "see_through_video_in_window", TRUE, true, Setting.parent(SEE_THROUGH_BOTTOM_BAR));
     /**
      * With See-through bottom bar, lets a page that stops at the bar's top (Home's Community grid,
      * another tab's list) run on under the bar, its last row padded clear of the tabs (#436).

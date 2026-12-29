@@ -69,6 +69,7 @@ public final class SimpleSettings {
             Settings.FIT_BELOW_TOP_TABS.key,
             Settings.KEEP_CAMERA_BRIGHTNESS.key,
             Settings.SEE_THROUGH_BOTTOM_BAR.key,
+            Settings.SEE_THROUGH_VIDEO_IN_WINDOW.key,
             Settings.LIQUID_GLASS_BOTTOM_BAR.key,
             Settings.GLASS_TAB_LENS.key,
             Settings.GLASS_SHEETS.key,
