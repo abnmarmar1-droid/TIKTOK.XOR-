@@ -141,7 +141,7 @@ public final class ButtonMover {
     }
 
     /** RecyclerView or ListView, matched by name because the extension can't link the library. */
-    private static boolean isList(View view) {
+    static boolean isList(View view) {
         if (view instanceof android.widget.AbsListView) return true;
         for (Class<?> c = view.getClass(); c != null && c != ViewGroup.class; c = c.getSuperclass()) {
             if (c.getName().endsWith("RecyclerView")) return true;

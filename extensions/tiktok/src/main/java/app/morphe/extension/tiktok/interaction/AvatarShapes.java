@@ -121,7 +121,7 @@ public final class AvatarShapes {
         if (Build.VERSION.SDK_INT < 23 || view instanceof android.view.ViewGroup) return;
         Drawable current = view.getForeground();
         Mask mask = current instanceof Mask ? (Mask) current : null;
-        if (mask == null && (shape == 0 || !isAvatar(view))) return;
+        if (mask == null && (shape == 0 || !(isAvatar(view) || isRoundInList(view)))) return;
         if (shape == 0) {
             view.setForeground(mask.previous);
             view.setLayerType(View.LAYER_TYPE_NONE, null);
@@ -135,6 +135,55 @@ public final class AvatarShapes {
         }
         // Looked at again on every pass: list rows are reused and ring colors change.
         if (mask.readRing(view)) view.invalidate();
+    }
+
+    /** When each unnamed list picture was last looked at. */
+    private static final java.util.WeakHashMap<View, Long> looked = new java.util.WeakHashMap<>();
+
+    /**
+     * Live accounts in the inbox use views that don't say they are avatars. Takes a big enough
+     * picture in a list that draws as a circle or a ring.
+     */
+    private static boolean isRoundInList(View view) {
+        float dp = view.getResources().getDisplayMetrics().density;
+        int width = view.getWidth();
+        if (!(view instanceof ImageView) || width < 40 * dp || width > 120 * dp
+                || Math.abs(width - view.getHeight()) > 2) return false;
+        boolean inList = false;
+        for (android.view.ViewParent p = view.getParent(); p instanceof View && !inList; p = p.getParent()) {
+            inList = ButtonMover.isList((View) p);
+        }
+        if (!inList) return false;
+        Long last = looked.get(view);
+        long now = android.os.SystemClock.uptimeMillis();
+        if (last != null && now - last < 1000) return false;
+        looked.put(view, now);
+        try {
+            int size = 48;
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            canvas.scale(size / (float) width, size / (float) width);
+            view.draw(canvas);
+            boolean cornersEmpty = Color.alpha(bitmap.getPixel(3, 3)) < 16
+                    && Color.alpha(bitmap.getPixel(size - 4, 3)) < 16
+                    && Color.alpha(bitmap.getPixel(3, size - 4)) < 16
+                    && Color.alpha(bitmap.getPixel(size - 4, size - 4)) < 16;
+            // A circle or a ring reaches the middle of every side; a small icon does not.
+            boolean sidesPainted = true;
+            int[][] from = {{size - 1, size / 2, -1, 0}, {size / 2, size - 1, 0, -1},
+                    {0, size / 2, 1, 0}, {size / 2, 0, 0, 1}};
+            for (int[] side : from) {
+                boolean hit = false;
+                for (int step = 0; step < size / 8 && !hit; step++) {
+                    hit = Color.alpha(bitmap.getPixel(side[0] + side[2] * step, side[1] + side[3] * step)) >= 24;
+                }
+                sidesPainted &= hit;
+            }
+            bitmap.recycle();
+            return cornersEmpty && sidesPainted;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** A square picture that says it is an avatar by its class or id, or fills an avatar box. */
@@ -240,8 +289,8 @@ public final class AvatarShapes {
                 int mid = size / 2;
                 boolean hollow = true;
                 for (int d = -16; d <= 16; d += 8) {
-                    hollow &= Color.alpha(bitmap.getPixel(mid + d, mid)) < 40
-                            && Color.alpha(bitmap.getPixel(mid, mid + d)) < 40;
+                    hollow &= Color.alpha(bitmap.getPixel(mid + d, mid)) < 16
+                            && Color.alpha(bitmap.getPixel(mid, mid + d)) < 16;
                 }
                 if (hollow) {
                     int[][] from = {{size - 1, mid, -1, 0}, {mid, size - 1, 0, -1}, {0, mid, 1, 0}, {mid, 0, 0, 1}};
@@ -251,7 +300,7 @@ public final class AvatarShapes {
                         for (int step = 0; step < size / 4; step++) {
                             int pixel = bitmap.getPixel(from[side][0] + from[side][2] * step,
                                     from[side][1] + from[side][3] * step);
-                            if (Color.alpha(pixel) < 128) continue;
+                            if (Color.alpha(pixel) < 24) continue;
                             if (colors[side] == 0) colors[side] = pixel;
                             painted++;
                         }
