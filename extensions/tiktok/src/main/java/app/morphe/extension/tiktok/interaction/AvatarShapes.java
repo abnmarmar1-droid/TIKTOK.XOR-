@@ -259,6 +259,9 @@ public final class AvatarShapes {
         return path;
     }
 
+    /** Reused for every ring reading; only the UI thread touches it. */
+    private static final Bitmap scratch = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+
     private static final class Mask extends Drawable {
         final int shape;
         final Drawable previous;
@@ -273,16 +276,21 @@ public final class AvatarShapes {
         private boolean looking;
         /** Colors at right, bottom, left and top when the view is a story ring, else null. */
         private int[] ring;
+        private long readAt;
         private float thickness;
 
         /** A story ring is empty in the middle and painted near its edge. True if that changed. */
         boolean readRing(View view) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - readAt < 1500) return false;
+            readAt = now;
             int[] found = null;
             float width = 0;
             looking = true;
             try {
                 int size = 96;
-                Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                Bitmap bitmap = scratch;
+                bitmap.eraseColor(0);
                 Canvas canvas = new Canvas(bitmap);
                 canvas.scale(size / (float) view.getWidth(), size / (float) view.getHeight());
                 view.draw(canvas);
@@ -310,7 +318,6 @@ public final class AvatarShapes {
                         width = painted / 4f / size;
                     }
                 }
-                bitmap.recycle();
             } catch (Throwable ignored) {
                 // Some pictures can't be drawn off screen; they are not rings.
             } finally {
