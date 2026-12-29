@@ -221,8 +221,8 @@ public final class ButtonMover {
         /** View to {applied x, applied y, translation x we set, translation y we set}. */
         private final WeakHashMap<View, float[]> moved = new WeakHashMap<>();
         // ✎ move mode, ✓ save, ↺ original, ↶ undo, ✕ cancel
-        private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘"};
-        private final float[][] spots = new float[7][2];
+        private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘", "♻"};
+        private final float[][] spots = new float[8][2];
         private float bubbleX, bubbleY, downX, downY, startX, startY;
         private float[] startOffset;
         private boolean open, onBubble, dragged, scheduled;
@@ -344,7 +344,14 @@ public final class ButtonMover {
 
         /** An icon inside a button moves the whole button. */
         private View buttonOf(View view) {
+            // Something moved before is picked as itself: its parent is still where it was.
+            View at = view;
+            for (int i = 0; i < 4 && at != null; i++) {
+                if (moved.containsKey(at)) return at;
+                at = at.getParent() instanceof View ? (View) at.getParent() : null;
+            }
             View button = clickableOf(view);
+            if (!bounds(button).contains(bounds(view).centerX(), bounds(view).centerY())) button = view;
             // Take the small box around it too, so an icon and its count stay together.
             for (int i = 0; i < 2 && button.getParent() instanceof ViewGroup; i++) {
                 ViewGroup box = (ViewGroup) button.getParent();
@@ -494,14 +501,17 @@ public final class ButtonMover {
                 if (editing && selected != null) {
                     float[] old = draft.get(selectedKey);
                     undo.add(new String[]{selectedKey, old == null ? null : text(old)});
+                    DeletedButtons.remember(selected, selectedKey);
                     float[] gone = {old == null ? 0 : old[0], old == null ? 0 : old[1], 1};
                     draft.put(selectedKey, gone);
                     place(selected, gone);
                     selected = null;
-                    said = "تم الحذف، اضغط ✓ للحفظ أو ↺ للإرجاع";
+                    said = "تم الحذف، اضغط ✓ للحفظ أو ♻ للإرجاع";
                 } else {
                     said = "فعّل ✎ وحدد عنصرا أولا";
                 }
+            } else if (index == 7) {
+                showDeleted();
             } else if (index == 6) {
                 prefs.edit().putBoolean(HIDDEN, true).apply();
                 editing = false;
@@ -517,6 +527,23 @@ public final class ButtonMover {
             if (said != null) Toast.makeText(activity, said, Toast.LENGTH_SHORT).show();
             schedule();
             invalidate();
+        }
+
+        /** Lists what was deleted; the one tapped comes back where it was. */
+        private void showDeleted() {
+            List<String> gone = new ArrayList<>();
+            for (Map.Entry<String, float[]> entry : draft.entrySet()) {
+                if (entry.getValue()[2] == 1) gone.add(entry.getKey());
+            }
+            DeletedButtons.show(activity, gone, key -> {
+                float[] old = draft.get(key);
+                if (old == null) return;
+                undo.add(new String[]{key, text(old)});
+                if (old[0] == 0 && old[1] == 0) draft.remove(key);
+                else draft.put(key, new float[]{old[0], old[1], 0});
+                schedule();
+                Toast.makeText(activity, "رجع الزر، اضغط ✓ للحفظ", Toast.LENGTH_SHORT).show();
+            });
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -541,9 +568,9 @@ public final class ButtonMover {
                 // A half circle that opens toward the middle of the screen.
                 double facing = Math.atan2(getHeight() / 2f - bubbleY, getWidth() / 2f - bubbleX);
                 for (int i = 0; i < spots.length; i++) {
-                    double angle = facing + (i - 3) * Math.PI / 6;
-                    spots[i][0] = Math.max(22 * dp, Math.min(getWidth() - 22 * dp, bubbleX + (float) Math.cos(angle) * 96 * dp));
-                    spots[i][1] = Math.max(22 * dp, Math.min(getHeight() - 22 * dp, bubbleY + (float) Math.sin(angle) * 96 * dp));
+                    double angle = facing + (i - 3.5) * Math.PI / 7;
+                    spots[i][0] = Math.max(22 * dp, Math.min(getWidth() - 22 * dp, bubbleX + (float) Math.cos(angle) * 104 * dp));
+                    spots[i][1] = Math.max(22 * dp, Math.min(getHeight() - 22 * dp, bubbleY + (float) Math.sin(angle) * 104 * dp));
                     circle(canvas, spots[i][0], spots[i][1], 22 * dp,
                             i == 0 && editing ? 0xFFFE2C55 : 0xE6222222, icons[i]);
                 }
@@ -579,7 +606,7 @@ public final class ButtonMover {
         private static final String[] STEPS = {
                 "١. اضغط الزر العائم ✥ ثم ✎ من الدائرة",
                 "٢. اسحب الزر الذي تريد إلى مكانه",
-                "٣. ✓ حفظ  ↺ الأصلي  ↶ تراجع  ✕ إلغاء  🗑 حذف",
+                "٣. ✓ حفظ  ↺ الأصلي  ↶ تراجع ♻ المحذوفة  ✕ إلغاء  🗑 حذف",
                 "للتنقل بين الصفحات أوقف وضع التحريك"};
 
         Guide(Context context, Dialog dialog) {
