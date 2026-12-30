@@ -82,7 +82,7 @@ public final class ButtonMover {
     }
 
     /** Redraws the screen after a choice made in settings. */
-    static void refresh(Activity activity) {
+    public static void refresh(Activity activity) {
         install(activity);
         attach(activity);
     }
@@ -95,7 +95,8 @@ public final class ButtonMover {
         try {
             Layer layer = layers.get(activity);
             // Costs nothing for someone who never used the feature.
-            if (layer == null && !enabled() && draft.isEmpty() && !AvatarShapes.active()) return;
+            if (layer == null && !enabled() && draft.isEmpty() && !AvatarShapes.active()
+                    && !Settings.AUTO_FADE_BUTTONS.get() && !NightFilter.on(activity)) return;
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             if (layer == null) {
                 layer = new Layer(activity, decor);
@@ -105,7 +106,9 @@ public final class ButtonMover {
                 decor.addView(layer, new ViewGroup.LayoutParams(-1, -1));
             }
             layer.bringToFront();
+            layer.touched();
             layer.schedule();
+            layer.invalidate();
         } catch (Throwable ignored) {
         }
     }
@@ -116,17 +119,27 @@ public final class ButtonMover {
         if (prefs == null) return;
         for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
             if (!(entry.getValue() instanceof String)) continue;
-            String[] parts = ((String) entry.getValue()).split(",");
             try {
-                draft.put(entry.getKey(), new float[]{Float.parseFloat(parts[0]), Float.parseFloat(parts[1]),
-                        parts.length > 2 ? Float.parseFloat(parts[2]) : 0});
+                draft.put(entry.getKey(), parse((String) entry.getValue()));
             } catch (RuntimeException ignored) {
             }
         }
     }
 
+    /** dx, dy, hidden, size and opacity; older saves stop after the third. */
+    private static float[] parse(String value) {
+        String[] parts = value.split(",");
+        float[] parsed = {0, 0, 0, 1, 1};
+        for (int i = 0; i < parts.length && i < parsed.length; i++) parsed[i] = Float.parseFloat(parts[i]);
+        return parsed;
+    }
+
+    private static boolean unchanged(float[] v) {
+        return v[0] == 0 && v[1] == 0 && v[2] == 0 && v[3] == 1 && v[4] == 1;
+    }
+
     private static String text(float[] value) {
-        return value[0] + "," + value[1] + "," + value[2];
+        return value[0] + "," + value[1] + "," + value[2] + "," + value[3] + "," + value[4];
     }
 
     private static void save() {
@@ -244,7 +257,8 @@ public final class ButtonMover {
                         wanted.add(end < 0 ? own : own.substring(0, end));
                     }
                     // Nothing saved for this screen: don't walk its whole view tree.
-                    if (!wanted.isEmpty() || !moved.isEmpty() || AvatarShapes.active()) walk(decor);
+                    if (!wanted.isEmpty() || !moved.isEmpty() || AvatarShapes.active()
+                            || Settings.AUTO_FADE_BUTTONS.get()) walk(decor);
                 } catch (Throwable ignored) {
                 }
                 invalidate();
@@ -268,7 +282,8 @@ public final class ButtonMover {
 
         /** At most one pass over the screen every 200 ms. */
         void schedule() {
-            if (scheduled || (draft.isEmpty() && moved.isEmpty() && !AvatarShapes.active())) return;
+            if (scheduled || (draft.isEmpty() && moved.isEmpty() && !AvatarShapes.active()
+                    && !Settings.AUTO_FADE_BUTTONS.get() && faded.isEmpty())) return;
             scheduled = true;
             postDelayed(apply, Math.max(0, 200 - (SystemClock.uptimeMillis() - lastApply)));
         }
@@ -276,6 +291,7 @@ public final class ButtonMover {
         private void walk(View view) {
             if (view == this) return;
             AvatarShapes.apply(view);
+            fade(view);
             float[] offset = wanted.isEmpty() || !wanted.contains(ownName(view))
                     ? null : draft.get(key(activity, view));
             if (offset != null && inListRow(view)) offset = null;
@@ -299,17 +315,30 @@ public final class ButtonMover {
             view.setTranslationY(y + dy);
             if (offset == null) {
                 if (state != null && state[4] == 1) view.setVisibility(VISIBLE);
+                if (state != null && state[5] == 1) {
+                    view.setScaleX(1);
+                    view.setScaleY(1);
+                }
+                if (state != null && state[6] == 1) view.setAlpha(1);
                 view.setTranslationZ(0);
                 moved.remove(view);
                 return;
             }
+            float scale = offset[3], alpha = offset[4];
+            boolean sized = state != null && state[5] == 1, faint = state != null && state[6] == 1;
+            // Only touch size and opacity where the user changed them: TikTok animates both.
+            if (scale != 1 || sized) {
+                view.setScaleX(scale);
+                view.setScaleY(scale);
+            }
+            if (alpha != 1 || faint) view.setAlpha(alpha);
             boolean hide = offset[2] == 1;
             boolean wasHidden = state != null && state[4] == 1;
             if (hide) view.setVisibility(INVISIBLE);
             else if (wasHidden) view.setVisibility(VISIBLE);
             // Draw above the siblings it may now overlap.
             view.setTranslationZ(1);
-            moved.put(view, new float[]{dx, dy, x + dx, y + dy, offset[2]});
+            moved.put(view, new float[]{dx, dy, x + dx, y + dy, offset[2], scale != 1 ? 1 : 0, alpha != 1 ? 1 : 0});
             for (ViewParent p = view.getParent(); p instanceof ViewGroup && p != decor; p = p.getParent()) {
                 // Unclipping a list lets its rows draw over the header.
                 if (isList((View) p)) break;
@@ -383,6 +412,7 @@ public final class ButtonMover {
                 return true;
             }
             if (action == MotionEvent.ACTION_DOWN) {
+                touched();
                 downX = x;
                 downY = y;
                 dragged = false;
@@ -403,6 +433,14 @@ public final class ButtonMover {
                         startY = bubbleY;
                         return true;
                     }
+                    if (editing && selected != null) {
+                        for (int i = 0; i < 3; i++) {
+                            if (Math.hypot(x - barX(i), y - barY()) < 26 * dp) {
+                                resize(i);
+                                return true;
+                            }
+                        }
+                    }
                     if (editing) {
                         open = false;
                         View hit = find(decor, (int) x, (int) y);
@@ -414,7 +452,7 @@ public final class ButtonMover {
                         if (selected != null) {
                             selectedKey = key(activity, selected);
                             float[] old = draft.get(selectedKey);
-                            startOffset = old == null ? new float[]{0, 0, 0} : old.clone();
+                            startOffset = old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
                             undo.add(new String[]{selectedKey, old == null ? null : text(old)});
                         }
                         invalidate();
@@ -440,7 +478,9 @@ public final class ButtonMover {
                     bubbleY = Math.max(60 * dp, Math.min(getHeight() - 26 * dp, startY + y - downY));
                     open = false;
                 } else if (startOffset != null && selected != null) {
-                    float[] offset = {startOffset[0] + x - downX, startOffset[1] + y - downY, startOffset[2]};
+                    float[] offset = startOffset.clone();
+                    offset[0] += x - downX;
+                    offset[1] += y - downY;
                     draft.put(selectedKey, offset);
                     place(selected, offset);
                 }
@@ -455,6 +495,60 @@ public final class ButtonMover {
             }
             invalidate();
             return true;
+        }
+
+        private float barX(int i) {
+            return getWidth() / 2f + (i - 1) * 60 * dp;
+        }
+
+        private float barY() {
+            return getHeight() - 150 * dp;
+        }
+
+        /** 0 smaller, 1 bigger, 2 steps through full, faded and faint. */
+        private void resize(int which) {
+            float[] old = draft.get(selectedKey);
+            undo.add(new String[]{selectedKey, old == null ? null : text(old)});
+            float[] next = old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
+            if (which == 2) next[4] = next[4] > 0.8f ? 0.65f : next[4] > 0.5f ? 0.35f : 1;
+            else next[3] = Math.max(0.5f, Math.min(2f, Math.round((next[3] + (which == 0 ? -0.1f : 0.1f)) * 10) / 10f));
+            draft.put(selectedKey, next);
+            startOffset = null;
+            place(selected, next);
+            invalidate();
+        }
+
+        /** When the screen was last touched, for fading the buttons. */
+        private long lastTouch = SystemClock.uptimeMillis();
+        private final WeakHashMap<View, Float> faded = new WeakHashMap<>();
+        private final Runnable idle = () -> {
+            lastApply = 0;
+            schedule();
+        };
+
+        private void touched() {
+            lastTouch = SystemClock.uptimeMillis();
+            removeCallbacks(idle);
+            if (!Settings.AUTO_FADE_BUTTONS.get() && faded.isEmpty()) return;
+            for (Map.Entry<View, Float> entry : faded.entrySet()) entry.getKey().setAlpha(entry.getValue());
+            faded.clear();
+            postDelayed(idle, 3000);
+        }
+
+        /** The layer TikTok draws a video's buttons and caption in. */
+        private void fade(View view) {
+            if (!"widget_container".equals(name(view))) return;
+            boolean away = Settings.AUTO_FADE_BUTTONS.get() && !editing
+                    && SystemClock.uptimeMillis() - lastTouch >= 3000;
+            Float before = faded.get(view);
+            if (away && before == null) {
+                faded.put(view, view.getAlpha());
+                view.animate().alpha(0.12f).setDuration(400).start();
+            } else if (!away && before != null) {
+                view.animate().cancel();
+                view.setAlpha(before);
+                faded.remove(view);
+            }
         }
 
         private void forward(MotionEvent event) {
@@ -490,9 +584,7 @@ public final class ButtonMover {
                     if (last[1] == null) {
                         draft.remove(last[0]);
                     } else {
-                        String[] parts = last[1].split(",");
-                        draft.put(last[0], new float[]{Float.parseFloat(parts[0]), Float.parseFloat(parts[1]),
-                                Float.parseFloat(parts[2])});
+                        draft.put(last[0], parse(last[1]));
                     }
                     selected = null;
                     said = "تم التراجع";
@@ -502,7 +594,8 @@ public final class ButtonMover {
                     float[] old = draft.get(selectedKey);
                     undo.add(new String[]{selectedKey, old == null ? null : text(old)});
                     DeletedButtons.remember(selected, selectedKey);
-                    float[] gone = {old == null ? 0 : old[0], old == null ? 0 : old[1], 1};
+                    float[] gone = old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
+                    gone[2] = 1;
                     draft.put(selectedKey, gone);
                     place(selected, gone);
                     selected = null;
@@ -539,14 +632,18 @@ public final class ButtonMover {
                 float[] old = draft.get(key);
                 if (old == null) return;
                 undo.add(new String[]{key, text(old)});
-                if (old[0] == 0 && old[1] == 0) draft.remove(key);
-                else draft.put(key, new float[]{old[0], old[1], 0});
+                float[] back = old.clone();
+                back[2] = 0;
+                if (unchanged(back)) draft.remove(key);
+                else draft.put(key, back);
                 schedule();
                 Toast.makeText(activity, "رجع الزر، اضغط ✓ للحفظ", Toast.LENGTH_SHORT).show();
             });
         }
 
         @Override protected void onDraw(Canvas canvas) {
+            // Under the controls, and whether or not buttons can be moved.
+            if (NightFilter.draw(activity, canvas)) postInvalidateDelayed(60_000);
             if (!enabled() || prefs.getBoolean(HIDDEN, false)) return;
             if (bubbleX < 0) {
                 bubbleX = 36 * dp;
@@ -563,6 +660,11 @@ public final class ButtonMover {
                 paint.setPathEffect(new DashPathEffect(new float[]{6 * dp, 4 * dp}, 0));
                 canvas.drawRoundRect(box, 8 * dp, 8 * dp, paint);
                 paint.setPathEffect(null);
+            }
+            if (editing && selected != null) {
+                circle(canvas, barX(0), barY(), 24 * dp, 0xE6222222, "−");
+                circle(canvas, barX(1), barY(), 24 * dp, 0xE6222222, "+");
+                circle(canvas, barX(2), barY(), 24 * dp, 0xE6222222, "◐");
             }
             if (open) {
                 // A half circle that opens toward the middle of the screen.

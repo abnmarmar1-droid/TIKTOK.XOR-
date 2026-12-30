@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.morphe.extension.tiktok.interaction.ButtonMover;
+import app.morphe.extension.tiktok.interaction.NightFilter;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -85,6 +86,24 @@ final class AppearancePage {
             return true;
         });
         group.addPreference(mover);
+        TogglePreference fade = new TogglePreference(context, "إخفاء الأزرار تلقائيا",
+                "تبهت أزرار الفيديو بعد 3 ثواني وترجع أول ما تلمس الشاشة.",
+                Settings.AUTO_FADE_BUTTONS);
+        fade.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.AUTO_FADE_BUTTONS.save(Boolean.TRUE.equals(value));
+            ButtonMover.refresh(fragment.getActivity());
+            return true;
+        });
+        group.addPreference(fade);
+        Preference night = new Preference(context);
+        night.setKey("night_filter");
+        night.setPersistent(false);
+        night.setTitle("فلتر الليل");
+        night.setOnPreferenceClickListener(preference -> {
+            NightFilter.show(fragment.getActivity());
+            return true;
+        });
+        group.addPreference(night);
         Preference shapes = new Preference(context);
         shapes.setKey("avatar_shape");
         shapes.setTitle("أشكال صور الحسابات");

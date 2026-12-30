@@ -134,6 +134,8 @@ public final class SimpleSettings {
             Settings.ANIMATED_TEXT_COMMENTS.key,
             Settings.GLASS_EFFECTS.key,
             Settings.MOVE_BUTTONS.key,
+            Settings.AUTO_FADE_BUTTONS.key,
+            "night_filter",
             "avatar_shape",
             Settings.FEED_TEXT_COLOR.key,
             Settings.STORY_RING_COLOR.key,
