@@ -48,6 +48,7 @@ public final class ButtonMover {
         try {
             if (application != null || context == null) return;
             application = (Application) context.getApplicationContext();
+            LagWatch.start();
             prefs = application.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             AvatarShapes.load(application);
             load();
