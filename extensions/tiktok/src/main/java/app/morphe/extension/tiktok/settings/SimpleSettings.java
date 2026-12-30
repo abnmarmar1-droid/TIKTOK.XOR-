@@ -23,6 +23,7 @@ public final class SimpleSettings {
             Settings.GHOST_LIVE_DOUBLE_TAP.key,
             Settings.GHOST_MODE_EXCLUSIONS.key,
             Settings.GHOST_MODE.key,
+            Settings.HIDE_READ_RECEIPTS.key,
             // الصفحة الرئيسية والفلاتر
             Settings.ALWAYS_SHOW_PUBLISH_DATE.key,
             Settings.PUBLISH_DATE_TIME_ZONE.key,

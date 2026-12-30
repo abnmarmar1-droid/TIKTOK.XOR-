@@ -52,6 +52,9 @@ final class QualityChoice {
     private QualityChoice() {}
 
     /** One line of the choice: a rendition, or {@link VideoDownloads#AUTOMATIC}. */
+    /** The pick that saves the sound alone instead of a rendition of the video. */
+    private static final Object SOUND_ONLY = new Object();
+
     static final class Option {
         final Object pick;
         final String label;
@@ -83,6 +86,7 @@ final class QualityChoice {
             return true;
         }
         List<Option> options = options(Reflect.property(aweme, "getVideo", "video"), context);
+        if (AudioDownloads.hasSound(aweme)) options.add(new Option(SOUND_ONLY, "صوت فقط (MP3)"));
         if (options.size() < 2) return false;
         Activity activity = Utils.getVisibleActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
@@ -164,7 +168,7 @@ final class QualityChoice {
             int height = QualitySelector.heightOf(gear);
             String shape = QualitySelector.picture(
                     height > 0 ? height + "p" : L10n.t("Unknown resolution"), gear, height > 0)
-                    + (QualitySelector.codec(gear) == 1 ? " HEVC" : " H.264");
+                    + (QualitySelector.codec(gear) == 1 ? "" : " H.264");
             String label = sized(shape, QualitySelector.size(gear), context);
             boolean offered = seen.add(label);
             if (offered) options.add(new Option(gear, label));
@@ -291,7 +295,7 @@ final class QualityChoice {
     }
 
     private static String sized(String what, long bytes, Context context) {
-        return bytes > 0 ? L10n.f("%1$s, about %2$s", what, Formatter.formatShortFileSize(context, bytes))
+        return bytes > 0 ? what + " • " + Formatter.formatShortFileSize(context, bytes)
                 : L10n.f("%1$s, size unknown", what);
     }
 
@@ -349,6 +353,10 @@ final class QualityChoice {
 
     /** The save Download would have started, at the picked rendition. */
     private static void save(Object aweme, Context context, Object pick) {
+        if (pick == SOUND_ONLY) {
+            AudioDownloads.saveAlone(context, aweme);
+            return;
+        }
         if (!VideoDownloads.savesTheCover()) CoverSaver.beside(context, aweme);
         if (!VideoDownloads.startPicked(aweme, context, pick)) {
             Utils.showToastLong(L10n.t("Couldn't save. Try again, or choose Automatic."));

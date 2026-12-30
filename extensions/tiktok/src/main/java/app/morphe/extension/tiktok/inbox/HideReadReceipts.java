@@ -53,7 +53,7 @@ public final class HideReadReceipts {
      */
     public static boolean shouldSkip(Object requestBody) {
         try {
-            if (requestBody == null || !Settings.HIDE_READ_RECEIPTS.get()) return false;
+            if (requestBody == null || !hidden()) return false;
             return receipt(requestBody, SENDER);
         } catch (Throwable error) {
             return false;
@@ -68,7 +68,7 @@ public final class HideReadReceipts {
      */
     public static boolean shouldSkipRequest(Object request) {
         try {
-            if (request == null || !Settings.HIDE_READ_RECEIPTS.get()) return false;
+            if (request == null || !hidden()) return false;
             Field body = requestBody;
             if (body == null || !body.getDeclaringClass().isInstance(request)) {
                 body = request.getClass().getField("body");
@@ -89,7 +89,7 @@ public final class HideReadReceipts {
      */
     public static boolean shouldSkipBatch(Object chats) {
         try {
-            if (chats == null || !Settings.HIDE_READ_RECEIPTS.get()) return false;
+            if (chats == null || !hidden()) return false;
             held(BATCH);
             return true;
         } catch (Throwable error) {
@@ -104,7 +104,7 @@ public final class HideReadReceipts {
      */
     public static boolean shouldSkipCardOpened() {
         try {
-            if (!Settings.HIDE_READ_RECEIPTS.get()) return false;
+            if (!hidden()) return false;
             held(GREETING_CARD);
             return true;
         } catch (Throwable error) {
@@ -127,5 +127,10 @@ public final class HideReadReceipts {
     private static void held(String path) {
         HookStatus.bound(HOOK_FAMILY, path);
         Logger.printDebug(() -> "Held back a read receipt (" + path + ")");
+    }
+
+    /** Its own switch, or Ghost mode, which people expect to cover "seen" too. */
+    private static boolean hidden() {
+        return Settings.HIDE_READ_RECEIPTS.get() || Settings.GHOST_MODE.get();
     }
 }

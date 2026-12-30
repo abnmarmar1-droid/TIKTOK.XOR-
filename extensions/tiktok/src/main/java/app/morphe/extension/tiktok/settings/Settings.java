@@ -258,7 +258,7 @@ public class Settings extends BaseSettings {
      * phone can; "mp3" makes an .mp3 on any phone. The row stays open everywhere, since MP3 is
      * always possible, and its note says when Opus isn't.
      */
-    public static final StringSetting DOWNLOAD_SOUND_FORMAT = new StringSetting("download_sound_format", "original");
+    public static final StringSetting DOWNLOAD_SOUND_FORMAT = new StringSetting("download_sound_format", "mp3");
     /** TikTok's watermarked copy saved when the clean file can't be fetched, instead of nothing. */
     public static final BooleanSetting DOWNLOAD_WATERMARK_FALLBACK = new BooleanSetting("download_watermark_fallback", FALSE);
     /** The video's cover, at the largest size it comes in, saved with each Download. */
@@ -2426,7 +2426,7 @@ public class Settings extends BaseSettings {
     // Stops the client's own activity status report. Off by default, and only meaningful while
     // Ghost mode is on, so it sits under that switch.
     public static final BooleanSetting GHOST_HIDE_ONLINE_STATUS =
-            new BooleanSetting("ghost_hide_online_status", FALSE, false, Setting.parent(GHOST_MODE));
+            new BooleanSetting("ghost_hide_online_status", TRUE, false, Setting.parent(GHOST_MODE));
     // One switch per report Ghost mode holds back, so a reader can keep some and let others go.
     // On by default: turning Ghost mode on still holds back all three, as it did before they existed.
     public static final BooleanSetting GHOST_HIDE_STORY_VIEWS =

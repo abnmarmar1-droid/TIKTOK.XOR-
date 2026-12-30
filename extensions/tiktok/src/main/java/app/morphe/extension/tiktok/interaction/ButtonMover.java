@@ -268,7 +268,11 @@ public final class ButtonMover {
                     }
                     // Nothing saved for this screen: don't walk its whole view tree.
                     if (!wanted.isEmpty() || !moved.isEmpty() || AvatarShapes.active()
-                            || Settings.AUTO_FADE_BUTTONS.get()) walk(decor);
+                            || Settings.AUTO_FADE_BUTTONS.get() || Settings.GHOST_QUICK_BUTTON.get()) {
+                        inboxSeen = false;
+                        walk(decor);
+                        inbox = inboxSeen;
+                    }
                 } catch (Throwable ignored) {
                 }
                 invalidate();
@@ -293,7 +297,7 @@ public final class ButtonMover {
         /** At most one pass over the screen every 200 ms. */
         void schedule() {
             if (scheduled || (draft.isEmpty() && moved.isEmpty() && !AvatarShapes.active()
-                    && !Settings.AUTO_FADE_BUTTONS.get() && faded.isEmpty())) return;
+                    && !Settings.AUTO_FADE_BUTTONS.get() && faded.isEmpty() && !Settings.GHOST_QUICK_BUTTON.get())) return;
             scheduled = true;
             postDelayed(apply, Math.max(0, 200 - (SystemClock.uptimeMillis() - lastApply)));
         }
@@ -302,6 +306,7 @@ public final class ButtonMover {
             if (view == this) return;
             AvatarShapes.apply(view);
             fade(view);
+            seeInbox(view);
             float[] offset = wanted.isEmpty() || !wanted.contains(ownName(view))
                     ? null : draft.get(key(activity, view));
             if (offset != null && inListRow(view)) offset = null;
@@ -447,7 +452,7 @@ public final class ButtonMover {
                 dragged = false;
                 holding = false;
                 onBubble = false;
-                if (Settings.GHOST_QUICK_BUTTON.get() && Math.hypot(x - ghostX(), y - ghostY()) < 26 * dp) {
+                if (Settings.GHOST_QUICK_BUTTON.get() && inbox && Math.hypot(x - ghostX(), y - ghostY()) < 26 * dp) {
                     boolean on = !Settings.GHOST_MODE.get();
                     Settings.GHOST_MODE.save(on);
                     Toast.makeText(activity, on ? "وضع الشبح مشعول" : "وضع الشبح مطفي", Toast.LENGTH_SHORT).show();
@@ -538,12 +543,55 @@ public final class ButtonMover {
             return true;
         }
 
+        /** Set while the inbox is on screen; the button lives in its header only. */
+        private boolean inbox, inboxSeen;
+        private float headerY;
+
+        /** Looks for the inbox title near the top of the screen. */
+        private void seeInbox(View view) {
+            if (inboxSeen || !(view instanceof android.widget.TextView)) return;
+            String title = String.valueOf(((android.widget.TextView) view).getText()).trim();
+            if (!title.equals("صندوق الوارد") && !title.equals("Inbox")) return;
+            if (!view.isShown() || !view.getGlobalVisibleRect(new Rect())) return;
+            Rect at = bounds(view);
+            // The tab of the same name sits at the bottom.
+            if (at.centerY() > getHeight() / 5 || at.centerX() < getWidth() / 5 || at.centerX() > getWidth() * 4 / 5) return;
+            inboxSeen = true;
+            headerY = at.exactCenterY();
+        }
+
         private float ghostX() {
-            return getWidth() - 28 * dp;
+            boolean rtl = getResources().getConfiguration().getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            return rtl ? getWidth() - 76 * dp : 76 * dp;
         }
 
         private float ghostY() {
-            return getHeight() * 0.22f;
+            return headerY;
+        }
+
+        private void ghost(Canvas canvas, float x, float y) {
+            boolean on = Settings.GHOST_MODE.get();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(on ? 0xFFFE2C55 : 0x66000000);
+            canvas.drawCircle(x, y, 17 * dp, paint);
+            float u = dp * 1.0f;
+            android.graphics.Path body = new android.graphics.Path();
+            body.moveTo(x - 9 * u, y + 10 * u);
+            body.lineTo(x - 9 * u, y - 2 * u);
+            body.arcTo(new RectF(x - 9 * u, y - 11 * u, x + 9 * u, y + 7 * u), 180, 180);
+            body.lineTo(x + 9 * u, y + 10 * u);
+            body.lineTo(x + 4.5f * u, y + 7 * u);
+            body.lineTo(x, y + 10 * u);
+            body.lineTo(x - 4.5f * u, y + 7 * u);
+            body.close();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2 * u);
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawPath(body, paint);
+            // Two slanted half moons for eyes.
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawArc(new RectF(x - 6 * u, y - 5 * u, x - 1 * u, y), 15, 180, true, paint);
+            canvas.drawArc(new RectF(x + 1 * u, y - 5 * u, x + 6 * u, y), -15, 180, true, paint);
         }
 
         private float barX(int i) {
@@ -883,8 +931,7 @@ public final class ButtonMover {
             // Under the controls, and whether or not buttons can be moved.
             if (NightFilter.draw(activity, canvas)) postInvalidateDelayed(60_000);
             if (Settings.GHOST_QUICK_BUTTON.get()) {
-                circle(canvas, ghostX(), ghostY(), 20 * dp,
-                        Settings.GHOST_MODE.get() ? 0xE6FE2C55 : 0x77222222, "👻");
+                if (inbox) ghost(canvas, ghostX(), ghostY());
             }
             if (!enabled() || prefs.getBoolean(HIDDEN, false)) return;
             if (bubbleX < 0) {
