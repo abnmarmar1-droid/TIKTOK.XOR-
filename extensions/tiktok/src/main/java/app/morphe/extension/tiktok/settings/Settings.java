@@ -244,7 +244,7 @@ public class Settings extends BaseSettings {
     /** At the same height a save takes H.264 first ("auto"), HEVC first ("hevc") or H.264 alone ("h264"). */
     public static final StringSetting DOWNLOAD_VIDEO_CODEC = new StringSetting("download_video_codec", "auto");
     /** Download lists the video's renditions and saves the one picked, for that save alone. */
-    public static final BooleanSetting DOWNLOAD_ASK_QUALITY = new BooleanSetting("download_ask_quality", FALSE);
+    public static final BooleanSetting DOWNLOAD_ASK_QUALITY = new BooleanSetting("download_ask_quality", TRUE);
     public static final BooleanSetting DOWNLOAD_WATERMARK_BUTTONS = new BooleanSetting("download_watermark_buttons", FALSE);
     public static final BooleanSetting DOWNLOAD_ORIGINAL_PHOTOS = new BooleanSetting("download_original_photos", FALSE);
     /** Saved photos keep TikTok's HEIF or WebP instead of becoming a JPEG (#229). Read on each save. */
@@ -401,6 +401,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SETTINGS_CATEGORY_GRID = new BooleanSetting("settings_category_grid", TRUE);
     public static final BooleanSetting SETTINGS_COMPACT_ROWS = new BooleanSetting("settings_compact_rows", FALSE);
     public static final BooleanSetting AUTO_FADE_BUTTONS = new BooleanSetting("auto_fade_buttons", FALSE);
+    public static final BooleanSetting GHOST_QUICK_BUTTON = new BooleanSetting("ghost_quick_button", FALSE);
     public static final BooleanSetting MOVE_BUTTONS = new BooleanSetting("move_buttons", FALSE);
     public static final BooleanSetting SETTINGS_MATERIAL_ICONS = new BooleanSetting("settings_material_icons", FALSE);
     /**

@@ -5,6 +5,7 @@ import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
@@ -96,7 +97,8 @@ public final class ButtonMover {
             Layer layer = layers.get(activity);
             // Costs nothing for someone who never used the feature.
             if (layer == null && !enabled() && draft.isEmpty() && !AvatarShapes.active()
-                    && !Settings.AUTO_FADE_BUTTONS.get() && !NightFilter.on(activity)) return;
+                    && !Settings.AUTO_FADE_BUTTONS.get() && !NightFilter.on(activity)
+                    && !Settings.GHOST_QUICK_BUTTON.get()) return;
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
             if (layer == null) {
                 layer = new Layer(activity, decor);
@@ -376,7 +378,26 @@ public final class ButtonMover {
             if (!bounds(view).contains(x, y)) return null;
             boolean small = (long) view.getWidth() * view.getHeight() < (long) getWidth() * getHeight() / 12;
             boolean leaf = !(view instanceof ViewGroup);
-            return small && (leaf || view.isClickable()) ? view : null;
+            return small && (leaf || view.isClickable()) && draws(view) ? view : null;
+        }
+
+        /** Whether the view puts anything on screen; empty placeholders are not buttons. */
+        private boolean draws(View view) {
+            if (view.getWidth() <= 0 || view.getHeight() <= 0) return false;
+            try {
+                Bitmap look = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(look);
+                canvas.scale(24f / view.getWidth(), 24f / view.getHeight());
+                view.draw(canvas);
+                int[] pixels = new int[24 * 24];
+                look.getPixels(pixels, 0, 24, 0, 0, 24, 24);
+                look.recycle();
+                for (int pixel : pixels) if ((pixel >>> 24) > 16) return true;
+                return false;
+            } catch (Throwable ignored) {
+                // A picture that can't be drawn off screen is still a picture.
+                return true;
+            }
         }
 
         /** An icon inside a button moves the whole button. */
@@ -426,6 +447,13 @@ public final class ButtonMover {
                 dragged = false;
                 holding = false;
                 onBubble = false;
+                if (Settings.GHOST_QUICK_BUTTON.get() && Math.hypot(x - ghostX(), y - ghostY()) < 26 * dp) {
+                    boolean on = !Settings.GHOST_MODE.get();
+                    Settings.GHOST_MODE.save(on);
+                    Toast.makeText(activity, on ? "وضع الشبح مشعول" : "وضع الشبح مطفي", Toast.LENGTH_SHORT).show();
+                    invalidate();
+                    return true;
+                }
                 if (enabled() && !prefs.getBoolean(HIDDEN, false)) {
                     if (open) {
                         for (int i = 0; i < spots.length; i++) {
@@ -454,14 +482,30 @@ public final class ButtonMover {
                         return true;
                     }
                 }
-                // A button dragged outside its parent gets no touches of its own, so hand them over.
+                // A moved button may sit where its parents, or its click listener, don't reach.
                 for (View view : moved.keySet()) {
-                    if (view.isShown() && view.getParent() instanceof View && bounds(view).contains((int) x, (int) y)
-                            && !bounds((View) view.getParent()).contains((int) x, (int) y)) {
-                        forwarding = view;
-                        forward(event);
-                        return true;
+                    float[] state = moved.get(view);
+                    if (state == null || (state[0] == 0 && state[1] == 0) || !view.isShown()
+                            || !view.getGlobalVisibleRect(new Rect())
+                            || !bounds(view).contains((int) x, (int) y)) continue;
+                    View target = view;
+                    toCentre = false;
+                    if (!clickableWithin(view)) {
+                        // The listener is on a parent that stayed behind: tap that one.
+                        View up = view.getParent() instanceof View ? (View) view.getParent() : null;
+                        for (int i = 0; i < 6 && up != null && !up.isClickable(); i++) {
+                            up = up.getParent() instanceof View ? (View) up.getParent() : null;
+                        }
+                        if (up == null || !up.isClickable() || up.getHeight() > getHeight() / 2) continue;
+                        if (reaches(view, (int) x, (int) y) && bounds(up).contains((int) x, (int) y)) continue;
+                        target = up;
+                        toCentre = true;
+                    } else if (reaches(view, (int) x, (int) y)) {
+                        continue;
                     }
+                    forwarding = target;
+                    forward(event);
+                    return true;
                 }
                 return false;
             }
@@ -492,6 +536,14 @@ public final class ButtonMover {
             }
             invalidate();
             return true;
+        }
+
+        private float ghostX() {
+            return getWidth() - 28 * dp;
+        }
+
+        private float ghostY() {
+            return getHeight() * 0.22f;
         }
 
         private float barX(int i) {
@@ -528,6 +580,10 @@ public final class ButtonMover {
             }
             if (!multi) picked.clear();
             if (button == null) return;
+            for (java.util.Iterator<View> it = picked.keySet().iterator(); it.hasNext(); ) {
+                View other = it.next();
+                if (other != button && (holds(other, button) || holds(button, other))) it.remove();
+            }
             unpick = multi && picked.containsKey(button);
             picked.put(button, key(activity, button));
             grabbed = button;
@@ -541,6 +597,13 @@ public final class ButtonMover {
             }
             lines.clear();
             collectLines(decor);
+        }
+
+        private boolean holds(View outer, View inner) {
+            for (ViewParent p = inner.getParent(); p instanceof View; p = p.getParent()) {
+                if (p == outer) return true;
+            }
+            return false;
         }
 
         /** Where the other buttons are, for the alignment lines. */
@@ -690,10 +753,34 @@ public final class ButtonMover {
             }
         }
 
+        private boolean toCentre;
+
+        private boolean clickableWithin(View view) {
+            if (view.isClickable()) return true;
+            if (!(view instanceof ViewGroup)) return false;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (clickableWithin(group.getChildAt(i))) return true;
+            }
+            return false;
+        }
+
+        /** Whether Android would hand a touch here down to the view: every parent must contain it. */
+        private boolean reaches(View view, int x, int y) {
+            for (ViewParent p = view.getParent(); p instanceof View && p != decor; p = p.getParent()) {
+                if (!bounds((View) p).contains(x, y)) return false;
+            }
+            return true;
+        }
+
         private void forward(MotionEvent event) {
-            Rect at = bounds(forwarding);
             MotionEvent copy = MotionEvent.obtain(event);
-            copy.offsetLocation(-at.left, -at.top);
+            if (toCentre) {
+                copy.offsetLocation(forwarding.getWidth() / 2f - downX, forwarding.getHeight() / 2f - downY);
+            } else {
+                Rect at = bounds(forwarding);
+                copy.offsetLocation(-at.left, -at.top);
+            }
             forwarding.dispatchTouchEvent(copy);
             copy.recycle();
         }
@@ -795,6 +882,10 @@ public final class ButtonMover {
         @Override protected void onDraw(Canvas canvas) {
             // Under the controls, and whether or not buttons can be moved.
             if (NightFilter.draw(activity, canvas)) postInvalidateDelayed(60_000);
+            if (Settings.GHOST_QUICK_BUTTON.get()) {
+                circle(canvas, ghostX(), ghostY(), 20 * dp,
+                        Settings.GHOST_MODE.get() ? 0xE6FE2C55 : 0x77222222, "👻");
+            }
             if (!enabled() || prefs.getBoolean(HIDDEN, false)) return;
             if (bubbleX < 0) {
                 bubbleX = 36 * dp;
@@ -808,7 +899,7 @@ public final class ButtonMover {
                 paint.setColor(0xFF25F4EE);
                 paint.setPathEffect(new DashPathEffect(new float[]{6 * dp, 4 * dp}, 0));
                 for (View view : picked.keySet()) {
-                    if (!view.isShown()) continue;
+                    if (!view.isShown() || !view.getGlobalVisibleRect(new Rect())) continue;
                     RectF box = new RectF(bounds(view));
                     box.inset(-4 * dp, -4 * dp);
                     canvas.drawRoundRect(box, 8 * dp, 8 * dp, paint);

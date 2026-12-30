@@ -86,6 +86,15 @@ final class AppearancePage {
             return true;
         });
         group.addPreference(mover);
+        TogglePreference ghost = new TogglePreference(context, "زر الشبح السريع",
+                "زر عائم يشغل وضع الشبح ويطفيه.",
+                Settings.GHOST_QUICK_BUTTON);
+        ghost.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.GHOST_QUICK_BUTTON.save(Boolean.TRUE.equals(value));
+            ButtonMover.refresh(fragment.getActivity());
+            return true;
+        });
+        group.addPreference(ghost);
         TogglePreference fade = new TogglePreference(context, "إخفاء الأزرار تلقائيا",
                 "تبهت أزرار الفيديو بعد 3 ثواني وترجع أول ما تلمس الشاشة.",
                 Settings.AUTO_FADE_BUTTONS);

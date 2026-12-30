@@ -3139,6 +3139,223 @@
       ]
     },
     {
+      "name": "Downloads",
+      "description": "Saves videos and photos without TikTok's watermark, even when the creator turned downloads off. You can also choose the folders and file names. In TikTok Lite, Lite's own save works on those videos too, and its copies come without the watermark. On by default. Turn it off in TikTok XOR settings > Downloads.",
+      "category": "Downloads",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.3.3"
+        ],
+        "com.zhiliaoapp.musically.go": [
+          "47.8.2"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        },
+        {
+          "name": "TikTok Lite",
+          "packageName": "com.zhiliaoapp.musically.go",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "d7811ec4166fea6cc720ba66699dc84b584ac9e6986613a76d4e43d8cbe32b27"
+          ],
+          "targets": [
+            {
+              "version": "47.8.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 470802,
+                "ARMEABI_V7A": 470802,
+                "X86": 470802,
+                "X86_64": 470802
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keep_photos_as_sent",
+          "title": "Default: keep photos as sent",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "download_saves_at_once",
+          "title": "Default: download saves at once",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "3",
+          "values": null
+        },
+        {
+          "key": "download_unmetered_only",
+          "title": "Default: download unmetered only",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "download_sticker_format",
+          "title": "Default: download sticker format",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "mp4",
+          "values": null
+        },
+        {
+          "key": "dm_sticker_save_box",
+          "title": "Default: dm sticker save box",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "dm_media_save",
+          "title": "Default: dm media save",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "save_new_saved_stickers",
+          "title": "Default: save new saved stickers",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "download_video_path",
+          "title": "Default: download video path",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "DCIM/TikTok",
+          "values": null
+        },
+        {
+          "key": "download_photo_path",
+          "title": "Default: download photo path",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "DCIM/TikTok",
+          "values": null
+        },
+        {
+          "key": "download_sticker_path",
+          "title": "Default: download sticker path",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "DCIM/TikTok",
+          "values": null
+        },
+        {
+          "key": "download_video_filename_template",
+          "title": "Default: download video filename template",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "{creator}_{date}_{video_id}",
+          "values": null
+        },
+        {
+          "key": "download_photo_filename_template",
+          "title": "Default: download photo filename template",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "{creator}_{date}_{video_id}_{index}",
+          "values": null
+        },
+        {
+          "key": "save_folder_per_creator",
+          "title": "Default: save folder per creator",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "date_saves_by_post_time",
+          "title": "Default: date saves by post time",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "download_comment_media_filename_template",
+          "title": "Default: download comment media filename template",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "comment_{date}_{media_id}",
+          "values": null
+        },
+        {
+          "key": "down_watermark",
+          "title": "Default: down watermark",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "skip_post_download_share_sheet",
+          "title": "Default: skip post download share sheet",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Drop the animated image cache",
       "description": "Lets you make TikTok decode animated stickers and GIFs one frame at a time as they play, instead of a few frames ahead, so they use a little less memory. Starts off. Turn it on in TikTok XOR settings > App.",
       "category": "Performance",
