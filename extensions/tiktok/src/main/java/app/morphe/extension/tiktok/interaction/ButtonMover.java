@@ -234,8 +234,8 @@ public final class ButtonMover {
         /** View to {applied x, applied y, translation x we set, translation y we set}. */
         private final WeakHashMap<View, float[]> moved = new WeakHashMap<>();
         // ✎ move mode, ✓ save, ↺ original, ↶ undo, ✕ cancel
-        private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘", "♻"};
-        private final float[][] spots = new float[8][2];
+        private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘", "♻", "▦"};
+        private final float[][] spots = new float[9][2];
         private float bubbleX, bubbleY, downX, downY, startX, startY;
         private float[] startOffset;
         private boolean open, onBubble, dragged, scheduled;
@@ -603,6 +603,8 @@ public final class ButtonMover {
                 } else {
                     said = "فعّل ✎ وحدد عنصرا أولا";
                 }
+            } else if (index == 8) {
+                showLayouts();
             } else if (index == 7) {
                 showDeleted();
             } else if (index == 6) {
@@ -620,6 +622,27 @@ public final class ButtonMover {
             if (said != null) Toast.makeText(activity, said, Toast.LENGTH_SHORT).show();
             schedule();
             invalidate();
+        }
+
+        /** Keeps what is on screen in a slot, or swaps to a kept one and saves it. */
+        private void showLayouts() {
+            Map<String, String> current = new HashMap<>();
+            for (Map.Entry<String, float[]> e : draft.entrySet()) current.put(e.getKey(), text(e.getValue()));
+            SavedLayouts.show(activity, current, saved -> {
+                draft.clear();
+                for (Map.Entry<String, String> e : saved.entrySet()) {
+                    try {
+                        draft.put(e.getKey(), parse(e.getValue()));
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+                selected = null;
+                editing = false;
+                save();
+                lastApply = 0;
+                schedule();
+                invalidate();
+            });
         }
 
         /** Lists what was deleted; the one tapped comes back where it was. */
@@ -670,9 +693,9 @@ public final class ButtonMover {
                 // A half circle that opens toward the middle of the screen.
                 double facing = Math.atan2(getHeight() / 2f - bubbleY, getWidth() / 2f - bubbleX);
                 for (int i = 0; i < spots.length; i++) {
-                    double angle = facing + (i - 3.5) * Math.PI / 7;
-                    spots[i][0] = Math.max(22 * dp, Math.min(getWidth() - 22 * dp, bubbleX + (float) Math.cos(angle) * 104 * dp));
-                    spots[i][1] = Math.max(22 * dp, Math.min(getHeight() - 22 * dp, bubbleY + (float) Math.sin(angle) * 104 * dp));
+                    double angle = facing + (i - 4) * Math.PI / 8;
+                    spots[i][0] = Math.max(22 * dp, Math.min(getWidth() - 22 * dp, bubbleX + (float) Math.cos(angle) * 120 * dp));
+                    spots[i][1] = Math.max(22 * dp, Math.min(getHeight() - 22 * dp, bubbleY + (float) Math.sin(angle) * 120 * dp));
                     circle(canvas, spots[i][0], spots[i][1], 22 * dp,
                             i == 0 && editing ? 0xFFFE2C55 : 0xE6222222, icons[i]);
                 }
