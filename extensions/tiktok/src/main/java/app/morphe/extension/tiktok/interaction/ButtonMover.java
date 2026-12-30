@@ -237,10 +237,18 @@ public final class ButtonMover {
         private final String[] icons = {"✎", "✓", "↺", "↶", "✕", "🗑", "⊘", "♻", "▦"};
         private final float[][] spots = new float[9][2];
         private float bubbleX, bubbleY, downX, downY, startX, startY;
-        private float[] startOffset;
+        /** What is picked, with its saved key; more than one only in multi-select. */
+        private final java.util.LinkedHashMap<View, String> picked = new java.util.LinkedHashMap<>();
+        private final Map<String, float[]> starts = new HashMap<>();
+        private final List<Rect> lines = new ArrayList<>();
+        private View grabbed;
+        private Rect grabbedAt;
+        private boolean holding, multi, unpick;
+        private float guideX = -1, guideY = -1;
+        private int step;
+        private long lastTap;
         private boolean open, onBubble, dragged, scheduled;
-        private View selected, forwarding;
-        private String selectedKey;
+        private View forwarding;
         private long lastApply;
 
         private final Runnable apply = new Runnable() {
@@ -416,7 +424,7 @@ public final class ButtonMover {
                 downX = x;
                 downY = y;
                 dragged = false;
-                startOffset = null;
+                holding = false;
                 onBubble = false;
                 if (enabled() && !prefs.getBoolean(HIDDEN, false)) {
                     if (open) {
@@ -433,28 +441,15 @@ public final class ButtonMover {
                         startY = bubbleY;
                         return true;
                     }
-                    if (editing && selected != null) {
-                        for (int i = 0; i < 3; i++) {
+                    if (editing) {
+                        for (int i = 0; i < 5; i++) {
                             if (Math.hypot(x - barX(i), y - barY()) < 26 * dp) {
-                                resize(i);
+                                tool(i);
                                 return true;
                             }
                         }
-                    }
-                    if (editing) {
                         open = false;
-                        View hit = find(decor, (int) x, (int) y);
-                        selected = hit == null ? null : buttonOf(hit);
-                        if (selected != null && inListRow(selected)) {
-                            selected = null;
-                            Toast.makeText(activity, "صفوف القوائم لا تتحرك", Toast.LENGTH_SHORT).show();
-                        }
-                        if (selected != null) {
-                            selectedKey = key(activity, selected);
-                            float[] old = draft.get(selectedKey);
-                            startOffset = old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
-                            undo.add(new String[]{selectedKey, old == null ? null : text(old)});
-                        }
+                        pick(x, y);
                         invalidate();
                         return true;
                     }
@@ -477,44 +472,188 @@ public final class ButtonMover {
                     bubbleX = Math.max(26 * dp, Math.min(getWidth() - 26 * dp, startX + x - downX));
                     bubbleY = Math.max(60 * dp, Math.min(getHeight() - 26 * dp, startY + y - downY));
                     open = false;
-                } else if (startOffset != null && selected != null) {
-                    float[] offset = startOffset.clone();
-                    offset[0] += x - downX;
-                    offset[1] += y - downY;
-                    draft.put(selectedKey, offset);
-                    place(selected, offset);
+                } else if (holding) {
+                    drag(x - downX, y - downY);
                 }
                 invalidate();
                 return true;
             }
             if (onBubble) {
                 if (dragged) prefs.edit().putFloat(BUBBLE_X, bubbleX).putFloat(BUBBLE_Y, bubbleY).apply();
-                else open = !open;
-            } else if (startOffset != null && !dragged && !undo.isEmpty()) {
-                undo.remove(undo.size() - 1);
+                else tapBubble();
+            } else if (holding) {
+                if (!dragged) {
+                    // A tap changed nothing; in multi-select a second tap lets go.
+                    forgetStep();
+                    if (unpick) picked.remove(grabbed);
+                }
+                holding = false;
+                guideX = guideY = -1;
             }
             invalidate();
             return true;
         }
 
         private float barX(int i) {
-            return getWidth() / 2f + (i - 1) * 60 * dp;
+            return getWidth() / 2f + (i - 2) * 58 * dp;
         }
 
         private float barY() {
             return getHeight() - 150 * dp;
         }
 
-        /** 0 smaller, 1 bigger, 2 steps through full, faded and faint. */
-        private void resize(int which) {
-            float[] old = draft.get(selectedKey);
-            undo.add(new String[]{selectedKey, old == null ? null : text(old)});
-            float[] next = old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
-            if (which == 2) next[4] = next[4] > 0.8f ? 0.65f : next[4] > 0.5f ? 0.35f : 1;
-            else next[3] = Math.max(0.5f, Math.min(2f, Math.round((next[3] + (which == 0 ? -0.1f : 0.1f)) * 10) / 10f));
-            draft.put(selectedKey, next);
-            startOffset = null;
-            place(selected, next);
+        private float[] saved(String key) {
+            float[] old = draft.get(key);
+            return old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
+        }
+
+        /** Remembers a button as it is now, as part of the current undo step. */
+        private void remember(String key) {
+            float[] old = draft.get(key);
+            undo.add(new String[]{key, old == null ? null : text(old), String.valueOf(step)});
+        }
+
+        private void forgetStep() {
+            while (!undo.isEmpty() && undo.get(undo.size() - 1)[2].equals(String.valueOf(step))) {
+                undo.remove(undo.size() - 1);
+            }
+        }
+
+        private void pick(float x, float y) {
+            View hit = find(decor, (int) x, (int) y);
+            View button = hit == null ? null : buttonOf(hit);
+            if (button != null && inListRow(button)) {
+                Toast.makeText(activity, "صفوف القوائم لا تتحرك", Toast.LENGTH_SHORT).show();
+                button = null;
+            }
+            if (!multi) picked.clear();
+            if (button == null) return;
+            unpick = multi && picked.containsKey(button);
+            picked.put(button, key(activity, button));
+            grabbed = button;
+            grabbedAt = bounds(button);
+            holding = true;
+            step++;
+            starts.clear();
+            for (String k : picked.values()) {
+                starts.put(k, saved(k));
+                remember(k);
+            }
+            lines.clear();
+            collectLines(decor);
+        }
+
+        /** Where the other buttons are, for the alignment lines. */
+        private void collectLines(View view) {
+            if (view == this || !view.isShown() || picked.containsKey(view)) return;
+            if ((view.isClickable() || view instanceof android.widget.ImageView) && view.getWidth() > 0
+                    && view.getWidth() < getWidth() / 3 && view.getHeight() < getHeight() / 6) {
+                Rect at = bounds(view);
+                if (at.centerX() > 0 && at.centerX() < getWidth() && at.centerY() > 0 && at.centerY() < getHeight()) {
+                    lines.add(at);
+                }
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) collectLines(group.getChildAt(i));
+            }
+        }
+
+        /** Moves everything picked, sticking to the nearest line within reach. */
+        private void drag(float dx, float dy) {
+            float cx = grabbedAt.centerX() + dx, cy = grabbedAt.centerY() + dy;
+            float reach = 7 * dp, bestX = reach, bestY = reach;
+            guideX = guideY = -1;
+            if (Math.abs(cx - getWidth() / 2f) < bestX) {
+                bestX = Math.abs(cx - getWidth() / 2f);
+                guideX = getWidth() / 2f;
+            }
+            for (Rect other : lines) {
+                if (Math.abs(cx - other.centerX()) < bestX) {
+                    bestX = Math.abs(cx - other.centerX());
+                    guideX = other.centerX();
+                }
+                if (Math.abs(cy - other.centerY()) < bestY) {
+                    bestY = Math.abs(cy - other.centerY());
+                    guideY = other.centerY();
+                }
+            }
+            if (guideX >= 0) dx = guideX - grabbedAt.centerX();
+            if (guideY >= 0) dy = guideY - grabbedAt.centerY();
+            for (Map.Entry<View, String> e : picked.entrySet()) {
+                float[] next = starts.get(e.getValue());
+                if (next == null) continue;
+                next = next.clone();
+                next[0] += dx;
+                next[1] += dy;
+                draft.put(e.getValue(), next);
+                place(e.getKey(), next);
+            }
+        }
+
+        /** 0 smaller, 1 bigger, 2 opacity, 3 multi-select, 4 put the picked ones back. */
+        private void tool(int which) {
+            if (which == 3) {
+                multi = !multi;
+                picked.clear();
+                Toast.makeText(activity, multi ? "تحديد متعدد: اضغط على الأزرار" : "تحديد واحد",
+                        Toast.LENGTH_SHORT).show();
+                invalidate();
+                return;
+            }
+            if (picked.isEmpty()) {
+                Toast.makeText(activity, "حدد زرا أولا", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            step++;
+            for (Map.Entry<View, String> e : picked.entrySet()) {
+                remember(e.getValue());
+                if (which == 4) {
+                    draft.remove(e.getValue());
+                    place(e.getKey(), null);
+                    continue;
+                }
+                float[] next = saved(e.getValue());
+                if (which == 2) next[4] = next[4] > 0.8f ? 0.65f : next[4] > 0.5f ? 0.35f : 1;
+                else next[3] = Math.max(0.5f, Math.min(2f, Math.round((next[3] + (which == 0 ? -0.1f : 0.1f)) * 10) / 10f));
+                draft.put(e.getValue(), next);
+                place(e.getKey(), next);
+            }
+            invalidate();
+        }
+
+        /** One tap opens the menu; two quick taps switch to the next kept layout. */
+        private void tapBubble() {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastTap > 300) {
+                open = !open;
+                lastTap = now;
+                return;
+            }
+            lastTap = 0;
+            open = false;
+            int slot = SavedLayouts.next(activity);
+            if (slot < 0) {
+                Toast.makeText(activity, "لا يوجد ترتيب محفوظ", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            useLayout(SavedLayouts.load(activity, slot));
+            Toast.makeText(activity, "ترتيب " + (slot + 1), Toast.LENGTH_SHORT).show();
+        }
+
+        private void useLayout(Map<String, String> layout) {
+            draft.clear();
+            for (Map.Entry<String, String> e : layout.entrySet()) {
+                try {
+                    draft.put(e.getKey(), parse(e.getValue()));
+                } catch (RuntimeException ignored) {
+                }
+            }
+            picked.clear();
+            editing = false;
+            save();
+            lastApply = 0;
+            schedule();
             invalidate();
         }
 
@@ -563,42 +702,44 @@ public final class ButtonMover {
             String said = null;
             if (index == 0) {
                 editing = !editing;
-                selected = null;
+                picked.clear();
                 said = editing ? "وضع التحريك: اسحب أي زر" : "وضع الاستعمال العادي";
             } else if (index == 1) {
                 save();
                 editing = false;
-                selected = null;
+                picked.clear();
                 said = "تم الحفظ";
             } else if (index == 2) {
                 draft.clear();
                 undo.clear();
-                selected = null;
+                picked.clear();
                 said = "رجع التصميم الأصلي، اضغط ✓ للحفظ";
             } else if (index == 3) {
                 // Takes back the last move or delete, one step per tap.
                 if (undo.isEmpty()) {
                     said = "لا يوجد شيء للتراجع عنه";
                 } else {
-                    String[] last = undo.remove(undo.size() - 1);
-                    if (last[1] == null) {
-                        draft.remove(last[0]);
-                    } else {
-                        draft.put(last[0], parse(last[1]));
+                    String group = undo.get(undo.size() - 1)[2];
+                    while (!undo.isEmpty() && undo.get(undo.size() - 1)[2].equals(group)) {
+                        String[] last = undo.remove(undo.size() - 1);
+                        if (last[1] == null) draft.remove(last[0]);
+                        else draft.put(last[0], parse(last[1]));
                     }
-                    selected = null;
+                    picked.clear();
                     said = "تم التراجع";
                 }
             } else if (index == 5) {
-                if (editing && selected != null) {
-                    float[] old = draft.get(selectedKey);
-                    undo.add(new String[]{selectedKey, old == null ? null : text(old)});
-                    DeletedButtons.remember(selected, selectedKey);
-                    float[] gone = old == null ? new float[]{0, 0, 0, 1, 1} : old.clone();
-                    gone[2] = 1;
-                    draft.put(selectedKey, gone);
-                    place(selected, gone);
-                    selected = null;
+                if (editing && !picked.isEmpty()) {
+                    step++;
+                    for (Map.Entry<View, String> e : picked.entrySet()) {
+                        remember(e.getValue());
+                        DeletedButtons.remember(e.getKey(), e.getValue());
+                        float[] gone = saved(e.getValue());
+                        gone[2] = 1;
+                        draft.put(e.getValue(), gone);
+                        place(e.getKey(), gone);
+                    }
+                    picked.clear();
                     said = "تم الحذف، اضغط ✓ للحفظ أو ♻ للإرجاع";
                 } else {
                     said = "فعّل ✎ وحدد عنصرا أولا";
@@ -610,12 +751,12 @@ public final class ButtonMover {
             } else if (index == 6) {
                 prefs.edit().putBoolean(HIDDEN, true).apply();
                 editing = false;
-                selected = null;
+                picked.clear();
                 said = "اختفى الزر. لإرجاعه أطفئ خيار تحريك الأزرار ثم فعّله";
             } else {
                 load();
                 editing = false;
-                selected = null;
+                picked.clear();
                 said = "تم الإلغاء";
             }
             open = false;
@@ -628,21 +769,7 @@ public final class ButtonMover {
         private void showLayouts() {
             Map<String, String> current = new HashMap<>();
             for (Map.Entry<String, float[]> e : draft.entrySet()) current.put(e.getKey(), text(e.getValue()));
-            SavedLayouts.show(activity, current, saved -> {
-                draft.clear();
-                for (Map.Entry<String, String> e : saved.entrySet()) {
-                    try {
-                        draft.put(e.getKey(), parse(e.getValue()));
-                    } catch (RuntimeException ignored) {
-                    }
-                }
-                selected = null;
-                editing = false;
-                save();
-                lastApply = 0;
-                schedule();
-                invalidate();
-            });
+            SavedLayouts.show(activity, current, this::useLayout);
         }
 
         /** Lists what was deleted; the one tapped comes back where it was. */
@@ -654,7 +781,8 @@ public final class ButtonMover {
             DeletedButtons.show(activity, gone, key -> {
                 float[] old = draft.get(key);
                 if (old == null) return;
-                undo.add(new String[]{key, text(old)});
+                step++;
+                remember(key);
                 float[] back = old.clone();
                 back[2] = 0;
                 if (unchanged(back)) draft.remove(key);
@@ -674,20 +802,26 @@ public final class ButtonMover {
             }
             bubbleX = Math.min(bubbleX, getWidth() - 26 * dp);
             bubbleY = Math.max(60 * dp, Math.min(bubbleY, getHeight() - 26 * dp));
-            if (editing && selected != null && selected.isShown()) {
-                RectF box = new RectF(bounds(selected));
-                box.inset(-4 * dp, -4 * dp);
+            if (editing) {
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(2 * dp);
                 paint.setColor(0xFF25F4EE);
                 paint.setPathEffect(new DashPathEffect(new float[]{6 * dp, 4 * dp}, 0));
-                canvas.drawRoundRect(box, 8 * dp, 8 * dp, paint);
+                for (View view : picked.keySet()) {
+                    if (!view.isShown()) continue;
+                    RectF box = new RectF(bounds(view));
+                    box.inset(-4 * dp, -4 * dp);
+                    canvas.drawRoundRect(box, 8 * dp, 8 * dp, paint);
+                }
                 paint.setPathEffect(null);
-            }
-            if (editing && selected != null) {
-                circle(canvas, barX(0), barY(), 24 * dp, 0xE6222222, "−");
-                circle(canvas, barX(1), barY(), 24 * dp, 0xE6222222, "+");
-                circle(canvas, barX(2), barY(), 24 * dp, 0xE6222222, "◐");
+                paint.setColor(0xFFFFD60A);
+                paint.setStrokeWidth(dp);
+                if (holding && guideX >= 0) canvas.drawLine(guideX, 0, guideX, getHeight(), paint);
+                if (holding && guideY >= 0) canvas.drawLine(0, guideY, getWidth(), guideY, paint);
+                String[] tools = {"−", "+", "◐", "⧉", "⤺"};
+                for (int i = 0; i < tools.length; i++) {
+                    circle(canvas, barX(i), barY(), 24 * dp, i == 3 && multi ? 0xFFFE2C55 : 0xE6222222, tools[i]);
+                }
             }
             if (open) {
                 // A half circle that opens toward the middle of the screen.
