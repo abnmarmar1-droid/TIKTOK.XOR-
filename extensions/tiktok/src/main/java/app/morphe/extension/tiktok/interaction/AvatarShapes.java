@@ -121,7 +121,7 @@ public final class AvatarShapes {
         if (Build.VERSION.SDK_INT < 23 || view instanceof android.view.ViewGroup) return;
         Drawable current = view.getForeground();
         Mask mask = current instanceof Mask ? (Mask) current : null;
-        if (mask == null && (shape == 0 || !(isAvatar(view) || isRoundInList(view)))) return;
+        if (mask == null && (shape == 0 || !(isAvatar(view) || isRingSlot(view) || isRoundInList(view)))) return;
         if (shape == 0) {
             view.setForeground(mask.previous);
             view.setLayerType(View.LAYER_TYPE_NONE, null);
@@ -184,6 +184,31 @@ public final class AvatarShapes {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static final java.util.WeakHashMap<View, Boolean> logged = new java.util.WeakHashMap<>();
+
+    /**
+     * The first picture inside TikTok's avatar box is where it draws the story or live ring. The
+     * live one need not be exactly square.
+     */
+    private static boolean isRingSlot(View view) {
+        if (!(view instanceof ImageView) || !(view.getParent() instanceof android.view.ViewGroup)) return false;
+        android.view.ViewGroup box = (android.view.ViewGroup) view.getParent();
+        if (!box.getClass().getName().contains("AvatarComponent") || box.getChildAt(0) != view) return false;
+        float dp = view.getResources().getDisplayMetrics().density;
+        int w = view.getWidth(), h = view.getHeight();
+        if (logged.put(box, Boolean.TRUE) == null) {
+            // Temporary: says what the box holds, in case a ring still comes out round.
+            StringBuilder said = new StringBuilder("box ").append(box.getWidth()).append('x').append(box.getHeight());
+            for (int i = 0; i < box.getChildCount(); i++) {
+                View child = box.getChildAt(i);
+                said.append(" | ").append(child.getClass().getName()).append(' ').append(child.getWidth())
+                        .append('x').append(child.getHeight()).append(" v").append(child.getVisibility());
+            }
+            android.util.Log.i("XORRING", said.toString());
+        }
+        return view.isShown() && w >= 24 * dp && w >= h * 0.85f && w <= h * 1.18f;
     }
 
     /** A square picture that says it is an avatar by its class or id, or fills an avatar box. */
@@ -312,6 +337,12 @@ public final class AvatarShapes {
                             if (colors[side] == 0) colors[side] = pixel;
                             painted++;
                         }
+                    }
+                    int any = 0;
+                    for (int color : colors) if (color != 0) any = color;
+                    // In the ring's own place, one painted side is enough; fill the others from it.
+                    if (any != 0 && isRingSlot(view)) {
+                        for (int side = 0; side < 4; side++) if (colors[side] == 0) colors[side] = any;
                     }
                     if (colors[0] != 0 && colors[1] != 0 && colors[2] != 0 && colors[3] != 0) {
                         found = colors;
