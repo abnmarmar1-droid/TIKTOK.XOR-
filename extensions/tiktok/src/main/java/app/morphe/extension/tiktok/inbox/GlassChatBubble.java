@@ -37,6 +37,11 @@ public final class GlassChatBubble {
         if (bubble.isAttachedToWindow()) keeper.onViewAttachedToWindow(bubble);
     }
 
+    /** Keeps the message's text readable on glass, whatever color its style used. */
+    static void readable(View view) {
+        ChatNotices.recolor(view, 0);
+    }
+
     /**
      * TikTok sets some styles later, once their picture has loaded, so the glass is checked
      * before every frame instead of being set once.
@@ -64,6 +69,7 @@ public final class GlassChatBubble {
 
         @Override public boolean onPreDraw() {
             if (!Settings.CHAT_GLASS_BUBBLES.get()) return true;
+            readable(bubble);
             Drawable current = bubble.getBackground();
             if (glass != null && current == glass) return true;
             if (bubble.getWidth() <= 0 || bubble.getHeight() <= 0) return true;
@@ -78,7 +84,7 @@ public final class GlassChatBubble {
     }
 
     /** The same body and lit rim as the chat's header panes, */
-    private static final class Glass extends Drawable {
+    static final class Glass extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
         private final float dp;

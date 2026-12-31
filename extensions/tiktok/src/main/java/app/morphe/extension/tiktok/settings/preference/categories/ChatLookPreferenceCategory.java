@@ -42,6 +42,9 @@ public final class ChatLookPreferenceCategory extends ConditionalPreferenceCateg
         addPreference(new TogglePreference(context, "فقاعة الرسائل الزجاجية",
                 "زجاج في بلاصة شكل الفقاعة. اطفيها باش ترجع أشكال TikTok.",
                 Settings.CHAT_GLASS_BUBBLES));
+        addPreference(new TogglePreference(context, "زجاج للملصقات والردود",
+                "زجاج لتنبيه إنشاء الملصق ومربع الرد. ومؤشر الكتابة يتبع فقاعة الرسائل.",
+                Settings.CHAT_GLASS_NOTICES));
         all.setOnPreferenceChangeListener((preference, value) -> {
             for (TogglePreference look : looks) look.setChecked((Boolean) value);
             return true;

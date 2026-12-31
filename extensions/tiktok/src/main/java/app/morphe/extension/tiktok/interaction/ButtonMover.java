@@ -571,10 +571,7 @@ public final class ButtonMover {
 
         private void ghost(Canvas canvas, float x, float y) {
             boolean on = Settings.GHOST_MODE.get();
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(on ? 0xFFFE2C55 : 0x66000000);
-            canvas.drawCircle(x, y, 17 * dp, paint);
-            float u = dp * 1.0f;
+            float u = dp * 1.35f;
             android.graphics.Path body = new android.graphics.Path();
             body.moveTo(x - 9 * u, y + 10 * u);
             body.lineTo(x - 9 * u, y - 2 * u);
@@ -584,10 +581,12 @@ public final class ButtonMover {
             body.lineTo(x, y + 10 * u);
             body.lineTo(x - 4.5f * u, y + 7 * u);
             body.close();
-            paint.setStyle(Paint.Style.STROKE);
+            int plain = app.morphe.extension.shared.Utils.isDarkModeEnabled() ? 0xFFFFFFFF : 0xFF161616;
+            paint.setStyle(on ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
             paint.setStrokeWidth(2 * u);
-            paint.setColor(0xFFFFFFFF);
+            paint.setColor(on ? 0xFFFE2C55 : plain);
             canvas.drawPath(body, paint);
+            paint.setColor(on ? 0xFFFFFFFF : plain);
             // Two slanted half moons for eyes.
             paint.setStyle(Paint.Style.FILL);
             canvas.drawArc(new RectF(x - 6 * u, y - 5 * u, x - 1 * u, y), 15, 180, true, paint);

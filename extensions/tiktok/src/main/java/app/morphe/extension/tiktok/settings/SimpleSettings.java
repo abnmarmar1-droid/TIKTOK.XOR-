@@ -105,6 +105,7 @@ public final class SimpleSettings {
             Settings.CHAT_GLASS_COMPOSER.key,
             Settings.CHAT_GLASS_SHORTCUTS.key,
             Settings.CHAT_GLASS_BUBBLES.key,
+            Settings.CHAT_GLASS_NOTICES.key,
             Settings.CHAT_NO_FADE.key,
             // التشغيل والتنزيلات والنظام
             Settings.BACKGROUND_PLAY.key,

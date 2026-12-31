@@ -104,6 +104,7 @@ public final class ChatLook {
                 glass(pill, dp);
             }
         }
+        ChatNotices.sweep(chatPage(mic));
         if (wantClear) {
             View page = chatPage(mic);
             if (page != null) walk(page, root, dp);
