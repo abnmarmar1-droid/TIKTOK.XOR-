@@ -39,7 +39,7 @@ public final class GlassChatBubble {
 
     /** Keeps the message's text readable on glass, whatever color its style used. */
     static void readable(View view) {
-        ChatNotices.recolor(view, 0);
+        ChatNotices.recolor(view);
     }
 
     /**

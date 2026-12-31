@@ -13,7 +13,6 @@ import android.widget.TextView;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.Settings;
 
 /**
@@ -87,20 +86,81 @@ final class ChatNotices {
         return dark;
     }
 
-    /** Black text in the dark theme, or white in the light one, can't be read on clear glass. */
-    static void recolor(View view, int depth) {
+    private static final Map<View, Boolean> LOGGED = new WeakHashMap<>();
+
+    /** Text that would vanish into what is behind the glass is turned the other way. */
+    static void recolor(View view) {
+        boolean dark = darkBehind(view);
+        // Some styles keep the words beside the bubble's background rather than inside it.
+        View root = view;
+        if (!hasText(view, 0) && view.getParent() instanceof View) root = (View) view.getParent();
+        recolor(root, dark, 0);
+        if (LOGGED.put(view, Boolean.TRUE) == null) {
+            // Temporary: says what a bubble is made of, in case its text still doesn't change.
+            StringBuilder said = new StringBuilder("dark=").append(dark);
+            describe(root, said, 0);
+            android.util.Log.i("XORTEXT", said.toString());
+        }
+    }
+
+    /**
+     * Reads what is really behind the message. TikTok can be dark while the phone is light, so
+     * the phone's theme isn't asked.
+     */
+    private static boolean darkBehind(View view) {
+        for (Object at = view.getParent(); at instanceof View; at = ((View) at).getParent()) {
+            Drawable background = ((View) at).getBackground();
+            if (background == null) continue;
+            Rect old = background.copyBounds();
+            try {
+                Bitmap look = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+                background.setBounds(0, 0, 8, 8);
+                background.draw(new Canvas(look));
+                int middle = look.getPixel(4, 4);
+                look.recycle();
+                if (Color.alpha(middle) > 200) return light(middle) < 128;
+            } catch (RuntimeException failure) {
+                // Try the next parent.
+            } finally {
+                background.setBounds(old);
+            }
+        }
+        return true;
+    }
+
+    private static int light(int color) {
+        return (Color.red(color) * 3 + Color.green(color) * 6 + Color.blue(color)) / 10;
+    }
+
+    private static boolean hasText(View view, int depth) {
+        if (view instanceof TextView) return true;
+        if (depth > 5 || !(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            if (hasText(group.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
+    }
+
+    private static void recolor(View view, boolean dark, int depth) {
         if (view instanceof TextView) {
             TextView text = (TextView) view;
-            int color = text.getCurrentTextColor();
-            int light = (Color.red(color) * 3 + Color.green(color) * 6 + Color.blue(color)) / 10;
-            if (Utils.isDarkModeEnabled()) {
-                if (light < 110) text.setTextColor(Color.WHITE);
-            } else if (light > 190) {
-                text.setTextColor(Color.BLACK);
-            }
+            int light = light(text.getCurrentTextColor());
+            if (dark && light < 110) text.setTextColor(Color.WHITE);
+            else if (!dark && light > 190) text.setTextColor(Color.BLACK);
         }
         if (depth > 5 || !(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
-        for (int i = 0; i < group.getChildCount(); i++) recolor(group.getChildAt(i), depth + 1);
+        for (int i = 0; i < group.getChildCount(); i++) recolor(group.getChildAt(i), dark, depth + 1);
+    }
+
+    private static void describe(View view, StringBuilder said, int depth) {
+        said.append(" | ").append(depth).append(' ').append(view.getClass().getName());
+        if (view instanceof TextView) {
+            said.append(" color=").append(Integer.toHexString(((TextView) view).getCurrentTextColor()));
+        }
+        if (depth > 4 || said.length() > 1500 || !(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) describe(group.getChildAt(i), said, depth + 1);
     }
 }
