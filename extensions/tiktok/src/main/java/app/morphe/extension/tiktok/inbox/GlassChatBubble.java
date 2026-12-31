@@ -29,6 +29,11 @@ public final class GlassChatBubble {
     private GlassChatBubble() {
     }
 
+    /** Whether glass stands in for the message style, so TikTok's painter can stand aside. */
+    public static boolean replacesStyle() {
+        return Settings.CHAT_GLASS_BUBBLES.get();
+    }
+
     /** Called with the bubble's view each time TikTok is about to paint its style. */
     public static void attach(View bubble) {
         if (bubble == null || !Settings.CHAT_GLASS_BUBBLES.get() || WATCHED.put(bubble, Boolean.TRUE) != null) return;
