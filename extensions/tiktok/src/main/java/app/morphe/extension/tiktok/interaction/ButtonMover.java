@@ -546,6 +546,7 @@ public final class ButtonMover {
         /** Set while the inbox is on screen; the button lives in its header only. */
         private boolean inbox, inboxSeen;
         private float headerY;
+        private int headerColor = 0xFFFFFFFF;
 
         /** Looks for the inbox title near the top of the screen. */
         private void seeInbox(View view) {
@@ -558,6 +559,8 @@ public final class ButtonMover {
             if (at.centerY() > getHeight() / 5 || at.centerX() < getWidth() / 5 || at.centerX() > getWidth() * 4 / 5) return;
             inboxSeen = true;
             headerY = at.exactCenterY();
+            // The title is readable on this header in either theme, so the ghost takes its color.
+            headerColor = ((android.widget.TextView) view).getCurrentTextColor() | 0xFF000000;
         }
 
         private float ghostX() {
@@ -581,7 +584,7 @@ public final class ButtonMover {
             body.lineTo(x, y + 10 * u);
             body.lineTo(x - 4.5f * u, y + 7 * u);
             body.close();
-            int plain = app.morphe.extension.shared.Utils.isDarkModeEnabled() ? 0xFFFFFFFF : 0xFF161616;
+            int plain = headerColor;
             paint.setStyle(on ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
             paint.setStrokeWidth(2 * u);
             paint.setColor(on ? 0xFFFE2C55 : plain);
