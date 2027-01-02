@@ -136,6 +136,7 @@ public final class SimpleSettings {
             Settings.ANIMATED_TEXT_COMMENTS.key,
             Settings.GLASS_EFFECTS.key,
             Settings.MOVE_BUTTONS.key,
+            "tiktokxor_app_icon",
             Settings.GHOST_QUICK_BUTTON.key,
             Settings.DOWNLOAD_ASK_QUALITY.key,
             Settings.DOWNLOAD_AUDIO_TRACK.key,

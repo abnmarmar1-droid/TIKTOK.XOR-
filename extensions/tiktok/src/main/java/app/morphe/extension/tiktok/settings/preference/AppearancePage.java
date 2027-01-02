@@ -86,6 +86,9 @@ final class AppearancePage {
             return true;
         });
         group.addPreference(mover);
+        if (SettingsStatus.appIconPickerEnabled && android.os.Build.VERSION.SDK_INT >= 26) {
+            group.addPreference(new AppIconPreference(context));
+        }
         TogglePreference ghost = new TogglePreference(context, "زر الشبح السريع",
                 "زر عائم يشغل وضع الشبح ويطفيه.",
                 Settings.GHOST_QUICK_BUTTON);
