@@ -65,7 +65,8 @@ final class SettingsHomePage {
         CONTENT("Content and browsing", Section.FEED_FILTER, Section.SEARCH_DISCOVERY,
                 Section.NAVIGATION_VIEWING),
         MEDIA("Video and interaction", Section.PLAYBACK, Section.DOWNLOADS, Section.SOCIAL_INTERACTIONS),
-        ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT),
+        ACCOUNT("Account and privacy", Section.PRIVACY, Section.PROFILE_ACCOUNT,
+                Section.REGION),
         CUSTOMIZATION("Customization and control", Section.APPEARANCE, Section.CREATION_FOCUS,
                 Section.SYSTEM_MAINTENANCE, Section.BACKUP);
 
